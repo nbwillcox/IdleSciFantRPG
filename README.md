@@ -2,7 +2,9 @@
 
 An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active time battle system: up to 4 active units on the left, enemies on the right, and rotating sci-fi environments that fade in and out.
 
-**Status:** playable v0.1 (milestones M0-M9). See [ARCHITECTURE.md](ARCHITECTURE.md).
+**Status:** playable v0.1 (milestones M0-M10). See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+**Play:** https://nbwillcox.github.io/IdleSciFantRPG/ (deployed by GitHub Actions on every push to `main`).
 
 ## Stack
 
