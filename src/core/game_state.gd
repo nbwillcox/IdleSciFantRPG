@@ -1,0 +1,90 @@
+class_name GameState
+extends RefCounted
+## Everything one save owns. Plain data; the rules live in the core modules that edit it.
+
+var seed_value: int = 0
+var rng: RngStreams
+var stage: StageState
+var best_stage: int = 0
+var gold: int = 0
+var ascension: AscensionState = AscensionState.new()
+var roster: Array[Unit] = []
+var party: PackedInt32Array = PackedInt32Array() ## Roster indices, one per active slot.
+var hires: int = 0 ## Recruits bought. The starting unit is not a hire.
+var inventory: Inventory = Inventory.new()
+var next_item_uid: int = 1
+var unlocked_envs: Array[StringName] = []
+var artifacts_seen: bool = false
+var auto_equip: bool = true
+
+
+## A fresh run. `units` is the starting roster; the first party_size of them are active.
+static func create(b: BalanceConfig, seed_number: int, units: Array[StringName]) -> GameState:
+	var state := GameState.new()
+	state.seed_value = seed_number
+	state.rng = RngStreams.new(seed_number)
+	state.stage = StageState.new(b.start_stage)
+	state.best_stage = b.start_stage
+	for def_id: StringName in units:
+		state.roster.append(Unit.new(def_id, b.start_level))
+		if state.party.size() < b.party_size:
+			state.party.append(state.roster.size() - 1)
+	return state
+
+
+## Plain Dictionary for saves (ARCHITECTURE.md section 14). Numbers survive JSON.
+func to_dict() -> Dictionary:
+	var units: Array = []
+	for unit: Unit in roster:
+		units.append(unit.to_dict())
+	var bag: Array = []
+	for item: GearItem in inventory.items:
+		bag.append(item.to_dict())
+	var envs: Array = []
+	for id: StringName in unlocked_envs:
+		envs.append(String(id))
+	return {
+		"seed": seed_value, "stage": stage.stage, "best_stage": best_stage, "gold": gold,
+		"ascensions": ascension.count, "level": highest_level(), "roster": units,
+		"party": Array(party), "hires": hires, "gear": bag, "next_item_uid": next_item_uid,
+		"unlocked_envs": envs, "artifacts_seen": artifacts_seen, "auto_equip": auto_equip,
+		"rng_states": rng.to_dict(),
+	}
+
+
+static func from_dict(d: Dictionary) -> GameState:
+	var state := GameState.new()
+	state.seed_value = int(d["seed"])
+	state.rng = RngStreams.new(state.seed_value)
+	state.rng.from_dict(d.get("rng_states", {}))
+	state.stage = StageState.new(int(d["stage"]))
+	state.best_stage = int(d.get("best_stage", state.stage.stage))
+	state.gold = int(d["gold"])
+	state.ascension.count = int(d.get("ascensions", 0))
+	for u: Variant in d["roster"]:
+		state.roster.append(Unit.from_dict(u))
+	for index: Variant in d["party"]:
+		state.party.append(int(index))
+	state.hires = int(d.get("hires", 0))
+	for item: Variant in d.get("gear", []):
+		state.inventory.items.append(GearItem.from_dict(item))
+	state.next_item_uid = int(d.get("next_item_uid", 1))
+	for id: Variant in d.get("unlocked_envs", []):
+		state.unlocked_envs.append(StringName(str(id)))
+	state.artifacts_seen = bool(d.get("artifacts_seen", false))
+	state.auto_equip = bool(d.get("auto_equip", true))
+	return state
+
+
+func has_unit(def_id: StringName) -> bool:
+	for unit: Unit in roster:
+		if unit.def_id == def_id:
+			return true
+	return false
+
+
+func highest_level() -> int:
+	var best: int = 0
+	for unit: Unit in roster:
+		best = maxi(best, unit.level)
+	return best

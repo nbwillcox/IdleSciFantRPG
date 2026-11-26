@@ -1,0 +1,88 @@
+class_name BattleEvent
+extends RefCounted
+## Sim events are dictionaries {kind, tick, src, dst, value, flags}.
+## Spawn events also carry "def" (the def id) so views can show names.
+##
+## Battle events use the battle's own tick. Stage-loop events (xp, level_up, stage,
+## intermission) use StageLoop.total_ticks.
+##
+## kind          src             dst              value           flags
+## battle_start  NONE            NONE             stage           BOSS
+## spawn         combatant id    slot on side     max hp          ENEMY, BOSS
+## hit           attacker id     target id        damage          -
+## dodge         attacker id     target id        0               -
+## ko            attacker id     target id        0               ENEMY if target is an enemy
+## victory/wipe  NONE            NONE             stage           BOSS
+## timeout       NONE            NONE             tick            -
+## xp            roster index    party slot/NONE  xp amount       RESERVE
+## level_up      roster index    party slot/NONE  new level       RESERVE
+## stage         NONE            NONE             new stage       BOSS if the new stage is a boss
+## intermission  NONE            NONE             ticks           -
+## gold          killer id       enemy id         gold paid       BOSS
+## drop          item uid        NONE             tier            ARTIFACT, FIRST (first artifact ever); has "def"
+## discard       item uid        NONE             tier            (bag full; lowest piece thrown away)
+## equip         roster index    gear slot        item uid        -
+## recruit       roster index    NONE             gold paid       - (has "def"; sent by Game)
+## ascend        NONE            NONE             new count       - (sent by Game)
+## unlock        NONE            NONE             unlock stage    - (has "def": environment id)
+
+const KEY_KIND: String = "kind"
+const KEY_TICK: String = "tick"
+const KEY_SRC: String = "src"
+const KEY_DST: String = "dst"
+const KEY_VALUE: String = "value"
+const KEY_FLAGS: String = "flags"
+const KEY_DEF: String = "def"
+
+const BATTLE_START: StringName = &"battle_start"
+const SPAWN: StringName = &"spawn"
+const HIT: StringName = &"hit"
+const DODGE: StringName = &"dodge"
+const KO: StringName = &"ko"
+const VICTORY: StringName = &"victory"
+const WIPE: StringName = &"wipe"
+const TIMEOUT: StringName = &"timeout"
+const XP: StringName = &"xp"
+const LEVEL_UP: StringName = &"level_up"
+const STAGE: StringName = &"stage"
+const INTERMISSION: StringName = &"intermission"
+const GOLD: StringName = &"gold"
+const DROP: StringName = &"drop"
+const DISCARD: StringName = &"discard"
+const EQUIP: StringName = &"equip"
+const RECRUIT: StringName = &"recruit"
+const ASCEND: StringName = &"ascend"
+const UNLOCK: StringName = &"unlock"
+
+const NONE: int = -1
+
+const FLAG_ENEMY: int = 1 << 0
+const FLAG_BOSS: int = 1 << 1
+const FLAG_RESERVE: int = 1 << 2
+const FLAG_ARTIFACT: int = 1 << 3
+const FLAG_FIRST: int = 1 << 4
+
+
+static func make(kind: StringName, tick: int, src: int, dst: int, value: int, flags: int) -> Dictionary:
+	return {
+		KEY_KIND: kind,
+		KEY_TICK: tick,
+		KEY_SRC: src,
+		KEY_DST: dst,
+		KEY_VALUE: value,
+		KEY_FLAGS: flags,
+	}
+
+
+static func combatant_flags(c: Combatant) -> int:
+	var flags: int = 0
+	if c.side == DefEnums.Side.ENEMY:
+		flags |= FLAG_ENEMY
+	if c.is_boss:
+		flags |= FLAG_BOSS
+	return flags
+
+
+static func has_flag(ev: Dictionary, flag: int) -> bool:
+	var flags: int = ev[KEY_FLAGS]
+	return flags & flag != 0

@@ -1,0 +1,173 @@
+extends OverlayPanel
+## Gear screen: pick a roster unit, see what it wears, and equip pieces from the bag.
+## Scores come from Game (core rules); this view only lists and sends equip commands.
+
+const UNIT_BUTTON_SIZE: Vector2 = Vector2(0, 52)
+const EQUIPPED_WIDTH: float = 600.0
+const EMPTY_TEXT: String = "Empty"
+const EQUIP_TEXT: String = "EQUIP"
+const PULSE_SPEED: float = 3.0
+const PULSE_DEPTH: float = 0.3
+
+var _selected: int = 0
+var _unit_bar: HBoxContainer
+var _equipped: VBoxContainer
+var _bag_title: Label
+var _bag_list: VBoxContainer
+var _auto: CheckButton
+var _glowing: Array[CanvasItem] = []
+var _time: float = 0.0
+
+
+func title() -> String:
+	return "GEAR"
+
+
+func build() -> void:
+	_unit_bar = HBoxContainer.new()
+	body.add_child(_unit_bar)
+	var columns := HBoxContainer.new()
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(columns)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(EQUIPPED_WIDTH, 0)
+	columns.add_child(left)
+	left.add_child(_sub_header("EQUIPPED"))
+	_equipped = VBoxContainer.new()
+	left.add_child(_equipped)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(right)
+	_bag_title = _sub_header("")
+	right.add_child(_bag_title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	_bag_list = VBoxContainer.new()
+	_bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_bag_list)
+	_auto = CheckButton.new()
+	_auto.text = "Auto-equip upgrades"
+	_auto.focus_mode = Control.FOCUS_NONE
+	_auto.toggled.connect(Game.set_auto_equip)
+	body.add_child(_auto)
+
+
+func refresh() -> void:
+	var state := Game.state
+	_selected = clampi(_selected, 0, state.roster.size() - 1)
+	_glowing.clear()
+	_fill_unit_bar(state)
+	_fill_equipped(state.roster[_selected])
+	_fill_bag(state)
+	_auto.set_pressed_no_signal(state.auto_equip)
+
+
+func _process(delta: float) -> void:
+	if _glowing.is_empty():
+		return
+	_time += delta
+	var glow := 1.0 + PULSE_DEPTH * (0.5 + 0.5 * sin(_time * PULSE_SPEED))
+	for item: CanvasItem in _glowing:
+		item.self_modulate = Color(glow, glow, glow)
+
+
+func _fill_unit_bar(state: GameState) -> void:
+	clear_children(_unit_bar)
+	for index: int in state.roster.size():
+		var unit := state.roster[index]
+		var button := Button.new()
+		button.toggle_mode = true
+		button.button_pressed = index == _selected
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = UNIT_BUTTON_SIZE
+		button.text = "%s  Lv %d" % [Data.catalog.find_unit(unit.def_id).display_name, unit.level]
+		button.pressed.connect(_select.bind(index))
+		_unit_bar.add_child(button)
+
+
+func _fill_equipped(unit: Unit) -> void:
+	clear_children(_equipped)
+	for slot: int in DefEnums.GearSlot.size():
+		var card := PanelContainer.new()
+		card.theme_type_variation = &"CardPanel"
+		var column := VBoxContainer.new()
+		card.add_child(column)
+		column.add_child(_small(UiFormat.slot_name(slot).to_upper()))
+		var item: GearItem = unit.gear[slot]
+		column.add_child(_item_name_label(item))
+		if item != null:
+			column.add_child(_small(GearText.stat_line(item)))
+		_equipped.add_child(card)
+
+
+func _fill_bag(state: GameState) -> void:
+	clear_children(_bag_list)
+	_bag_title.text = "BAG  %d / %d" % [state.inventory.items.size(), Data.balance.inventory_max]
+	var unit := state.roster[_selected]
+	var scored: Array[Array] = []
+	for item: GearItem in state.inventory.items:
+		scored.append([Game.item_score(_selected, item), item])
+	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for entry: Array in scored:
+		var item: GearItem = entry[1]
+		var worn: GearItem = unit.gear[item.slot]
+		var worn_score: int = Game.item_score(_selected, worn) if worn != null else 0
+		_bag_list.add_child(_bag_row(item, entry[0] - worn_score))
+
+
+func _bag_row(item: GearItem, delta: int) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	var row := HBoxContainer.new()
+	card.add_child(row)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	text.add_child(_item_name_label(item))
+	text.add_child(_small("%s  ·  %s" % [UiFormat.slot_name(item.slot), GearText.stat_line(item)]))
+	var change := Label.new()
+	change.theme_type_variation = &"SubHeader"
+	change.text = ("+%d" % delta) if delta > 0 else str(delta)
+	change.add_theme_color_override(&"font_color", Palette.color(Palette.LIME if delta > 0 else Palette.TEXT_2))
+	row.add_child(change)
+	var equip := Button.new()
+	equip.text = EQUIP_TEXT
+	equip.focus_mode = Control.FOCUS_NONE
+	equip.pressed.connect(Game.equip.bind(_selected, item.uid))
+	row.add_child(equip)
+	return card
+
+
+func _item_name_label(item: GearItem) -> Label:
+	var label := Label.new()
+	label.theme_type_variation = &"NameLabel"
+	if item == null:
+		label.text = EMPTY_TEXT
+		label.add_theme_color_override(&"font_color", Palette.color(Palette.TEXT_2))
+		return label
+	label.text = GearText.item_name(item, Data.catalog)
+	label.add_theme_color_override(&"font_color", GearText.rarity_color(item.tier, Data.catalog))
+	if item.special:
+		_glowing.append(label)
+	return label
+
+
+func _select(index: int) -> void:
+	_selected = index
+	refresh()
+
+
+func _sub_header(text: String) -> Label:
+	var label := Label.new()
+	label.theme_type_variation = &"SubHeader"
+	label.text = text
+	return label
+
+
+func _small(text: String) -> Label:
+	var label := Label.new()
+	label.theme_type_variation = &"Small"
+	label.text = text
+	return label

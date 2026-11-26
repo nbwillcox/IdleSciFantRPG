@@ -1,0 +1,180 @@
+class_name BalanceConfig
+extends Resource
+## Every tunable number in the game. The values live in data/balance.tres.
+## Fields named *_pct are percents (100 = x1). Fields named *_x100 are hundredths (250 = 2.5).
+
+@export_group("Ability scores")
+@export var score_min: int = 0 ## Scores never drop below this.
+@export var mod_base: int = 0 ## mod = floor((score - mod_base) / mod_divisor).
+@export var mod_divisor: int = 0
+
+@export_group("Derived stats")
+@export var dodge_base_pct: int = 0 ## Dodge % = clamp(base + per_mod x AGI mod, min, max).
+@export var dodge_pct_per_mod: int = 0
+@export var dodge_min_pct: int = 0
+@export var dodge_max_pct: int = 0
+@export var zeal_base_pct: int = 0 ## ATB speed % = base + per_mod x ZEAL mod, at least zeal_min_pct.
+@export var zeal_pct_per_mod: int = 0
+@export var zeal_min_pct: int = 0
+@export var reduction_min: int = 0 ## Flat reduction = max(reduction_min, RES mod).
+@export var hp_base: int = 0 ## Max HP = hp_base + hp_per_str x STR.
+@export var hp_per_str: int = 0
+@export var mc_base: int = 0 ## Max Magic Capacity = mc_base + mc_per_int x INT.
+@export var mc_per_int: int = 0
+
+@export_group("Growth and XP")
+@export var start_level: int = 0
+@export var growth_per_level: AbilityBlock ## Added to each score per level above start_level.
+@export var xp_curve_base: int = 0 ## XP to next level = base + per_level x (level - start_level).
+@export var xp_curve_per_level: int = 0
+@export var xp_reward_base: int = 0 ## Victory XP = base + per_stage x stage.
+@export var xp_reward_per_stage: int = 0
+@export var boss_xp_pct: int = 0
+@export var active_xp_pct: int = 0
+@export var reserve_xp_pct: int = 0
+
+@export_group("ATB and ticks")
+@export var atb_max: int = 0
+@export var atb_base_fill: int = 0 ## Gauge gain per tick at 100% speed.
+@export var atb_min_fill: int = 0
+@export var ticks_per_second: int = 0 ## At 1x.
+@export var speed_options: PackedInt32Array = PackedInt32Array() ## Tick multipliers offered in the UI.
+@export var max_ticks_per_frame: int = 0
+
+@export_group("Hits")
+@export var dodge_roll_sides: int = 0 ## Roll 0..sides-1; under dodge % is a dodge.
+@export var variance_min_pct: int = 0
+@export var variance_max_pct: int = 0
+@export var min_damage: int = 0
+
+@export_group("Stages")
+@export var start_stage: int = 0
+@export var stage_floor: int = 0
+@export var boss_every: int = 0
+@export var wipe_knockback: int = 0
+@export var intermission_ticks: int = 0
+@export var battle_max_ticks: int = 0 ## A battle still running at this tick counts as a wipe.
+
+@export_group("Enemies")
+@export var enemy_hp_base: int = 0 ## stat(stage) = base + per_stage_x100 x stage / 100.
+@export var enemy_hp_per_stage_x100: int = 0
+@export var enemy_atk_base: int = 0
+@export var enemy_atk_per_stage_x100: int = 0
+@export var enemy_def_base: int = 0
+@export var enemy_def_per_stage_x100: int = 0
+@export var boss_hp_pct: int = 0
+@export var boss_atk_pct: int = 0
+@export var boss_def_pct: int = 0
+@export var boss_adds: int = 0 ## Regular enemies that join a boss.
+@export var enemy_count_min: int = 0
+@export var enemy_count_max: int = 0
+@export var enemy_count_step_stages: int = 0 ## The count cap rises by one every this many stages.
+@export var enemy_growth_per_stage: AbilityBlock ## Enemy level = stage: scores grow like a unit's per level.
+
+@export_group("Gold")
+@export var gold_base: int = 0 ## Gold per kill = base + per_stage_x100 x stage / 100 + per_ascension x ascensions.
+@export var gold_per_stage_x100: int = 0
+@export var gold_per_ascension: int = 0
+@export var boss_gold_pct: int = 0
+
+@export_group("Loot")
+@export var drop_pct: int = 0 ## Chance a normal battle drops a piece.
+@export var boss_drop_pct: int = 0
+@export var upgrade_base_pct: int = 0 ## Chance above common = base + step_pct x (stage / step_stages), capped.
+@export var upgrade_step_pct: int = 0
+@export var upgrade_step_stages: int = 0
+@export var upgrade_cap_pct: int = 0
+@export var boss_upgrade_bonus_pct: int = 0
+@export var affix_base: int = 0 ## Bonus stat value = base + per_ilvl_x100 x item level / 100.
+@export var affix_per_ilvl_x100: int = 0
+@export var artifact_damage_pct: int = 0 ## The glowing tier's special effect: + this % damage.
+@export var inventory_max: int = 0
+@export var score_power_pct: int = 0 ## Auto-equip weights.
+@export var score_hp_pct: int = 0
+@export var score_channel_pct: int = 0
+@export var score_ability_pct: int = 0
+@export var score_special: int = 0
+
+@export_group("Recruiting and ascension")
+@export var recruit_base_cost: int = 0 ## nth hire costs base x factor^(n - 1).
+@export var recruit_cost_factor: int = 0
+@export var ascension_min_level: int = 0
+@export var ascension_bonus_pct: int = 0 ## Per ascension, additive, on every stat.
+
+@export_group("Environments")
+@export var env_hold_min_s: int = 0 ## Each environment holds for a random time in this range.
+@export var env_hold_max_s: int = 0
+@export var env_crossfade_ms: int = 0
+@export var env_skip_recent: int = 0 ## The next pick skips this many most recent environments.
+@export var time_of_day_weights: PackedInt32Array = PackedInt32Array() ## DAWN, DAY, DUSK, NIGHT.
+@export var weather_weights: PackedInt32Array = PackedInt32Array() ## CLEAR, RAIN, SNOW, ASH, FOG, ION_STORM.
+@export var weather_max_particles: int = 0
+
+@export_group("Saves and offline")
+@export var autosave_s: int = 0
+@export var offline_cap_s: int = 0 ## Offline time beyond this is ignored.
+@export var offline_min_s: int = 0 ## Shorter gaps catch up silently, with no summary.
+@export var offline_chunk_ticks: int = 0 ## Ticks per catch-up step; steps repeat until the frame budget is spent.
+@export var offline_frame_budget_ms: int = 0
+@export var catchup_gap_s: int = 0 ## A frame gap longer than this (hidden tab) is caught up like offline time.
+
+@export_group("Audio")
+@export var music_crossfade_ms: int = 0
+@export var music_volume_pct: int = 0 ## Defaults; players change them in the sound panel.
+@export var sfx_volume_pct: int = 0
+@export var sfx_voices: int = 0
+@export var sfx_min_gap_ms: int = 0 ## The same effect never restarts faster than this.
+@export var rare_drop_tier: int = 0 ## Drops at or above this tier use the rare chime.
+
+@export_group("Party")
+@export var party_size: int = 0
+@export var roster_max: int = 0
+@export var starting_unit_id: StringName = &""
+
+@export_group("Presentation")
+@export var damage_number_pool: int = 0
+@export var damage_number_life_ms: int = 0
+@export var damage_number_rise_px: int = 0
+@export var hit_flash_ms: int = 0
+@export var hit_shake_px: int = 0
+@export var log_lines: int = 0
+@export var hp_warn_pct: int = 0 ## HP bar turns amber below this.
+@export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.
+
+
+## Returns a list of problems; empty means the config is usable.
+func validate() -> PackedStringArray:
+	var problems := PackedStringArray()
+	if mod_divisor <= 0:
+		problems.append("mod_divisor must be > 0")
+	if dodge_min_pct > dodge_max_pct:
+		problems.append("dodge_min_pct > dodge_max_pct")
+	if atb_max <= 0 or atb_base_fill <= 0 or atb_min_fill <= 0:
+		problems.append("atb_max, atb_base_fill, atb_min_fill must be > 0")
+	if ticks_per_second <= 0 or max_ticks_per_frame <= 0:
+		problems.append("ticks_per_second and max_ticks_per_frame must be > 0")
+	if speed_options.is_empty():
+		problems.append("speed_options is empty")
+	if dodge_roll_sides <= 0:
+		problems.append("dodge_roll_sides must be > 0")
+	if variance_min_pct > variance_max_pct:
+		problems.append("variance_min_pct > variance_max_pct")
+	if min_damage <= 0:
+		problems.append("min_damage must be > 0")
+	if boss_every <= 0 or enemy_count_step_stages <= 0:
+		problems.append("boss_every and enemy_count_step_stages must be > 0")
+	if stage_floor > start_stage:
+		problems.append("stage_floor > start_stage")
+	if xp_curve_base <= 0 or xp_curve_per_level < 0:
+		problems.append("xp curve must be positive")
+	if enemy_count_min <= 0 or enemy_count_min > enemy_count_max:
+		problems.append("enemy count range is invalid")
+	if party_size <= 0 or roster_max < party_size:
+		problems.append("party_size / roster_max invalid")
+	if upgrade_step_stages <= 0 or inventory_max <= 0:
+		problems.append("upgrade_step_stages and inventory_max must be > 0")
+	if recruit_base_cost <= 0 or recruit_cost_factor <= 0:
+		problems.append("recruit costs must be > 0")
+	if growth_per_level == null or enemy_growth_per_stage == null:
+		problems.append("growth_per_level or enemy_growth_per_stage missing")
+	return problems

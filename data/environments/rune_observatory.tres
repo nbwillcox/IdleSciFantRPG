@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnvironmentDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bg/rune_observatory.webp" id="tex_plate"]
+[ext_resource type="Script" path="res://src/core/defs/environment_def.gd" id="1_env"]
+
+[resource]
+script = ExtResource("1_env")
+id = &"rune_observatory"
+display_name = "Rune Observatory"
+music_family = &"arcane"
+weight = 10
+unlock_stage = 30
+accent_token = &"MAGENTA"
+skyline = 3
+flavor_text = "A dome of brass and sigils, tracking stars that move on purpose."
+plate = ExtResource("tex_plate")

@@ -1,0 +1,27 @@
+class_name DefEnums
+extends RefCounted
+## Enums shared by definitions and the sim.
+
+## Damage channel a unit leans toward.
+enum Channel { MELEE, RANGED, CASTER }
+
+## Flavor look of a unit.
+enum Flavor { GUN_MAGIC, MAGITEK, MAGICAL_ENGINEERING, STEAMPUNK }
+
+## Equipment slot.
+enum GearSlot { WEAPON, ARMOR, ACCESSORY }
+
+## What a gear piece's main stat adds: weapon power, max HP, or one ability score.
+enum GearStat { POWER, HP, ABILITY }
+
+## Cosmetic time of day for an environment visit.
+enum TimeOfDay { DAWN, DAY, DUSK, NIGHT }
+
+## Cosmetic weather for an environment visit.
+enum Weather { CLEAR, RAIN, SNOW, ASH, FOG, ION_STORM }
+
+## Placeholder skyline drawn until the art pass supplies a plate.
+enum Skyline { TOWERS, CRYSTALS, STACKS, DOMES }
+
+## Side of the field a combatant stands on. Party is on the left.
+enum Side { PARTY, ENEMY }

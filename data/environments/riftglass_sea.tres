@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnvironmentDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bg/riftglass_sea.webp" id="tex_plate"]
+[ext_resource type="Script" path="res://src/core/defs/environment_def.gd" id="1_env"]
+
+[resource]
+script = ExtResource("1_env")
+id = &"riftglass_sea"
+display_name = "Riftglass Sea"
+music_family = &"arcane"
+weight = 8
+unlock_stage = 100
+accent_token = &"LIME"
+skyline = 3
+flavor_text = "Still water that reflects places you have not been yet."
+plate = ExtResource("tex_plate")

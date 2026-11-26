@@ -1,0 +1,7 @@
+# Keep text files LF everywhere; Godot reads either, but this keeps diffs clean.
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.mp3 binary
+*.wav binary
+*.ttf binary

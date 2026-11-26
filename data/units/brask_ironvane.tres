@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/units/brask_ironvane.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/unit_def.gd" id="1_unit"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 16
+intellect = 7
+dexterity = 11
+agility = 8
+zeal = 9
+resilience = 13
+
+[resource]
+script = ExtResource("1_unit")
+id = &"brask_ironvane"
+display_name = "Brask Ironvane"
+channel = 0
+flavor = 3
+abilities = SubResource("Resource_scores")
+base_power = 7
+flavor_text = "Swings a steam-lance older than most cities."
+sprite = ExtResource("tex_sprite")

@@ -1,0 +1,278 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/view/battle_view.gd" id="1_view"]
+[ext_resource type="PackedScene" path="res://src/scenes/unit_slot.tscn" id="2_slot"]
+[ext_resource type="Script" path="res://src/ui/speed_bar.gd" id="3_speed"]
+[ext_resource type="Script" path="res://src/ui/battle_log.gd" id="4_log"]
+[ext_resource type="Script" path="res://src/fx/damage_number_pool.gd" id="5_numbers"]
+[ext_resource type="PackedScene" path="res://src/scenes/gear.tscn" id="6_gear"]
+[ext_resource type="PackedScene" path="res://src/scenes/recruit.tscn" id="7_recruit"]
+[ext_resource type="PackedScene" path="res://src/scenes/ascension.tscn" id="8_ascension"]
+[ext_resource type="Script" path="res://src/fx/env_backdrop.gd" id="9_backdrop"]
+[ext_resource type="PackedScene" path="res://src/scenes/offline.tscn" id="10_offline"]
+[ext_resource type="PackedScene" path="res://src/scenes/sound.tscn" id="11_sound"]
+
+[node name="Battle" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_view")
+
+[node name="Background" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"BackgroundPanel"
+
+[node name="Backdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9_backdrop")
+
+[node name="TopBar" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 100.0
+grow_horizontal = 2
+
+[node name="StageLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 18.0
+offset_right = 400.0
+offset_bottom = 84.0
+theme_type_variation = &"HeaderLabel"
+text = "STAGE 1"
+vertical_alignment = 1
+
+[node name="BossLabel" type="Label" parent="TopBar"]
+visible = false
+layout_mode = 0
+offset_left = 380.0
+offset_top = 22.0
+offset_right = 560.0
+offset_bottom = 80.0
+theme_type_variation = &"BossLabel"
+text = "BOSS"
+vertical_alignment = 1
+
+[node name="GoldLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 22.0
+offset_right = 880.0
+offset_bottom = 80.0
+theme_type_variation = &"GoldLabel"
+text = "0 GOLD"
+vertical_alignment = 1
+
+[node name="MenuBar" type="HBoxContainer" parent="TopBar"]
+layout_mode = 0
+offset_left = 870.0
+offset_top = 22.0
+offset_right = 1540.0
+offset_bottom = 78.0
+
+[node name="GearButton" type="Button" parent="TopBar/MenuBar"]
+custom_minimum_size = Vector2(130, 56)
+layout_mode = 2
+focus_mode = 0
+text = "GEAR"
+
+[node name="UpgradesButton" type="Button" parent="TopBar/MenuBar"]
+custom_minimum_size = Vector2(190, 56)
+layout_mode = 2
+focus_mode = 0
+text = "UPGRADES"
+
+[node name="AscendButton" type="Button" parent="TopBar/MenuBar"]
+custom_minimum_size = Vector2(160, 56)
+layout_mode = 2
+focus_mode = 0
+text = "ASCEND"
+
+[node name="SoundButton" type="Button" parent="TopBar/MenuBar"]
+custom_minimum_size = Vector2(140, 56)
+layout_mode = 2
+focus_mode = 0
+text = "SOUND"
+
+[node name="SpeedBar" type="HBoxContainer" parent="TopBar"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 22.0
+offset_right = -40.0
+offset_bottom = 78.0
+grow_horizontal = 0
+alignment = 2
+script = ExtResource("3_speed")
+
+[node name="Field" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+
+[node name="Party" type="Control" parent="Field"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+
+[node name="Slot0" parent="Field/Party" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 130.0
+offset_right = 860.0
+offset_bottom = 386.0
+
+[node name="Slot1" parent="Field/Party" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 240.0
+offset_top = 250.0
+offset_right = 540.0
+offset_bottom = 506.0
+
+[node name="Slot2" parent="Field/Party" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 520.0
+offset_right = 860.0
+offset_bottom = 776.0
+
+[node name="Slot3" parent="Field/Party" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 240.0
+offset_top = 640.0
+offset_right = 540.0
+offset_bottom = 896.0
+
+[node name="Enemies" type="Control" parent="Field"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+
+[node name="Slot0" parent="Field/Enemies" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 1120.0
+offset_top = 380.0
+offset_right = 1420.0
+offset_bottom = 636.0
+
+[node name="Slot1" parent="Field/Enemies" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 1460.0
+offset_top = 250.0
+offset_right = 1760.0
+offset_bottom = 506.0
+
+[node name="Slot2" parent="Field/Enemies" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 1460.0
+offset_top = 510.0
+offset_right = 1760.0
+offset_bottom = 766.0
+
+[node name="Slot3" parent="Field/Enemies" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 1120.0
+offset_top = 120.0
+offset_right = 1420.0
+offset_bottom = 376.0
+
+[node name="Slot4" parent="Field/Enemies" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 1120.0
+offset_top = 640.0
+offset_right = 1420.0
+offset_bottom = 896.0
+
+[node name="LogPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -180.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="BattleLog" type="RichTextLabel" parent="LogPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 14.0
+offset_right = -40.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"LogText"
+bbcode_enabled = true
+scroll_active = false
+script = ExtResource("4_log")
+
+[node name="DamageNumbers" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_numbers")
+
+[node name="Overlays" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Gear" parent="Overlays" instance=ExtResource("6_gear")]
+layout_mode = 1
+
+[node name="Recruit" parent="Overlays" instance=ExtResource("7_recruit")]
+layout_mode = 1
+
+[node name="Ascension" parent="Overlays" instance=ExtResource("8_ascension")]
+layout_mode = 1
+
+[node name="Sound" parent="Overlays" instance=ExtResource("11_sound")]
+layout_mode = 1
+
+[node name="Offline" parent="Overlays" instance=ExtResource("10_offline")]
+layout_mode = 1

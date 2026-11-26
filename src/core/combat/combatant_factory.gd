@@ -1,0 +1,49 @@
+class_name CombatantFactory
+extends RefCounted
+## Builds battle Combatants from roster Units and from EnemyDefs at a stage.
+
+
+## Level scores plus gear bonuses, then the ascension bonus on every stat.
+static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: BalanceConfig) -> Combatant:
+	var gear := GearMath.totals(unit, b)
+	var bonus_pct := AscensionRules.stat_pct(ascensions, b)
+	var scores := Progression.abilities_at_level(def.abilities, unit.level, b)
+	for ability: AbilityBlock.Ability in AbilityBlock.ALL:
+		var score: int = scores.get_score(ability) + gear.abilities.get_score(ability)
+		scores.set_score(ability, IntMath.apply_pct(score, bonus_pct))
+	var c := Combatant.new()
+	c.id = slot
+	c.side = DefEnums.Side.PARTY
+	c.slot = slot
+	c.def_id = def.id
+	c.level = unit.level
+	c.max_hp = Stats.max_hp(scores.strength, b) + IntMath.apply_pct(gear.hp, bonus_pct)
+	c.power = IntMath.apply_pct(def.base_power, bonus_pct)
+	c.gear_power = IntMath.apply_pct(gear.power, bonus_pct)
+	c.damage_pct += gear.damage_pct
+	_apply_scores(c, scores, def.channel, b)
+	c.hp = c.max_hp
+	return c
+
+
+static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig) -> Combatant:
+	var c := Combatant.new()
+	c.id = b.party_size + slot
+	c.side = DefEnums.Side.ENEMY
+	c.slot = slot
+	c.def_id = def.id
+	c.is_boss = def.is_boss
+	c.level = stage
+	c.max_hp = EnemyScaling.hp(stage, def, b)
+	c.power = EnemyScaling.attack(stage, def, b)
+	_apply_scores(c, Progression.grown(def.abilities, b.enemy_growth_per_stage, stage, b), def.channel, b)
+	c.reduction += EnemyScaling.defense(stage, def, b)
+	c.hp = c.max_hp
+	return c
+
+
+static func _apply_scores(c: Combatant, scores: AbilityBlock, channel: DefEnums.Channel, b: BalanceConfig) -> void:
+	c.channel_mod = Stats.modifier(scores.get_score(Stats.channel_ability(channel)), b)
+	c.reduction = Stats.reduction(scores.resilience, b)
+	c.dodge_pct = Stats.dodge_pct(scores.agility, b)
+	c.atb_fill = Stats.atb_fill(Stats.zeal_pct(scores.zeal, b), b)

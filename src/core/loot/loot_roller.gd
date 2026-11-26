@@ -1,0 +1,78 @@
+class_name LootRoller
+extends RefCounted
+## Drop rolls (ARCHITECTURE.md section 3). Every battle may drop one piece; item level equals
+## the stage. The chance of a tier above common is upgrade_base + 25 per 20 stages, capped at 100.
+## Bosses drop more often, get a bonus to that chance, and roll their tier twice.
+
+const NO_DROP: int = 0
+
+
+static func upgrade_chance_pct(stage: int, is_boss: bool, b: BalanceConfig) -> int:
+	var pct: int = b.upgrade_base_pct + b.upgrade_step_pct * (stage / b.upgrade_step_stages)
+	if is_boss:
+		pct += b.boss_upgrade_bonus_pct
+	return clampi(pct, 0, b.upgrade_cap_pct)
+
+
+## Returns a tier, or NO_DROP.
+static func roll_tier(stage: int, is_boss: bool, ascensions: int, catalog: Catalog, rng: RandomNumberGenerator, b: BalanceConfig) -> int:
+	var drop_pct: int = b.boss_drop_pct if is_boss else b.drop_pct
+	if rng.randi_range(0, IntMath.PERCENT - 1) >= drop_pct:
+		return NO_DROP
+	if rng.randi_range(0, IntMath.PERCENT - 1) >= upgrade_chance_pct(stage, is_boss, b):
+		return catalog.common_tier()
+	var tier := _weighted_upgrade(ascensions, catalog, rng)
+	if is_boss:
+		tier = maxi(tier, _weighted_upgrade(ascensions, catalog, rng))
+	return tier
+
+
+static func make_item(def: GearDef, rarity: RarityDef, item_level: int, uid: int, rng: RandomNumberGenerator, b: BalanceConfig) -> GearItem:
+	var item := GearItem.new()
+	item.uid = uid
+	item.def_id = def.id
+	item.slot = def.slot
+	item.main_stat = def.main_stat
+	item.main_ability = def.main_ability
+	item.tier = rarity.tier
+	item.item_level = item_level
+	item.special = rarity.has_special_effect
+	var base: int = IntMath.linear_x100(def.base_stat, def.stat_per_item_level_x100, item_level)
+	item.main_value = IntMath.apply_pct(base, rarity.main_pct)
+	var pool: Array[AbilityBlock.Ability] = AbilityBlock.ALL.duplicate()
+	var count: int = mini(rarity.bonus_stats, pool.size())
+	var affix_value: int = IntMath.linear_x100(b.affix_base, b.affix_per_ilvl_x100, item_level)
+	for i: int in count:
+		var j: int = rng.randi_range(i, pool.size() - 1)
+		var picked := pool[j]
+		pool[j] = pool[i]
+		pool[i] = picked
+		item.affix_abilities.append(picked)
+		item.affix_values.append(affix_value)
+	return item
+
+
+## Rolls whether this battle drops gear and builds the piece. Returns null for no drop.
+static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Catalog, b: BalanceConfig) -> GearItem:
+	var rng := state.rng.stream(RngStreams.LOOT)
+	var tier := roll_tier(stage, is_boss, state.ascension.count, catalog, rng, b)
+	if tier == NO_DROP:
+		return null
+	var def: GearDef = catalog.gear[rng.randi_range(0, catalog.gear.size() - 1)]
+	var item := make_item(def, catalog.rarity(tier), stage, state.next_item_uid, rng, b)
+	state.next_item_uid += 1
+	return item
+
+
+static func _weighted_upgrade(ascensions: int, catalog: Catalog, rng: RandomNumberGenerator) -> int:
+	var total: int = 0
+	for rarity: RarityDef in catalog.rarities:
+		if rarity.weight > 0 and rarity.min_ascensions <= ascensions:
+			total += rarity.weight
+	var roll: int = rng.randi_range(0, total - 1)
+	for rarity: RarityDef in catalog.rarities:
+		if rarity.weight > 0 and rarity.min_ascensions <= ascensions:
+			if roll < rarity.weight:
+				return rarity.tier
+			roll -= rarity.weight
+	return catalog.common_tier()

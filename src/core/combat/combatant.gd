@@ -1,0 +1,25 @@
+class_name Combatant
+extends RefCounted
+## One fighter inside a Battle. Built from a Unit or an EnemyDef; discarded after the battle.
+## id indexes the ATB snapshot: party ids are 0..party_size-1, enemy ids follow.
+
+var id: int = 0
+var side: DefEnums.Side = DefEnums.Side.PARTY
+var slot: int = 0 ## Position on its own side of the field.
+var def_id: StringName = &""
+var is_boss: bool = false
+var level: int = 0
+var max_hp: int = 0
+var hp: int = 0
+var power: int = 0
+var channel_mod: int = 0
+var gear_power: int = 0 ## Weapon power from gear.
+var damage_pct: int = IntMath.PERCENT ## Artifact effects raise this.
+var reduction: int = 0
+var dodge_pct: int = 0
+var atb_fill: int = 0
+var atb: int = 0
+
+
+func is_alive() -> bool:
+	return hp > 0

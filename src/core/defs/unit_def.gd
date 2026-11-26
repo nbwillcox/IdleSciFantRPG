@@ -1,0 +1,13 @@
+class_name UnitDef
+extends Resource
+## One of the recruitable units. Fixed stat spread, a damage channel, and a flavor look.
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+@export var channel: DefEnums.Channel = DefEnums.Channel.MELEE
+@export var flavor: DefEnums.Flavor = DefEnums.Flavor.GUN_MAGIC
+@export var abilities: AbilityBlock ## Scores at start_level.
+@export var base_power: int = 0
+@export_multiline var flavor_text: String = ""
+@export var skills: Array[SkillDef] = [] ## Empty means basic attack only (v0.1).
+@export var sprite: Texture2D ## Painted sprite (M9); views fall back to a placeholder shape.

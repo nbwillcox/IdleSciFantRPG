@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnvironmentDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bg/clockwork_canyon.webp" id="tex_plate"]
+[ext_resource type="Script" path="res://src/core/defs/environment_def.gd" id="1_env"]
+
+[resource]
+script = ExtResource("1_env")
+id = &"clockwork_canyon"
+display_name = "Clockwork Canyon"
+music_family = &"forge"
+weight = 8
+unlock_stage = 80
+accent_token = &"AMBER"
+skyline = 2
+flavor_text = "Cliffs geared like a watch, turning slow enough to climb."
+plate = ExtResource("tex_plate")

@@ -1,0 +1,195 @@
+{
+  "checkpoint": "sd_xl_base_1.0.safetensors",
+  "upscaler": "RealESRGAN_x4plus.pth",
+  "style": "high-detail digital painting, bright saturated neon palette, strong rim light, cyan magenta amber accents, hard sci-fi silhouettes, cinematic contrast",
+  "negative": "muddy, desaturated, blurry, watermark, text",
+  "sprite_suffix": "(full body:1.4), (single character:1.3) standing, entire figure from head to feet with space around it, (isolated on a plain flat light gray background:1.6), (simple background:1.5)",
+  "sprite_negative": "scenery, city, buildings, street, room, landscape, environment, sky, floor, ground, background details, halo, ring, circle behind, character sheet, multiple views, turnaround, lineup, many, crowd, cropped, cut off, close-up, portrait, frame, border, signature, logo, circle behind, disc, sun, moon, backdrop, poster, rectangle panel, light beams, pillars of light",
+  "enemy_suffix": "(full body:1.4), (single creature:1.4), entire figure visible with space around it, (isolated on a plain flat light gray background:1.6), (simple background:1.5)",
+  "background_suffix": "wide establishing shot, video game battle background, no characters, no people, horizon in the lower third, open empty foreground ground plane, atmospheric depth",
+  "sprite_size": [
+    832,
+    1216
+  ],
+  "background_size": [
+    1344,
+    768
+  ],
+  "steps": 34,
+  "cfg": 6.5,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "units": [
+    {
+      "id": "orin_coilheart",
+      "seed": 5101,
+      "desc": "an armored magitek knight with a glowing lightning-core breastplate and an energy greatsword, cyan arcs crackling over sleek white plate"
+    },
+    {
+      "id": "vex_hollowpoint",
+      "seed": 5102,
+      "desc": "a gun mage gunslinger woman in a long coat holding a revolver etched with glowing magenta sigils, wide-brim hat"
+    },
+    {
+      "id": "tamsin_gearwright",
+      "seed": 5103,
+      "desc": "a magical engineer woman with brass goggles and a floating ring of glowing runic gears, holding a slide-rule staff"
+    },
+    {
+      "id": "brask_ironvane",
+      "seed": 5104,
+      "desc": "a burly steampunk warrior with a riveted brass steam-lance, pressure gauges on his armor, venting amber steam"
+    },
+    {
+      "id": "sable_quickhex",
+      "seed": 5205,
+      "desc": "a sleek gun mage duelist with twin hex-pistols trailing magenta runes, short dark hair, fitted flight jacket"
+    },
+    {
+      "id": "dace_runeslinger",
+      "seed": 5106,
+      "desc": "a gun mage spellcaster with a long rifle that fires glowing spell sigils, flowing robe over tactical gear"
+    },
+    {
+      "id": "mara_ninegauge",
+      "seed": 5107,
+      "desc": "a tough gun mage brawler woman with a bayonet scattergun glowing amber, heavy shoulder pads, bandolier"
+    },
+    {
+      "id": "juno_starshot",
+      "seed": 5108,
+      "desc": "a gun mage sniper with a long starlight rifle glowing cyan, hooded cloak with star patterns"
+    },
+    {
+      "id": "kael_voltguard",
+      "seed": 5109,
+      "desc": "a magitek tower shield guardian with a humming electric shield and heavy plated armor, cyan energy seams"
+    },
+    {
+      "id": "lyra_prismcore",
+      "seed": 5110,
+      "desc": "a magitek sorceress with a glowing prism implant on her chest casting rainbow light, sleek bodysuit"
+    },
+    {
+      "id": "ryn_arcjet",
+      "seed": 5111,
+      "desc": "a magitek jetpack ranger with an arc carbine, glowing thrusters, aviator helmet and visor"
+    },
+    {
+      "id": "iso_nullframe",
+      "seed": 5112,
+      "desc": "a sentient magitek armor suit with an empty glowing visor and heavy fists, smooth white and magenta plates"
+    },
+    {
+      "id": "pell_wardsmith",
+      "seed": 5113,
+      "desc": "a magical engineer blacksmith with a glowing rune hammer and a floating ward shield of light, leather apron over armor"
+    },
+    {
+      "id": "quill_lattice",
+      "seed": 5114,
+      "desc": "a magical engineer mage weaving geometric force lattices of light between her fingers, long coat with circuitry"
+    },
+    {
+      "id": "temperance_gauss",
+      "seed": 5115,
+      "desc": "a magical engineer markswoman with a coilgun and a floating pocket grimoire, precise uniform, monocle"
+    },
+    {
+      "id": "ozric_formula",
+      "seed": 5216,
+      "desc": "an elderly magical engineer scholar with floating glowing equations around him, holding a brass astrolabe staff"
+    },
+    {
+      "id": "hester_boilerheart",
+      "seed": 5217,
+      "desc": "a steampunk powerhouse woman with a glowing boiler on her back and a piston-driven war hammer, amber heat glow"
+    },
+    {
+      "id": "wick_cogspark",
+      "seed": 5218,
+      "desc": "a wiry steampunk inventor with a clockwork repeating crossbow, brass goggles, gear-laden vest",
+      "pick": 0
+    },
+    {
+      "id": "imogen_aether",
+      "seed": 5119,
+      "desc": "a steampunk storm caller with brass lightning bottles on her belt, holding a crackling aether rod, Victorian coat"
+    },
+    {
+      "id": "barnaby_pistonfist",
+      "seed": 5220,
+      "desc": "a cheerful steampunk bruiser with two giant pneumatic gauntlets venting steam, brass helmet"
+    }
+  ],
+  "enemies": [
+    {
+      "id": "scrap_drone",
+      "seed": 5201,
+      "desc": "a hovering scrap-metal combat drone with rotors and a glowing magenta eye"
+    },
+    {
+      "id": "rift_hound",
+      "seed": 5202,
+      "desc": "a sleek rift hound beast made of dark crystal with glowing magenta cracks"
+    },
+    {
+      "id": "hex_turret",
+      "seed": 5203,
+      "desc": "an ancient rune-covered turret on stubby mechanical legs with a glowing magenta cannon"
+    },
+    {
+      "id": "brass_golem",
+      "seed": 5204,
+      "desc": "a hulking riveted brass golem with glowing runes and furnace chest"
+    },
+    {
+      "id": "null_warden",
+      "seed": 5305,
+      "desc": "a towering armored warden boss with a void halo and a huge energy glaive, imposing, glowing magenta and amber"
+    }
+  ],
+  "environments": [
+    {
+      "id": "neon_harbor",
+      "seed": 5301,
+      "desc": "a neon cyberpunk harbor at night with glowing signs, towering ships, and rain-slick docks"
+    },
+    {
+      "id": "crystal_steppe",
+      "seed": 5302,
+      "desc": "a vast plain of glass crystal grass under a bright sky, glowing crystal formations"
+    },
+    {
+      "id": "orbital_foundry",
+      "seed": 5303,
+      "desc": "a massive orbital foundry in space with molten light pouring into molds, planet below"
+    },
+    {
+      "id": "rune_observatory",
+      "seed": 5304,
+      "desc": "a brass and stone rune observatory dome with giant telescope and floating glowing sigils, starry sky"
+    },
+    {
+      "id": "skyrail_district",
+      "seed": 5305,
+      "desc": "a futuristic city district with trains on glowing rails between skyscrapers at dusk"
+    },
+    {
+      "id": "aurora_wastes",
+      "seed": 5306,
+      "desc": "a frozen wasteland under a brilliant aurora sky, ice spires"
+    },
+    {
+      "id": "clockwork_canyon",
+      "seed": 5307,
+      "desc": "a canyon whose cliffs are giant brass clockwork gears, warm sunset light"
+    },
+    {
+      "id": "riftglass_sea",
+      "seed": 5308,
+      "desc": "a calm mirror sea of glowing glass reflecting impossible floating islands"
+    }
+  ],
+  "candidates": 3
+}

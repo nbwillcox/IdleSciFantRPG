@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnvironmentDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bg/aurora_wastes.webp" id="tex_plate"]
+[ext_resource type="Script" path="res://src/core/defs/environment_def.gd" id="1_env"]
+
+[resource]
+script = ExtResource("1_env")
+id = &"aurora_wastes"
+display_name = "Aurora Wastes"
+music_family = &"wilds"
+weight = 9
+unlock_stage = 60
+accent_token = &"CYAN"
+skyline = 1
+flavor_text = "A frozen plain under a sky that will not stop glowing."
+plate = ExtResource("tex_plate")

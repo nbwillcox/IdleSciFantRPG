@@ -1,0 +1,59 @@
+class_name GearMath
+extends RefCounted
+## What a unit's equipped gear adds, and the item scores auto-equip compares.
+
+const NO_CHANNEL: int = -1
+
+
+class Totals:
+	var power: int = 0
+	var hp: int = 0
+	var damage_pct: int = 0
+	var abilities: AbilityBlock = AbilityBlock.new()
+
+
+static func totals(unit: Unit, b: BalanceConfig) -> Totals:
+	var out := Totals.new()
+	for item: GearItem in unit.gear:
+		if item == null:
+			continue
+		match item.main_stat:
+			DefEnums.GearStat.POWER:
+				out.power += item.main_value
+			DefEnums.GearStat.HP:
+				out.hp += item.main_value
+		for ability: AbilityBlock.Ability in AbilityBlock.ALL:
+			out.abilities.set_score(ability, out.abilities.get_score(ability) + item.ability_bonus(ability))
+		if item.special:
+			out.damage_pct += b.artifact_damage_pct
+	return out
+
+
+## Score of an item for a unit of this channel. Bonuses to the channel's score count extra.
+static func item_score(item: GearItem, channel: DefEnums.Channel, b: BalanceConfig) -> int:
+	return _score(item, Stats.channel_ability(channel), b)
+
+
+## Score with no channel preference; used to pick what a full bag throws away.
+static func generic_score(item: GearItem, b: BalanceConfig) -> int:
+	return _score(item, NO_CHANNEL, b)
+
+
+static func _score(item: GearItem, channel_ability: int, b: BalanceConfig) -> int:
+	var score: int = 0
+	match item.main_stat:
+		DefEnums.GearStat.POWER:
+			score += item.main_value * b.score_power_pct
+		DefEnums.GearStat.HP:
+			score += item.main_value * b.score_hp_pct
+		DefEnums.GearStat.ABILITY:
+			score += item.main_value * _ability_pct(item.main_ability, channel_ability, b)
+	for i: int in item.affix_abilities.size():
+		score += item.affix_values[i] * _ability_pct(item.affix_abilities[i], channel_ability, b)
+	if item.special:
+		score += b.score_special * IntMath.PERCENT
+	return IntMath.floor_div(score, IntMath.PERCENT)
+
+
+static func _ability_pct(ability: int, channel_ability: int, b: BalanceConfig) -> int:
+	return b.score_channel_pct if ability == channel_ability else b.score_ability_pct

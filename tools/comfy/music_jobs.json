@@ -1,0 +1,31 @@
+{
+  "model": "ace_step_1.5_turbo_aio.safetensors",
+  "steps": 8,
+  "cfg": 1.0,
+  "sampler": "euler",
+  "scheduler": "simple",
+  "shift": 3.0,
+  "lyrics": "[Instrumental]",
+  "seconds": 72,
+  "mp3_bitrate": 96000,
+  "tracks": [
+    {"id": "battle_boss", "family": "boss", "seed": 4101, "bpm": 150, "key": "E minor",
+     "tags": "high-energy synthwave boss battle theme, driving drums, pulsing bass, heroic analog synth lead, fast arpeggios, video game action music, instrumental, upbeat, bright"},
+    {"id": "city_1", "family": "city", "seed": 4201, "bpm": 128, "key": "A minor",
+     "tags": "upbeat neon synthwave, punchy drums, funky slap bass, bright synth lead, cyberpunk city at night, energetic video game soundtrack, instrumental"},
+    {"id": "city_2", "family": "city", "seed": 4202, "bpm": 132, "key": "C minor",
+     "tags": "energetic retro electro pop, four on the floor drums, gated synth chords, catchy lead melody, neon city chase, upbeat video game soundtrack, instrumental"},
+    {"id": "wilds_1", "family": "wilds", "seed": 4301, "bpm": 124, "key": "D major",
+     "tags": "uplifting electronic adventure music, shimmering synth pads, crystal bells, driving beat, sense of wonder, bright upbeat video game soundtrack, instrumental"},
+    {"id": "wilds_2", "family": "wilds", "seed": 4302, "bpm": 126, "key": "G major",
+     "tags": "bright melodic trance adventure, plucked synth arpeggios, airy pads, steady energetic drums, open frontier, upbeat video game soundtrack, instrumental"},
+    {"id": "forge_1", "family": "forge", "seed": 4401, "bpm": 138, "key": "D minor",
+     "tags": "industrial electro rock action, heavy drums, distorted synth bass, metallic percussion, anvil hits, energetic upbeat video game soundtrack, instrumental"},
+    {"id": "forge_2", "family": "forge", "seed": 4402, "bpm": 140, "key": "B minor",
+     "tags": "steampunk action music, driving rock drums, chugging guitar riffs, brass stabs, clockwork percussion, energetic upbeat video game soundtrack, instrumental"},
+    {"id": "arcane_1", "family": "arcane", "seed": 4501, "bpm": 132, "key": "F# minor",
+     "tags": "upbeat orchestral electronic hybrid, epic staccato strings, choir pads, magical bells, driving percussion, fantasy action video game soundtrack, instrumental"},
+    {"id": "arcane_2", "family": "arcane", "seed": 4502, "bpm": 128, "key": "A minor",
+     "tags": "energetic magical synth orchestra, sparkling arpeggios, soaring strings, big drums, heroic fantasy action, upbeat video game soundtrack, instrumental"}
+  ]
+}

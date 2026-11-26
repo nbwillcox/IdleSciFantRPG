@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/view/unit_slot_view.gd" id="1_slot"]
+[ext_resource type="Script" path="res://src/ui/unit_sprite.gd" id="2_sprite"]
+[ext_resource type="Script" path="res://src/ui/stat_bar.gd" id="3_bar"]
+
+[node name="UnitSlot" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 300.0
+offset_bottom = 256.0
+mouse_filter = 2
+script = ExtResource("1_slot")
+
+[node name="Sprite" type="Control" parent="."]
+anchors_preset = 0
+offset_left = 55.0
+offset_right = 245.0
+offset_bottom = 190.0
+mouse_filter = 2
+script = ExtResource("2_sprite")
+
+[node name="NameLabel" type="Label" parent="."]
+anchors_preset = 0
+offset_top = 192.0
+offset_right = 300.0
+offset_bottom = 222.0
+theme_type_variation = &"NameLabel"
+text = "EMPTY"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="HpBar" type="Control" parent="."]
+anchors_preset = 0
+offset_left = 30.0
+offset_top = 226.0
+offset_right = 270.0
+offset_bottom = 240.0
+mouse_filter = 2
+script = ExtResource("3_bar")
+fill_token = &"LIME"
+
+[node name="AtbBar" type="Control" parent="."]
+anchors_preset = 0
+offset_left = 30.0
+offset_top = 244.0
+offset_right = 270.0
+offset_bottom = 254.0
+mouse_filter = 2
+script = ExtResource("3_bar")
+fill_token = &"CYAN"

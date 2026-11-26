@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/null_warden.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 14
+intellect = 12
+dexterity = 10
+agility = 8
+zeal = 10
+resilience = 12
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"null_warden"
+display_name = "Null Warden"
+channel = 0
+abilities = SubResource("Resource_scores")
+hp_pct = 100
+attack_pct = 100
+defense_pct = 100
+is_boss = true
+flavor_text = "Keeper of the gate between stages. It does not tire."
+sprite = ExtResource("tex_sprite")

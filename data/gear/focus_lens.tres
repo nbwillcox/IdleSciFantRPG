@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/gear_def.gd" id="1_gear"]
+
+[resource]
+script = ExtResource("1_gear")
+id = &"focus_lens"
+display_name = "Focus Lens"
+slot = 2
+main_stat = 2
+main_ability = 2
+base_stat = 1
+stat_per_item_level_x100 = 25

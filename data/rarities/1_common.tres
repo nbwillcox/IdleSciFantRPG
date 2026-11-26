@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rarity_def.gd" id="1_rarity"]
+
+[resource]
+script = ExtResource("1_rarity")
+tier = 1
+id = &"common"
+display_name = "Common"
+color_token = &"COMMON"
+bonus_stats = 0
+main_pct = 100
+weight = 0
+min_ascensions = 0
+has_special_effect = false

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/units/kael_voltguard.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/unit_def.gd" id="1_unit"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 15
+intellect = 8
+dexterity = 10
+agility = 8
+zeal = 10
+resilience = 15
+
+[resource]
+script = ExtResource("1_unit")
+id = &"kael_voltguard"
+display_name = "Kael Voltguard"
+channel = 0
+flavor = 1
+abilities = SubResource("Resource_scores")
+base_power = 6
+flavor_text = "A shield wall of one, humming at four hundred hertz."
+sprite = ExtResource("tex_sprite")

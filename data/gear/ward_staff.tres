@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/gear_def.gd" id="1_gear"]
+
+[resource]
+script = ExtResource("1_gear")
+id = &"ward_staff"
+display_name = "Ward Staff"
+slot = 0
+main_stat = 0
+main_ability = 0
+base_stat = 3
+stat_per_item_level_x100 = 50

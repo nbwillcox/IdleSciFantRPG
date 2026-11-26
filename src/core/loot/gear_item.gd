@@ -1,0 +1,57 @@
+class_name GearItem
+extends RefCounted
+## One dropped piece of gear. Every number is fixed when it drops.
+
+var uid: int = 0
+var def_id: StringName = &""
+var slot: DefEnums.GearSlot = DefEnums.GearSlot.WEAPON
+var main_stat: DefEnums.GearStat = DefEnums.GearStat.POWER
+var main_ability: AbilityBlock.Ability = AbilityBlock.Ability.STR
+var tier: int = 0
+var item_level: int = 0
+var main_value: int = 0
+var affix_abilities: PackedInt32Array = PackedInt32Array()
+var affix_values: PackedInt32Array = PackedInt32Array()
+var special: bool = false
+
+
+## Total bonus this item gives to one ability score (main stat plus affixes).
+func ability_bonus(ability: AbilityBlock.Ability) -> int:
+	var total: int = 0
+	if main_stat == DefEnums.GearStat.ABILITY and main_ability == ability:
+		total += main_value
+	for i: int in affix_abilities.size():
+		if affix_abilities[i] == ability:
+			total += affix_values[i]
+	return total
+
+
+func to_dict() -> Dictionary:
+	return {
+		"uid": uid, "def": String(def_id), "slot": slot, "main_stat": main_stat,
+		"main_ability": main_ability, "tier": tier, "ilvl": item_level, "main": main_value,
+		"affix_abilities": Array(affix_abilities), "affix_values": Array(affix_values), "special": special,
+	}
+
+
+static func from_dict(d: Dictionary) -> GearItem:
+	var item := GearItem.new()
+	item.uid = int(d["uid"])
+	item.def_id = StringName(str(d["def"]))
+	item.slot = int(d["slot"]) as DefEnums.GearSlot
+	item.main_stat = int(d["main_stat"]) as DefEnums.GearStat
+	item.main_ability = int(d["main_ability"]) as AbilityBlock.Ability
+	item.tier = int(d["tier"])
+	item.item_level = int(d["ilvl"])
+	item.main_value = int(d["main"])
+	item.affix_abilities = _ints(d["affix_abilities"])
+	item.affix_values = _ints(d["affix_values"])
+	item.special = bool(d["special"])
+	return item
+
+
+static func _ints(values: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for v: Variant in values:
+		out.append(int(v))
+	return out

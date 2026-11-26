@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rarity_def.gd" id="1_rarity"]
+
+[resource]
+script = ExtResource("1_rarity")
+tier = 6
+id = &"glowing"
+display_name = "Glowing"
+color_token = &"GLOWING"
+bonus_stats = 5
+main_pct = 175
+weight = 2
+min_ascensions = 3
+has_special_effect = true

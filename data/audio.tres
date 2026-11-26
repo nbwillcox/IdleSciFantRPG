@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="AudioCatalog" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/audio_catalog.gd" id="1_audio"]
+[ext_resource type="Script" path="res://src/core/defs/music_track_def.gd" id="2_track"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/artifact.wav" id="s_artifact"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ascend.wav" id="s_ascend"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss.wav" id="s_boss"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/click.wav" id="s_click"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/dodge.wav" id="s_dodge"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/drop.wav" id="s_drop"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/drop_rare.wav" id="s_drop_rare"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gold.wav" id="s_gold"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit.wav" id="s_hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ko.wav" id="s_ko"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/level_up.wav" id="s_level_up"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/recruit.wav" id="s_recruit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/victory.wav" id="s_victory"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/wipe.wav" id="s_wipe"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/battle_boss.mp3" id="m_battle_boss"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/city_1.mp3" id="m_city_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/city_2.mp3" id="m_city_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/wilds_1.mp3" id="m_wilds_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/wilds_2.mp3" id="m_wilds_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/forge_1.mp3" id="m_forge_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/forge_2.mp3" id="m_forge_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/arcane_1.mp3" id="m_arcane_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/arcane_2.mp3" id="m_arcane_2"]
+
+[sub_resource type="Resource" id="Track_battle_boss"]
+script = ExtResource("2_track")
+id = &"battle_boss"
+family = &"boss"
+stream = ExtResource("m_battle_boss")
+
+[sub_resource type="Resource" id="Track_city_1"]
+script = ExtResource("2_track")
+id = &"city_1"
+family = &"city"
+stream = ExtResource("m_city_1")
+
+[sub_resource type="Resource" id="Track_city_2"]
+script = ExtResource("2_track")
+id = &"city_2"
+family = &"city"
+stream = ExtResource("m_city_2")
+
+[sub_resource type="Resource" id="Track_wilds_1"]
+script = ExtResource("2_track")
+id = &"wilds_1"
+family = &"wilds"
+stream = ExtResource("m_wilds_1")
+
+[sub_resource type="Resource" id="Track_wilds_2"]
+script = ExtResource("2_track")
+id = &"wilds_2"
+family = &"wilds"
+stream = ExtResource("m_wilds_2")
+
+[sub_resource type="Resource" id="Track_forge_1"]
+script = ExtResource("2_track")
+id = &"forge_1"
+family = &"forge"
+stream = ExtResource("m_forge_1")
+
+[sub_resource type="Resource" id="Track_forge_2"]
+script = ExtResource("2_track")
+id = &"forge_2"
+family = &"forge"
+stream = ExtResource("m_forge_2")
+
+[sub_resource type="Resource" id="Track_arcane_1"]
+script = ExtResource("2_track")
+id = &"arcane_1"
+family = &"arcane"
+stream = ExtResource("m_arcane_1")
+
+[sub_resource type="Resource" id="Track_arcane_2"]
+script = ExtResource("2_track")
+id = &"arcane_2"
+family = &"arcane"
+stream = ExtResource("m_arcane_2")
+
+[resource]
+script = ExtResource("1_audio")
+tracks = Array[ExtResource("2_track")]([SubResource("Track_battle_boss"), SubResource("Track_city_1"), SubResource("Track_city_2"), SubResource("Track_wilds_1"), SubResource("Track_wilds_2"), SubResource("Track_forge_1"), SubResource("Track_forge_2"), SubResource("Track_arcane_1"), SubResource("Track_arcane_2")])
+sfx = Dictionary[StringName, AudioStream]({
+&"artifact": ExtResource("s_artifact"),
+&"ascend": ExtResource("s_ascend"),
+&"boss": ExtResource("s_boss"),
+&"click": ExtResource("s_click"),
+&"dodge": ExtResource("s_dodge"),
+&"drop": ExtResource("s_drop"),
+&"drop_rare": ExtResource("s_drop_rare"),
+&"gold": ExtResource("s_gold"),
+&"hit": ExtResource("s_hit"),
+&"ko": ExtResource("s_ko"),
+&"level_up": ExtResource("s_level_up"),
+&"recruit": ExtResource("s_recruit"),
+&"victory": ExtResource("s_victory"),
+&"wipe": ExtResource("s_wipe")
+})

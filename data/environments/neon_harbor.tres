@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnvironmentDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bg/neon_harbor.webp" id="tex_plate"]
+[ext_resource type="Script" path="res://src/core/defs/environment_def.gd" id="1_env"]
+
+[resource]
+script = ExtResource("1_env")
+id = &"neon_harbor"
+display_name = "Neon Harbor"
+music_family = &"city"
+weight = 12
+unlock_stage = 1
+accent_token = &"CYAN"
+skyline = 0
+flavor_text = "Docks that never sleep, lit in every color a sign can hold."
+plate = ExtResource("tex_plate")

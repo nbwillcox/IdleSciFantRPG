@@ -1,0 +1,24 @@
+# Godot generated
+.godot/
+.mono/
+data_*/
+mono_crash.*.json
+*.tmp
+*.translation
+
+# Export output
+/build/
+
+# Credentials and local overrides
+export_credentials.cfg
+.env
+
+# OS and editor files
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Local Claude Code settings
+.claude/

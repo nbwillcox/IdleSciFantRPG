@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnvironmentDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bg/orbital_foundry.webp" id="tex_plate"]
+[ext_resource type="Script" path="res://src/core/defs/environment_def.gd" id="1_env"]
+
+[resource]
+script = ExtResource("1_env")
+id = &"orbital_foundry"
+display_name = "Orbital Foundry"
+music_family = &"forge"
+weight = 10
+unlock_stage = 20
+accent_token = &"AMBER"
+skyline = 2
+flavor_text = "Smelters in low orbit, pouring light into molds."
+plate = ExtResource("tex_plate")

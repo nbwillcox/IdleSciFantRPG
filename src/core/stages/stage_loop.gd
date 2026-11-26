@@ -1,0 +1,138 @@
+class_name StageLoop
+extends RefCounted
+## The idle loop as pure sim: battle -> resolve (gold per kill, XP, loot, stage +1 or
+## knock-back) -> intermission -> next battle. Advance with tick(); services drain `outbox`.
+
+enum Phase { BATTLE, INTERMISSION }
+
+var balance: BalanceConfig
+var catalog: Catalog
+var state: GameState
+var battle: Battle
+var phase: Phase = Phase.BATTLE
+var total_ticks: int = 0
+## Every event since the last drain, battle and loop events in order.
+var outbox: Array[Dictionary] = []
+
+var _intermission_left: int = 0
+var _battle_cursor: int = 0
+
+
+func _init(b: BalanceConfig, defs: Catalog, game_state: GameState) -> void:
+	balance = b
+	catalog = defs
+	state = game_state
+	_unlock_environments()
+	_start_battle()
+
+
+func tick() -> void:
+	total_ticks += 1
+	if phase == Phase.BATTLE:
+		battle.step()
+		_drain_battle()
+		if battle.is_over():
+			_resolve()
+	else:
+		_intermission_left -= 1
+		if _intermission_left <= 0:
+			_start_battle()
+
+
+## Drops the current battle and starts a fresh one at the current stage.
+## Used after party changes and ascension.
+func restart_battle() -> void:
+	_start_battle()
+
+
+func _start_battle() -> void:
+	var fighters: Array[Combatant] = []
+	for slot: int in state.party.size():
+		var unit := state.roster[state.party[slot]]
+		var def := catalog.find_unit(unit.def_id)
+		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance))
+	var enemies := StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance)
+	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance)
+	phase = Phase.BATTLE
+	_battle_cursor = 0
+	_drain_battle()
+
+
+func _drain_battle() -> void:
+	while _battle_cursor < battle.events.size():
+		var ev := battle.events[_battle_cursor]
+		_battle_cursor += 1
+		outbox.append(ev)
+		if ev[BattleEvent.KEY_KIND] == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_ENEMY):
+			_pay_kill(ev)
+
+
+## Each kill pays gold, even in a battle that ends in a wipe.
+func _pay_kill(ko: Dictionary) -> void:
+	var boss := BattleEvent.has_flag(ko, BattleEvent.FLAG_BOSS)
+	var gold := Economy.gold_per_kill(battle.stage, state.ascension.count, boss, balance)
+	state.gold += gold
+	_emit(BattleEvent.GOLD, ko[BattleEvent.KEY_SRC], ko[BattleEvent.KEY_DST], gold, BattleEvent.FLAG_BOSS if boss else 0)
+
+
+func _resolve() -> void:
+	if battle.outcome == Battle.Outcome.VICTORY:
+		_award_xp(Progression.victory_xp(battle.stage, battle.is_boss, balance))
+		_roll_loot()
+		state.stage.on_victory()
+		state.best_stage = maxi(state.best_stage, state.stage.stage)
+		_unlock_environments()
+	else:
+		state.stage.on_wipe(balance)
+	var boss_flag := BattleEvent.FLAG_BOSS if StageState.is_boss_stage(state.stage.stage, balance) else 0
+	_emit(BattleEvent.STAGE, BattleEvent.NONE, BattleEvent.NONE, state.stage.stage, boss_flag)
+	phase = Phase.INTERMISSION
+	_intermission_left = balance.intermission_ticks
+	_emit(BattleEvent.INTERMISSION, BattleEvent.NONE, BattleEvent.NONE, _intermission_left, 0)
+
+
+## Active units get active_xp_pct of the reward; reserves get reserve_xp_pct.
+func _award_xp(amount: int) -> void:
+	for index: int in state.roster.size():
+		var slot: int = state.party.find(index)
+		var is_reserve: bool = slot == BattleEvent.NONE
+		var flags: int = BattleEvent.FLAG_RESERVE if is_reserve else 0
+		var share := Progression.xp_share(amount, is_reserve, balance)
+		var unit := state.roster[index]
+		_emit(BattleEvent.XP, index, slot, share, flags)
+		if Progression.add_xp(unit, share, balance) > 0:
+			_emit(BattleEvent.LEVEL_UP, index, slot, unit.level, flags)
+
+
+func _roll_loot() -> void:
+	var item := LootRoller.roll_drop(state, battle.stage, battle.is_boss, catalog, balance)
+	if item == null:
+		return
+	var flags: int = 0
+	if item.special:
+		flags |= BattleEvent.FLAG_ARTIFACT
+		if not state.artifacts_seen:
+			flags |= BattleEvent.FLAG_FIRST
+			state.artifacts_seen = true
+	var drop := BattleEvent.make(BattleEvent.DROP, total_ticks, item.uid, BattleEvent.NONE, item.tier, flags)
+	drop[BattleEvent.KEY_DEF] = item.def_id
+	outbox.append(drop)
+	var discarded := state.inventory.add(item, balance.inventory_max, balance)
+	if discarded != null:
+		var ev := BattleEvent.make(BattleEvent.DISCARD, total_ticks, discarded.uid, BattleEvent.NONE, discarded.tier, 0)
+		ev[BattleEvent.KEY_DEF] = discarded.def_id
+		outbox.append(ev)
+	if state.auto_equip:
+		for change: PackedInt32Array in EquipRules.auto_equip(state, catalog, balance):
+			_emit(BattleEvent.EQUIP, change[0], change[1], change[2], 0)
+
+
+func _unlock_environments() -> void:
+	for def: EnvironmentDef in EnvRules.unlock_new(state, catalog):
+		var ev := BattleEvent.make(BattleEvent.UNLOCK, total_ticks, BattleEvent.NONE, BattleEvent.NONE, def.unlock_stage, 0)
+		ev[BattleEvent.KEY_DEF] = def.id
+		outbox.append(ev)
+
+
+func _emit(kind: StringName, src: int, dst: int, value: int, flags: int) -> void:
+	outbox.append(BattleEvent.make(kind, total_ticks, src, dst, value, flags))

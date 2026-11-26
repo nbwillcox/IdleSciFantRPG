@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnvironmentDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bg/skyrail_district.webp" id="tex_plate"]
+[ext_resource type="Script" path="res://src/core/defs/environment_def.gd" id="1_env"]
+
+[resource]
+script = ExtResource("1_env")
+id = &"skyrail_district"
+display_name = "Skyrail District"
+music_family = &"city"
+weight = 9
+unlock_stage = 40
+accent_token = &"MAGENTA"
+skyline = 0
+flavor_text = "Trains thread the towers on rails of humming light."
+plate = ExtResource("tex_plate")

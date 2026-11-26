@@ -1,0 +1,268 @@
+extends Node
+## Owns the run (GameState + StageLoop) and drives it from frame time: ticks_per_second x speed.
+## Publishes sim events through Events and applies commands from views.
+##
+## Loads the save on start and catches up offline time (capped) in chunks, then shows a
+## summary. A long frame gap (hidden browser tab) is caught up the same way.
+##
+## Dev-only user args (after `--` on the command line): --seed=N, --party=N, --stage=N,
+## --level=N, --gold=N, --new. Any of them starts a fresh run and turns saving off.
+## --offline=N simulates N seconds away at start (preview of the catch-up summary).
+
+const SEED_ARG: String = "--seed="
+const PARTY_ARG: String = "--party="
+const STAGE_ARG: String = "--stage="
+const LEVEL_ARG: String = "--level="
+const GOLD_ARG: String = "--gold="
+const NEW_ARG: String = "--new"
+const USEC_PER_MS: int = 1000
+const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, NEW_ARG]
+
+var state: GameState
+var loop: StageLoop
+var speed_index: int = 0
+var running: bool = false
+
+var _tick_budget: float = 0.0
+var _catchup_left: int = 0
+var _catchup_total: int = 0
+var _catchup_seconds: int = 0
+var _catchup_report: bool = false
+var _summary: OfflineSummary
+var _last_summary: Dictionary = {}
+
+
+## Starts the idle loop, creating a new run if there is none.
+func start() -> void:
+	if loop == null:
+		if _has_dev_args():
+			SaveService.enabled = false
+		var data := SaveService.load_save()
+		if data.is_empty():
+			_new_run()
+		else:
+			load_run(data, Time.get_unix_time_from_system())
+	running = true
+	EnvDirector.start()
+	if _arg_int("--offline=", 0) > 0 and not is_catching_up():
+		begin_catch_up(_arg_int("--offline=", 0))
+	Events.speed_changed.emit(speed_multiplier())
+	_flush()
+	Events.state_changed.emit()
+
+
+func stop() -> void:
+	running = false
+
+
+## Restores a run from a save dictionary and queues catch-up for the time since it was saved.
+func load_run(data: Dictionary, now_unix: float) -> void:
+	state = GameState.from_dict(data)
+	loop = StageLoop.new(Data.balance, Data.catalog, state)
+	EnvDirector.from_dict(data.get("env", {}))
+	settings_from_dict(data.get("settings", {}))
+	var elapsed := now_unix - float(data.get("last_seen_unix", now_unix))
+	begin_catch_up(elapsed)
+
+
+## Queues `seconds` of 1x sim time (capped at offline_cap_s), run in chunks over frames.
+func begin_catch_up(seconds: float) -> void:
+	var b := Data.balance
+	var capped := clampi(int(seconds), 0, b.offline_cap_s)
+	if capped <= 0:
+		return
+	_catchup_seconds = capped
+	_catchup_total = capped * b.ticks_per_second
+	_catchup_left = _catchup_total
+	_catchup_report = capped >= b.offline_min_s
+	_summary = OfflineSummary.new()
+	_summary.start_stage = state.stage.stage
+	_summary.end_stage = state.stage.stage
+	EnvDirector.pass_time(capped)
+
+
+func is_catching_up() -> bool:
+	return _catchup_left > 0
+
+
+## Runs any queued catch-up to the end right now (tests and short gaps).
+func finish_catch_up_now() -> Dictionary:
+	while _catchup_left > 0:
+		_run_catch_up_chunk(_catchup_left)
+	return _last_summary
+
+
+func settings_to_dict() -> Dictionary:
+	return {"speed_index": speed_index, "audio": Audio.settings_to_dict()}
+
+
+func settings_from_dict(d: Dictionary) -> void:
+	speed_index = clampi(int(d.get("speed_index", 0)), 0, Data.balance.speed_options.size() - 1)
+	Audio.settings_from_dict(d.get("audio", {}))
+
+
+func set_speed(index: int) -> void:
+	speed_index = clampi(index, 0, Data.balance.speed_options.size() - 1)
+	Events.speed_changed.emit(speed_multiplier())
+
+
+func speed_multiplier() -> int:
+	return Data.balance.speed_options[speed_index]
+
+
+# --- Commands from views -------------------------------------------------------------
+
+func equip(unit_index: int, uid: int) -> void:
+	if EquipRules.equip(state, unit_index, uid):
+		Events.state_changed.emit()
+
+
+func set_auto_equip(enabled: bool) -> void:
+	state.auto_equip = enabled
+	if enabled:
+		EquipRules.auto_equip(state, Data.catalog, Data.balance)
+	Events.state_changed.emit()
+
+
+func recruit(def_id: StringName) -> void:
+	var cost := Recruiting.next_cost(state, Data.balance)
+	if Recruiting.hire(state, def_id, Data.catalog, Data.balance) != Recruiting.Result.OK:
+		return
+	if state.auto_equip:
+		EquipRules.auto_equip(state, Data.catalog, Data.balance)
+	var ev := BattleEvent.make(BattleEvent.RECRUIT, loop.total_ticks, state.roster.size() - 1, BattleEvent.NONE, cost, 0)
+	ev[BattleEvent.KEY_DEF] = def_id
+	Events.sim_event.emit(ev)
+	Events.state_changed.emit()
+
+
+func ascend() -> void:
+	if not AscensionRules.ascend(state, Data.balance):
+		return
+	loop.outbox.clear()
+	loop.restart_battle()
+	Events.sim_event.emit(BattleEvent.make(BattleEvent.ASCEND, loop.total_ticks, BattleEvent.NONE, BattleEvent.NONE, state.ascension.count, 0))
+	_flush()
+	Events.state_changed.emit()
+
+
+func set_active(roster_index: int, active: bool) -> void:
+	Recruiting.set_active(state, roster_index, active, Data.balance)
+	Events.state_changed.emit()
+
+
+# --- Read-only queries for menus ------------------------------------------------------
+
+## Flavor text shown before ascension number n (1-based).
+func ascension_lore(n: int) -> String:
+	var lines := Data.catalog.ascension_lore
+	return lines[clampi(n - 1, 0, lines.size() - 1)] if not lines.is_empty() else ""
+
+
+## Auto-equip score of a bag or worn item for a roster unit (computed by core rules).
+func item_score(unit_index: int, item: GearItem) -> int:
+	var def := Data.catalog.find_unit(state.roster[unit_index].def_id)
+	return GearMath.item_score(item, def.channel, Data.balance)
+
+
+# --- Tick driver ------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if not running:
+		return
+	var b := Data.balance
+	if _catchup_left > 0:
+		var deadline := Time.get_ticks_usec() + b.offline_frame_budget_ms * USEC_PER_MS
+		while _catchup_left > 0 and Time.get_ticks_usec() < deadline:
+			_run_catch_up_chunk(b.offline_chunk_ticks)
+		return
+	if delta > b.catchup_gap_s:
+		begin_catch_up(delta)
+		return
+	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * speed_multiplier(), b.max_ticks_per_frame)
+	var ran: bool = false
+	while _tick_budget >= 1.0:
+		loop.tick()
+		_tick_budget -= 1.0
+		ran = true
+	if ran:
+		_flush()
+
+
+func _run_catch_up_chunk(max_ticks: int) -> void:
+	var count := mini(max_ticks, _catchup_left)
+	for _i: int in count:
+		loop.tick()
+		for ev: Dictionary in loop.outbox:
+			_summary.add(ev)
+		loop.outbox.clear()
+	_catchup_left -= count
+	Events.offline_progress.emit(_catchup_total - _catchup_left, _catchup_total)
+	if _catchup_left > 0:
+		return
+	if _summary.end_stage == 0:
+		_summary.end_stage = state.stage.stage
+	_last_summary = _summary.to_dict()
+	_last_summary["seconds"] = _catchup_seconds
+	loop.restart_battle()
+	_flush()
+	Events.state_changed.emit()
+	if _catchup_report:
+		Events.offline_finished.emit(_last_summary)
+	SaveService.save_now()
+
+
+func _flush() -> void:
+	var changed: bool = false
+	for ev: Dictionary in loop.outbox:
+		Events.sim_event.emit(ev)
+		changed = changed or _changes_menus(ev[BattleEvent.KEY_KIND])
+	loop.outbox.clear()
+	Events.atb_updated.emit(loop.battle.atb_snapshot)
+	if changed:
+		Events.state_changed.emit()
+
+
+func _changes_menus(kind: StringName) -> bool:
+	return kind in [BattleEvent.GOLD, BattleEvent.DROP, BattleEvent.EQUIP, BattleEvent.LEVEL_UP, BattleEvent.STAGE]
+
+
+func _new_run() -> void:
+	var b := Data.balance
+	var ids: Array[StringName] = [b.starting_unit_id]
+	var wanted: int = clampi(_arg_int(PARTY_ARG, ids.size()), ids.size(), b.party_size)
+	for def: UnitDef in Data.catalog.units:
+		if ids.size() >= wanted:
+			break
+		if def.id != b.starting_unit_id:
+			ids.append(def.id)
+	state = GameState.create(b, _arg_int(SEED_ARG, randi()), ids)
+	state.stage.stage = maxi(b.start_stage, _arg_int(STAGE_ARG, b.start_stage))
+	state.best_stage = state.stage.stage
+	state.gold = _arg_int(GOLD_ARG, 0)
+	for unit: Unit in state.roster:
+		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))
+	loop = StageLoop.new(b, Data.catalog, state)
+
+
+## Dev-only: value of a `--name=value` user arg, or "".
+func dev_arg(prefix: String) -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(prefix):
+			return arg.trim_prefix(prefix)
+	return ""
+
+
+func _has_dev_args() -> bool:
+	for arg: String in OS.get_cmdline_user_args():
+		for prefix: String in DEV_ARGS:
+			if arg.begins_with(prefix):
+				return true
+	return false
+
+
+func _arg_int(prefix: String, fallback: int) -> int:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(prefix) and arg.trim_prefix(prefix).is_valid_int():
+			return arg.trim_prefix(prefix).to_int()
+	return fallback

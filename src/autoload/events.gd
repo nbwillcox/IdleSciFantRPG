@@ -1,0 +1,23 @@
+extends Node
+## Signal hub. Services publish; views subscribe. Nothing here holds state.
+
+## A sim event dictionary: {kind, tick, src, dst, value, flags}. See BattleEvent.
+signal sim_event(ev: Dictionary)
+
+## ATB gauges for the current battle, indexed by combatant id. Reused array, sent once per frame.
+signal atb_updated(gauges: PackedInt32Array)
+
+## The tick-speed multiplier changed (1x, 2x, 4x...).
+signal speed_changed(multiplier: int)
+
+## The environment, time of day, or weather changed (cosmetic).
+signal env_changed(env_id: StringName, time_of_day: int, weather: int)
+
+## Offline catch-up progress, in ticks.
+signal offline_progress(done: int, total: int)
+
+## Offline catch-up finished. summary is OfflineSummary.to_dict() plus "seconds".
+signal offline_finished(summary: Dictionary)
+
+## Gold, gear, roster, or other menu-visible state changed. Menus re-read Game on this.
+signal state_changed()
