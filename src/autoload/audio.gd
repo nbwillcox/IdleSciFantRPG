@@ -162,7 +162,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			play_sfx(&"victory")
 		BattleEvent.WIPE:
 			play_sfx(&"wipe")
-		BattleEvent.GOLD:
+		BattleEvent.GOLD, BattleEvent.SELL:
 			play_sfx(&"gold")
 		BattleEvent.LEVEL_UP:
 			play_sfx(&"level_up")

@@ -27,6 +27,7 @@ extends RefCounted
 ## recruit       roster index    NONE             gold paid       - (has "def"; sent by Game)
 ## ascend        NONE            NONE             new count       - (sent by Game)
 ## unlock        NONE            NONE             unlock stage    - (has "def": environment id)
+## sell          pieces sold     NONE             gold earned     - (sent by Game)
 
 const KEY_KIND: String = "kind"
 const KEY_TICK: String = "tick"
@@ -57,6 +58,7 @@ const EQUIP: StringName = &"equip"
 const RECRUIT: StringName = &"recruit"
 const ASCEND: StringName = &"ascend"
 const UNLOCK: StringName = &"unlock"
+const SELL: StringName = &"sell"
 
 const NONE: int = -1
 

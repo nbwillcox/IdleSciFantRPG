@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.3. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
+**Status:** v0.4. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -23,12 +23,14 @@ An endless idle roguelite with no finish line. Battles run on their own in an FF
 
 - **Stages.** Each stage is one battle. Enemy level equals the stage number, and enemy HP and damage grow linearly with it.
 - **Bosses.** Every tenth stage (10, 20, 30, ...) is a boss.
-- **Wipes.** A wipe drops the stage counter by 3, not below 1. You keep levels, gear, and loot.
+- **Wipes.** A wipe drops the stage counter by 3, not below 1. You keep levels, gear, and loot. The party then regroups: the next 10 wins repeat that stage before it pushes on.
 - **Levels.** No cap. Each level adds a fixed amount to each ability score.
-- **Gold.** The only currency. Each kill pays a few gold. The amount rises linearly with stage and with each ascension.
+- **Gold.** The only currency. Each kill pays a few gold. The amount rises linearly with stage and with each ascension. Gold buys recruits and permanent upgrades; unwanted gear sells for a little.
 - **Loot.** Equipment with slots and rarity tiers. Loot is the main source of stats, power, and damage.
 - **Ascension.** Optional from level 50. It resets levels, XP, gear, and the stage counter to 1. It keeps recruited units, unlocked environments, and gold. Each ascension adds a permanent percentage bonus to all stats.
 - **Recruiting.** The permanent upgrades menu has a recruit section with 20 unique units. You start with one and can hire up to 10 in total.
+- **Permanent upgrades.** The same menu sells four upgrade tracks (max HP, damage, gold, XP). They never reset, so they absorb late-game gold.
+- **Skills.** Every unit has its channel's active skill, which replaces a basic attack every few turns, and its channel's passive.
 
 Pillars: watch and steer; endless progression; sci-fantasy flavor; bright and light.
 
@@ -50,6 +52,8 @@ Pillars: watch and steer; endless progression; sci-fantasy flavor; bright and li
 - **Drops:** every battle has a chance to drop one piece. Common gear nearly always drops. Bosses drop more often and at higher tiers.
 - **Stage ramp:** every 20 stages adds 25 percentage points to the chance of a drop above common, capped at 100. The ramp follows the stage, so it resets on ascension.
 - **Artifacts:** red gear does not drop until the third ascension. The first artifact drop is not announced in advance.
+- **Bag:** holds 40 pieces. When it is full, the lowest-scoring piece is discarded.
+- **Selling junk:** one button in the gear screen sells every bag piece that would not improve any roster unit (artifacts are never junk). A piece sells for `(base + per_item_level x item level) x rarity sell %`.
 
 ## 4. Progression and formulas
 
@@ -76,40 +80,54 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 
 **Ascension bonus.** `multiplier = 1 + bonus_per_ascension x ascensions` (*assumed*: additive stacking).
 
+**Permanent upgrades.** Each track adds `pct_per_level` (1%) per level to party max HP, party damage, gold per kill, or victory XP. Level n + 1 costs `cost_base x (1 + cost_growth_pct)^n` (1000 x 1.2^n), rounded down each step. Geometric prices keep growth linear: with linear prices, gold, upgrades, and stage fed each other and progress ran away. Bonuses add to other percent bonuses (ascension applies first, then upgrades and passives).
+
 **Recruit cost.** The nth hire costs `1000 x 2^(n - 1)` gold. Filling the roster to 10 takes nine hires if the starting unit counts toward the ten: 511,000 gold in total (*assumed*).
+
+**Tuning (v0.4).** `gold_base` 8 (the first hire arrives in under 30 minutes), `xp_curve_per_level` 72, `regroup_victories` 10. An idle player who hires as gold allows, then buys the cheapest upgrade once the roster is full, reaches level 250 in about 7h40m-8h10m at 1x.
 
 ## 5. Stage and wipe loop
 
 1. Start at the current stage. Enemies (1 to 5, *assumed*) appear on the right; the active party is on the left.
 2. The battle runs in ticks (section 6). Each kill pays gold. Each victory pays XP to active units (100%) and reserves (50%, *assumed*) and rolls for loot.
 3. Victory: the stage counter goes up by 1.
-4. Wipe: the stage counter goes down by 3, not below 1. Nothing permanent is lost.
+4. Wipe: the stage counter goes down by 3, not below 1. Nothing permanent is lost. The party regroups: the next `regroup_victories` wins repeat the knocked-back stage, then victories advance again. Without this, a party at its wall wipes every few battles (about 40 wipes per hour early on).
 5. Idle play: stages advance automatically after a 3 s intermission (*assumed*).
 
 ## 6. Combat core
 
 - **Ticks:** 10 per second at 1x; 2x and 4x run 20 and 40 per second. The sim does not depend on frame rate.
-- **ATB:** integer gauge 0-1000. Each tick adds `base_fill x zeal_pct / 100`, with `base_fill = 40`. At 1000 the unit makes a basic attack and resets to 0.
+- **ATB:** integer gauge 0-1000. Each tick adds `base_fill x zeal_pct / 100`, with `base_fill = 40`. At 1000 the unit takes a turn and resets to 0.
+- **Turns:** a unit's active skill fires on every `every_turns`-th turn (no randomness in when); other turns are basic attacks. A healing skill waits for a hurt ally and attacks instead.
 - **Targets:** the party attacks a random living enemy; enemies attack a random living active party member.
-- **Hits:** roll 0-99. A roll under the dodge % is a dodge. Otherwise `raw = power + channel_mod + gear`, scaled 90-110%, minus RES reduction, minimum 1.
+- **Hits:** roll 0-99. A roll under the dodge % is a dodge. Otherwise `raw = (power + channel_mod + gear) x damage %`, times the skill's percent for skill hits, scaled 90-110%, minus RES reduction, minimum 1.
 - **Events:** dictionaries `{kind, tick, src, dst, value, flags}`. Spawn, drop, recruit, and unlock events also carry `def` (the definition id). Views consume them; the sim never references visuals.
 - **ATB gauges** are not events: `Events.atb_updated` sends one reused `PackedInt32Array` per frame.
+- **Skill events:** `skill` (user, with `def` = skill id) precedes the skill's hits; `heal` carries the healer, the target, and the HP restored. A stage event carries a `REGROUP` flag while the party is regrouping.
 - **Determinism:** integer math and named RNG streams stored in the save.
 
-Basic attacks only in v0.1. `SkillDef` is the extension point for later attacks.
+**Skills (v0.4).** `SkillDef` holds a kind (active or passive), a channel, `every_turns`, and a list of `SkillEffect`s. Every number lives in the data files.
+
+| Channel | Active | Passive |
+|---|---|---|
+| Melee | Cleave: every 3rd turn, hits every foe for 60% | Bulwark: +15% max HP |
+| Ranged | Twin Shot: every 3rd turn, two hits on random foes at 80% | Quickdraw: battles start with the ATB gauge half full |
+| Caster | Mending Pulse: every 4th turn, heals the most-hurt ally (by HP share) for 200% of the caster's raw attack | Attunement: +15% damage |
+
+Enemies use basic attacks only. Enemy and boss skills come later.
 
 ## 7. Units and roster
 
 - **Pool:** 20 unique units, all listed in the recruit section.
 - **Roster:** up to 10. You start with one. Hires are permanent.
-- **Identity:** each unit has a fixed stat spread that leans toward one channel (melee, ranged, or caster), plus a flavor look from one of four flavors: gun magic, magitek, magical engineering, or steampunk. Passives and attacks come later.
+- **Identity:** each unit has a fixed stat spread that leans toward one channel (melee, ranged, or caster), plus a flavor look from one of four flavors: gun magic, magitek, magical engineering, or steampunk. Each unit carries its channel's active and passive skill (section 6).
 - **Party:** up to 4 fight at once. The rest are reserves.
 
 ## 8. Ascension
 
 - Available from level 50. Optional. Levels keep climbing with no cap if you don't ascend.
 - **Resets:** levels, XP, gear, and the stage counter (to 1).
-- **Keeps:** recruited units, unlocked environments, gold, and the ascension count.
+- **Keeps:** recruited units, unlocked environments, gold, permanent upgrades, and the ascension count.
 - **Effects:** the permanent stat bonus grows with each ascension. Red artifacts begin dropping at the third ascension.
 
 ## 9. Environments and time
@@ -150,6 +168,10 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 - Fonts (SIL OFL): Orbitron for headings, Rajdhani for UI.
 - Feedback: 80 ms white flash on hit, 2 px shake, pooled damage numbers (pool of 64). Red artifacts get a subtle glow.
 - HP bar: lime; amber below 50%; magenta below 25%.
+- **Layout:** the battlefield is a fixed 1920x1080 box centered in the window, so 4:3, 16:10, and ultrawide windows keep the formation; the top bar and log stretch to the edges. Floating numbers never rise into the top bar.
+- **Help:** hovering a unit (in battle or in menus) or a gear piece shows a tooltip with its stats and skills. New runs open a short welcome panel once. The web build shows "click anywhere to turn on sound" until the first input, because browsers keep audio locked until then.
+- **Menus** rebuild only when the content they show changes, so tooltips survive the constant gold ticks.
+- The Sound panel holds a reset-save button that needs two presses.
 
 ## 13. Architecture
 
@@ -160,7 +182,7 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 
 **Autoloads.** `Events` (signal hub), `Data` (loads definitions), `Game` (state, tick driver, stage and wipe logic), `SaveService` (versioned saves, offline catch-up), `EnvDirector` (environments, weather, timers), `Audio` (music crossfades and SFX).
 
-**Data (`data/`).** Resources: `AbilityBlock`, `UnitDef` (20 entries), `EnemyDef` (with a boss flag), `GearDef` (slot and base stat), `RarityDef` (six tiers), `AffixDef` (later), `SkillDef` (`data/skills/`), `EnvironmentDef`, `BalanceConfig`. `data/catalog.tres` indexes every definition; `data/audio.tres` holds the track list and SFX.
+**Data (`data/`).** Resources: `AbilityBlock`, `UnitDef` (20 entries), `EnemyDef` (with a boss flag), `GearDef` (slot and base stat), `RarityDef` (six tiers), `AffixDef` (later), `SkillDef` and `SkillEffect` (`data/skills/`), `UpgradeDef` (`data/upgrades/`), `EnvironmentDef`, `BalanceConfig`. `data/catalog.tres` indexes every definition; `data/audio.tres` holds the track list and SFX.
 
 **Runtime.** `Unit`, `Battle`, `Inventory`, `StageState`, `AscensionState`: RefCounted objects. Saves are plain Dictionaries.
 
@@ -177,17 +199,17 @@ Idle SciFi RPG/
 │  ├─ fx/          (weather, flashes, damage-number pool)
 │  └─ ui/          (theme.tres, fonts, controls)
 ├─ data/           (units/, enemies/, gear/, rarities/, environments/, skills/,
-│                   balance.tres, catalog.tres, audio.tres)
+│                   upgrades/, balance.tres, catalog.tres, audio.tres)
 ├─ assets/         (bg/, sprites/, ui/, audio/)
 ├─ tests/
 ├─ tools/comfy/    (workflow JSON, prompts, seeds)
 ├─ LICENSE  README.md  ARCHITECTURE.md  THIRD_PARTY.md  NEW_SESSION_PROMPT.md
-├─ .gitignore  .gitattributes
+├─ .gitignore  .gitattributes  Play.bat (runs the game from source)
 ```
 
 ## 14. Persistence and offline play
 
-- File: `user://save.json`. Fields: `version`, `seed`, `last_seen_unix`, `stage`, `level`, `xp`, `gold`, `ascensions`, `ascension_bonus`, `roster`, `party`, `gear`, `env`, `settings`, `rng_states`.
+- File: `user://save.json`. Fields: `version`, `seed`, `last_seen_unix`, `stage`, `level`, `xp`, `gold`, `ascensions`, `ascension_bonus`, `roster`, `party`, `gear`, `env`, `settings` (volumes, speed, `intro_seen`), `rng_states`, `upgrades` (level by track id), `regroup_left`. Missing fields load with defaults, so older saves keep working.
 - Autosave every 30 s and on focus loss. Write to a temp file, then rename.
 - **Offline:** elapsed time is capped at 8 hours (*assumed*). The sim fast-forwards in chunks behind a progress overlay, then shows a summary: kills, gold, drops, stages cleared, and level-ups.
 
@@ -203,9 +225,10 @@ Idle SciFi RPG/
 **Process.**
 1. Backgrounds: SDXL at 1344x768, RealESRGAN x4, crop to 16:9, resize to 1920x1080, save as WebP.
 2. Sprites: SDXL on a flat light-gray background (SDXL ignores green-screen prompts), then a code-based key: fit a surface to the background, flood-fill from the edges, remove enclosed holes. 512 px tall, WebP with alpha. Three candidates per sprite are scored automatically and reviewed on a contact sheet.
-3. Every image prompt starts with the style line: "high-detail digital painting, bright saturated neon palette, strong rim light, cyan magenta amber accents, hard sci-fi silhouettes, cinematic contrast." Negative: "muddy, desaturated, blurry, watermark, text."
-4. Music: one prompt per environment family, plus the battle loop. Prompts, seeds, and workflow JSON are saved in `tools/comfy/`.
-5. Third-party notices (model and font licenses) go in `THIRD_PARTY.md` when assets ship.
+3. Plates add a background negative prompt (people, figures, silhouettes, statues). Saying "no people" in the positive prompt made SDXL draw them. Each plate is picked from several candidate seeds (`gen_art.py plates <id> --seeds=...`), and the chosen seed is pinned in `art_jobs.json`.
+4. Every image prompt starts with the style line: "high-detail digital painting, bright saturated neon palette, strong rim light, cyan magenta amber accents, hard sci-fi silhouettes, cinematic contrast." Negative: "muddy, desaturated, blurry, watermark, text."
+5. Music: one prompt per environment family, plus the battle loop. Prompts, seeds, and workflow JSON are saved in `tools/comfy/`. Weak tracks are re-rolled from candidate seeds (`gen_music.py candidates <id> --seeds=...`). Render one model at a time: SDXL and ACE-Step do not fit in 12 GB of VRAM together.
+6. Third-party notices (model and font licenses) go in `THIRD_PARTY.md` when assets ship.
 
 **Not installed, needs approval:** Flux.1 schnell, only if SDXL falls short. No background-removal model is used.
 
@@ -223,8 +246,8 @@ Idle SciFi RPG/
 ## 17. Testing
 
 - Headless: `K:\Godot\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe --headless --path "K:\Idle SciFi RPG" -s res://tests/run_all.gd`
-- Required tests: ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); ascension reset and bonus; gold formula; recruit costs; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
-- Balance report: simulate 10,000 stages per configuration; print drop rates by tier, gold per hour, and time per stage.
+- Required tests: ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
+- Balance report: `tools/balance_report.gd` simulates an idle player at 1x; print drop rates by tier, gold per hour, and time per stage. `--set=field=value` tries a tuning without editing data. Check five seeds.
 
 ## 18. Build, export, deploy
 
@@ -251,6 +274,8 @@ M0-M10 are done and deployed (2026-11-26).
 | M8 Audio | ACE-Step battle loop and environment tracks, synth SFX | Music changes with environment family |
 | M9 Art pass | ComfyUI backgrounds and sprites replace placeholders | Art pass approved |
 | M10 Web deploy | GitHub Pages via Actions | Public URL plays |
+| M11 Post-launch pass | Regroup, upgrades, skills, UX, art re-rolls, junk selling | Tests pass; level 250 near 8 h |
+| M12 UI art pass | Painted UI frames, buttons, icons, and panel art to match the plates | Art pass approved |
 
 ## 20. Assumptions to confirm
 
@@ -280,3 +305,14 @@ Changes from v0.2, now written into the sections above.
 4. Spawn, drop, recruit, and unlock events carry a `def` key; ATB gauges go out as one reused array per frame, not as events (section 6).
 5. Enemy ability scores grow with stage through `enemy_growth_per_stage` (section 4).
 6. Added `data/skills/`, `data/catalog.tres`, `data/audio.tres`, `THIRD_PARTY.md`, and `.gitattributes` (section 13).
+
+Changes from v0.3 (v0.4):
+
+7. Regroup rule after a wipe (sections 2 and 5).
+8. Permanent upgrades as the gold sink, with geometric prices (sections 2, 4, and 8).
+9. Skills: one active and one passive per channel, with skill and heal events (sections 2, 6, and 7).
+10. Junk selling from the gear screen (section 3).
+11. Retuned numbers: `gold_base` 8, `xp_curve_per_level` 72 (section 4).
+12. Centered battlefield, tooltips, welcome panel, sound hint, reset save (section 12).
+13. Save fields `upgrades`, `regroup_left`, `settings.intro_seen` (section 14).
+14. Background negative prompt and candidate-seed re-rolls for plates and music (section 15).

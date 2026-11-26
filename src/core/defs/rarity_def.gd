@@ -12,3 +12,4 @@ extends Resource
 @export var weight: int = 0 ## Pick weight once a drop rolls above common. 0 = never picked that way.
 @export var min_ascensions: int = 0 ## Tier cannot drop before this many ascensions.
 @export var has_special_effect: bool = false
+@export var sell_pct: int = 0 ## Junk sell price multiplier, in percent.

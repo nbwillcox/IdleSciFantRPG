@@ -14,7 +14,7 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 
 ## Run
 
-- Open the folder in Godot 4.7.2 and press Play (main scene `src/scenes/boot.tscn`).
+- Double-click `Play.bat` to run the game from source, or open the folder in Godot 4.7.2 and press Play (main scene `src/scenes/boot.tscn`).
 - Tests (run `--import` once on a fresh clone so class names resolve):
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tests/run_all.gd`

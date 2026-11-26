@@ -13,3 +13,4 @@ main_pct = 120
 weight = 28
 min_ascensions = 0
 has_special_effect = false
+sell_pct = 150

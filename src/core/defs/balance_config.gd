@@ -90,6 +90,8 @@ extends Resource
 @export var affix_per_ilvl_x100: int = 0
 @export var artifact_damage_pct: int = 0 ## The glowing tier's special effect: + this % damage.
 @export var inventory_max: int = 0
+@export var sell_base: int = 0 ## Junk price = (base + per_item_level_x100 x item level / 100) x rarity sell_pct.
+@export var sell_per_item_level_x100: int = 0
 @export var score_power_pct: int = 0 ## Auto-equip weights.
 @export var score_hp_pct: int = 0
 @export var score_channel_pct: int = 0
@@ -174,6 +176,8 @@ func validate() -> PackedStringArray:
 		problems.append("enemy count range is invalid")
 	if party_size <= 0 or roster_max < party_size:
 		problems.append("party_size / roster_max invalid")
+	if sell_base < 0 or sell_per_item_level_x100 < 0:
+		problems.append("sell prices must be >= 0")
 	if upgrade_step_stages <= 0 or inventory_max <= 0:
 		problems.append("upgrade_step_stages and inventory_max must be > 0")
 	if recruit_base_cost <= 0 or recruit_cost_factor <= 0:

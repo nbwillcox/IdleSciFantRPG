@@ -140,6 +140,15 @@ func recruit(def_id: StringName) -> void:
 	Events.state_changed.emit()
 
 
+## Sells every junk piece in the bag (see Selling).
+func sell_junk() -> void:
+	var result := Selling.sell_junk(state, Data.catalog, Data.balance)
+	if result[0] == 0:
+		return
+	Events.sim_event.emit(BattleEvent.make(BattleEvent.SELL, loop.total_ticks, result[0], BattleEvent.NONE, result[1], 0))
+	Events.state_changed.emit()
+
+
 func buy_upgrade(id: StringName) -> void:
 	if Upgrades.buy(state, id, Data.catalog) != Upgrades.Result.OK:
 		return

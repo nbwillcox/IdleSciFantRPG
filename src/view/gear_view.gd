@@ -15,6 +15,7 @@ var _equipped: VBoxContainer
 var _bag_title: Label
 var _bag_list: VBoxContainer
 var _auto: CheckButton
+var _sell: Button
 var _glowing: Array[CanvasItem] = []
 var _time: float = 0.0
 
@@ -47,11 +48,19 @@ func build() -> void:
 	_bag_list = VBoxContainer.new()
 	_bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_bag_list)
+	var bottom := HBoxContainer.new()
+	body.add_child(bottom)
 	_auto = CheckButton.new()
 	_auto.text = "Auto-equip upgrades"
 	_auto.focus_mode = Control.FOCUS_NONE
+	_auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_auto.toggled.connect(Game.set_auto_equip)
-	body.add_child(_auto)
+	bottom.add_child(_auto)
+	_sell = Button.new()
+	_sell.focus_mode = Control.FOCUS_NONE
+	_sell.tooltip_text = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
+	_sell.pressed.connect(Game.sell_junk)
+	bottom.add_child(_sell)
 
 
 func refresh() -> void:
@@ -62,6 +71,9 @@ func refresh() -> void:
 	_fill_equipped(state.roster[_selected])
 	_fill_bag(state)
 	_auto.set_pressed_no_signal(state.auto_equip)
+	var junk_count := Selling.junk(state, Data.catalog, Data.balance).size()
+	_sell.disabled = junk_count == 0
+	_sell.text = "SELL ALL JUNK  (%d  ·  +%s GOLD)" % [junk_count, UiFormat.int_text(Selling.junk_value(state, Data.catalog, Data.balance))] if junk_count > 0 else "NO JUNK TO SELL"
 
 
 func content_key() -> String:
@@ -130,6 +142,8 @@ func _fill_bag(state: GameState) -> void:
 		var worn_score: int = Game.item_score(_selected, worn) if worn != null else 0
 		var row := _bag_row(item, entry[0] - worn_score)
 		row.tooltip_text = "%s\nScore for this unit: %d (worn: %d)" % [GearText.tooltip(item, Data.catalog, Data.balance), entry[0], worn_score]
+		if Selling.is_junk(state, item, Data.catalog, Data.balance):
+			row.tooltip_text += "\nJunk: no unit would use it. Sells for %s gold." % UiFormat.int_text(Selling.value(item, Data.catalog, Data.balance))
 		_bag_list.add_child(row)
 
 

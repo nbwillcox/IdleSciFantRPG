@@ -88,6 +88,9 @@ func validate() -> PackedStringArray:
 		problems.append("no gear")
 	if rarities.is_empty():
 		problems.append("no rarities")
+	for def: RarityDef in rarities:
+		if def.sell_pct <= 0:
+			problems.append("rarity %s needs sell_pct > 0" % def.id)
 	for i: int in range(1, rarities.size()):
 		if rarities[i].tier <= rarities[i - 1].tier:
 			problems.append("rarities must be ordered by tier")
