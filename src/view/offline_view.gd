@@ -3,6 +3,7 @@ extends OverlayPanel
 ## (kills, gold, drops, stages cleared, level-ups). Every number comes from Game's summary.
 
 const BAR_HEIGHT: float = 28.0
+const FRAME: Vector2 = Vector2(1200, 560) ## Sized to the summary, not the full menu frame.
 const SECONDS_PER_MINUTE: int = 60
 const MINUTES_PER_HOUR: int = 60
 
@@ -13,6 +14,10 @@ var _lines: VBoxContainer
 
 func title() -> String:
 	return "WHILE YOU WERE AWAY"
+
+
+func frame_size() -> Vector2:
+	return FRAME
 
 
 func build() -> void:

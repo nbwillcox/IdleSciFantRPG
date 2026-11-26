@@ -4,8 +4,9 @@ ComfyUI, then post-processes them with Pillow (ARCHITECTURE.md section 15):
   plates:  1344x768 -> RealESRGAN x4 (in ComfyUI) -> 1920 wide -> center crop 1920x1080 WebP
 Usage, from the project root (system Python with Pillow and numpy):
   python tools/comfy/gen_art.py generate [units|enemies|environments] [id ...]
-  python tools/comfy/gen_art.py process
+  python tools/comfy/gen_art.py process [id ...]
   python tools/comfy/gen_art.py sheet
+  python tools/comfy/gen_art.py plates <env id> [...] --seeds=1,2,3   (candidate plates + review sheet)
 Raw PNGs go to build/raw_art (not committed). Seeds live in art_jobs.json.
 """
 import json
@@ -56,8 +57,9 @@ def _base_graph(jobs, positive, negative, width, height, seed, prefix, batch=1):
 def graph_for(jobs, group, job):
     if group == "environments":
         positive = "%s, %s, %s" % (jobs["style"], job["desc"], jobs["background_suffix"])
+        negative = "%s, %s" % (jobs["negative"], jobs["background_negative"])
         w, h = jobs["background_size"]
-        g = _base_graph(jobs, positive, jobs["negative"], w, h, job["seed"], "idle_scifi/bg_" + job["id"])
+        g = _base_graph(jobs, positive, negative, w, h, job["seed"], "idle_scifi/bg_" + job["id"])
         g["7"] = {"class_type": "UpscaleModelLoader", "inputs": {"model_name": jobs["upscaler"]}}
         g["8"] = {"class_type": "ImageUpscaleWithModel", "inputs": {"upscale_model": ["7", 0], "image": ["6", 0]}}
         g["10"] = {"class_type": "ImageScale", "inputs": {"image": ["8", 0], "upscale_method": "lanczos",
@@ -76,6 +78,7 @@ def generate(groups, only):
     import comfy_client
     jobs = load_jobs()
     os.makedirs(RAW, exist_ok=True)
+    open(os.path.join(RAW, ".gdignore"), "a").close()  # keep Godot from importing raw files
     for group in groups:
         for job in jobs[group]:
             if only and job["id"] not in only:
@@ -88,6 +91,38 @@ def generate(groups, only):
                 continue
             for k, info in enumerate(files):
                 comfy_client.download(info, os.path.join(RAW, "%s_%s_c%d.png" % (group, job["id"], k)))
+
+
+def plates(ids, seeds):
+    """Renders candidate plates for review: build/raw_art/cand_<id>_<seed>.png, plus a sheet
+    per id (cand_<id>_sheet.png). Pin the chosen seed in art_jobs.json, copy the candidate to
+    environments_<id>.png, then run process."""
+    sys.path.insert(0, HERE)
+    import comfy_client
+    from PIL import Image
+    jobs = load_jobs()
+    os.makedirs(RAW, exist_ok=True)
+    open(os.path.join(RAW, ".gdignore"), "a").close()  # keep Godot from importing raw files
+    for job in jobs["environments"]:
+        if job["id"] not in ids:
+            continue
+        paths = []
+        for seed in seeds:
+            path = os.path.join(RAW, "cand_%s_%d.png" % (job["id"], seed))
+            if not os.path.exists(path):
+                print("generating plate", job["id"], "seed", seed, flush=True)
+                outputs = comfy_client.wait(comfy_client.queue(graph_for(jobs, "environments", dict(job, seed=seed))))
+                comfy_client.download(comfy_client.output_files(outputs, "images")[0], path)
+            paths.append(path)
+        cell = (640, 360)
+        cols = 2
+        canvas = Image.new("RGB", (cols * cell[0], ((len(paths) + cols - 1) // cols) * cell[1]))
+        for i, p in enumerate(paths):
+            im = Image.open(p).convert("RGB").resize(cell)
+            canvas.paste(im, ((i % cols) * cell[0], (i // cols) * cell[1]))
+        out = os.path.join(RAW, "cand_%s_sheet.png" % job["id"])
+        canvas.save(out)
+        print("sheet", out, "seeds", seeds, flush=True)
 
 
 def _background_holes(np, mask, dist):
@@ -234,12 +269,14 @@ def save_webp(img, path, budget, quality=88):
         quality -= 6
 
 
-def process():
+def process(only=None):
     from PIL import Image
     jobs = load_jobs()
     for group in ("units", "enemies", "environments"):
         os.makedirs(OUT[group], exist_ok=True)
         for job in jobs[group]:
+            if only and job["id"] not in only:
+                continue
             dest = os.path.join(OUT[group], job["id"] + ".webp")
             if group != "environments":
                 cands = sorted(f for f in os.listdir(RAW) if f.startswith("%s_%s_c" % (group, job["id"])) and f.endswith(".png"))
@@ -301,8 +338,12 @@ if __name__ == "__main__":
         groups = [a for a in args if a in OUT] or list(OUT)
         generate(groups, [a for a in args if a not in OUT])
     elif command == "process":
-        process()
+        process(sys.argv[2:])
     elif command == "sheet":
         sheet()
+    elif command == "plates":
+        seed_args = [a for a in sys.argv[2:] if a.startswith("--seeds=")]
+        seeds = [int(x) for x in seed_args[0].split("=", 1)[1].split(",")] if seed_args else [1, 2, 3, 4]
+        plates([a for a in sys.argv[2:] if not a.startswith("--")], seeds)
     else:
         print(__doc__)

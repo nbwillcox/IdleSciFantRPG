@@ -9,5 +9,5 @@ extends Resource
 @export var abilities: AbilityBlock ## Scores at start_level.
 @export var base_power: int = 0
 @export_multiline var flavor_text: String = ""
-@export var skills: Array[SkillDef] = [] ## Empty means basic attack only (v0.1).
+@export var skills: Array[SkillDef] = [] ## Passives and at most one active; empty means basic attacks only.
 @export var sprite: Texture2D ## Painted sprite (M9); views fall back to a placeholder shape.

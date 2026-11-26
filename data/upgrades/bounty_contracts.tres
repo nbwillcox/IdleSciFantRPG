@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/upgrade_def.gd" id="1_upgrade"]
+
+[resource]
+script = ExtResource("1_upgrade")
+id = &"bounty_contracts"
+display_name = "Bounty Contracts"
+effect = 2
+pct_per_level = 1
+cost_base = 1000
+cost_growth_pct = 20
+flavor_text = "Standing contracts with the harbor guilds. More gold from every kill."

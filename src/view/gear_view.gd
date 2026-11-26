@@ -64,6 +64,18 @@ func refresh() -> void:
 	_auto.set_pressed_no_signal(state.auto_equip)
 
 
+func content_key() -> String:
+	var state := Game.state
+	var parts := PackedStringArray([str(_selected), str(state.auto_equip)])
+	for unit: Unit in state.roster:
+		parts.append(str(unit.level))
+		for item: GearItem in unit.gear:
+			parts.append(str(item.uid) if item != null else "-")
+	for item: GearItem in state.inventory.items:
+		parts.append(str(item.uid))
+	return ",".join(parts)
+
+
 func _process(delta: float) -> void:
 	if _glowing.is_empty():
 		return
@@ -84,6 +96,7 @@ func _fill_unit_bar(state: GameState) -> void:
 		button.custom_minimum_size = UNIT_BUTTON_SIZE
 		button.text = "%s  Lv %d" % [Data.catalog.find_unit(unit.def_id).display_name, unit.level]
 		button.pressed.connect(_select.bind(index))
+		button.tooltip_text = UnitText.unit_tooltip(Data.catalog.find_unit(unit.def_id), unit.level, Data.balance)
 		_unit_bar.add_child(button)
 
 
@@ -99,6 +112,7 @@ func _fill_equipped(unit: Unit) -> void:
 		column.add_child(_item_name_label(item))
 		if item != null:
 			column.add_child(_small(GearText.stat_line(item)))
+			card.tooltip_text = "%s\nScore for this unit: %d" % [GearText.tooltip(item, Data.catalog, Data.balance), Game.item_score(_selected, item)]
 		_equipped.add_child(card)
 
 
@@ -114,7 +128,9 @@ func _fill_bag(state: GameState) -> void:
 		var item: GearItem = entry[1]
 		var worn: GearItem = unit.gear[item.slot]
 		var worn_score: int = Game.item_score(_selected, worn) if worn != null else 0
-		_bag_list.add_child(_bag_row(item, entry[0] - worn_score))
+		var row := _bag_row(item, entry[0] - worn_score)
+		row.tooltip_text = "%s\nScore for this unit: %d (worn: %d)" % [GearText.tooltip(item, Data.catalog, Data.balance), entry[0], worn_score]
+		_bag_list.add_child(row)
 
 
 func _bag_row(item: GearItem, delta: int) -> Control:
@@ -156,6 +172,7 @@ func _item_name_label(item: GearItem) -> Label:
 
 func _select(index: int) -> void:
 	_selected = index
+	_last_key = content_key()
 	refresh()
 
 

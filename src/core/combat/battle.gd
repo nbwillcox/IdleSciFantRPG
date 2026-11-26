@@ -2,7 +2,8 @@ class_name Battle
 extends RefCounted
 ## One stage battle in FF-style active time. Advance with step(); read `events`.
 ## Each tick, every living combatant (in id order) gains its ATB fill. A full gauge
-## fires a basic attack and resets to 0. Same seed and inputs give the same event log.
+## resets to 0 and takes a turn: the unit's active skill on every every_turns-th turn,
+## otherwise a basic attack. Same seed and inputs give the same event log.
 
 enum Outcome { RUNNING, VICTORY, WIPE }
 
@@ -20,6 +21,7 @@ var _target_rng: RandomNumberGenerator
 var _hit_rng: RandomNumberGenerator
 var _alive: PackedInt32Array = PackedInt32Array()
 var _targets: Array[Combatant] = []
+var _sweep: Array[Combatant] = [] ## Reused by area skills.
 
 
 func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant], rng: RngStreams, b: BalanceConfig) -> void:
@@ -58,7 +60,7 @@ func step() -> void:
 		c.atb = mini(_b.atb_max, c.atb + c.atb_fill)
 		if c.atb >= _b.atb_max:
 			c.atb = 0
-			_basic_attack(c)
+			_take_turn(c)
 	if not is_over() and tick >= _b.battle_max_ticks:
 		_emit(BattleEvent.TIMEOUT, BattleEvent.NONE, BattleEvent.NONE, tick, 0)
 		_finish(Outcome.WIPE)
@@ -72,11 +74,70 @@ func run(max_ticks: int) -> Outcome:
 	return outcome
 
 
+func _take_turn(c: Combatant) -> void:
+	c.turns += 1
+	var skill := c.active_skill
+	if skill != null and c.turns % skill.every_turns == 0 and (not skill.heals() or _most_hurt_ally(c) != null):
+		_use_skill(c, skill)
+	else:
+		_basic_attack(c)
+
+
 func _basic_attack(attacker: Combatant) -> void:
 	var target := _pick_target(attacker)
-	if target == null:
-		return
-	var damage := HitResolver.resolve(attacker, target, _hit_rng, _b)
+	if target != null:
+		_strike(attacker, target, IntMath.PERCENT)
+
+
+func _use_skill(user: Combatant, skill: SkillDef) -> void:
+	var ev := _emit(BattleEvent.SKILL, user.id, BattleEvent.NONE, 0, 0)
+	ev[BattleEvent.KEY_DEF] = skill.id
+	for effect: SkillEffect in skill.effects:
+		if is_over():
+			return
+		match effect.kind:
+			SkillEffect.Kind.DAMAGE_ALL:
+				_fill_living_foes(user)
+				for target: Combatant in _sweep:
+					if is_over():
+						return
+					_strike(user, target, effect.pct)
+			SkillEffect.Kind.MULTI_HIT:
+				for _i: int in effect.hits:
+					var target := _pick_target(user)
+					if target == null or is_over():
+						return
+					_strike(user, target, effect.pct)
+			SkillEffect.Kind.HEAL_LOWEST:
+				var ally := _most_hurt_ally(user)
+				if ally != null:
+					var amount := mini(ally.max_hp - ally.hp, IntMath.apply_pct(HitResolver.raw_attack(user), effect.pct))
+					ally.hp += amount
+					_emit(BattleEvent.HEAL, user.id, ally.id, amount, 0)
+
+
+## Fills _sweep with the living combatants on the other side, in id order.
+func _fill_living_foes(c: Combatant) -> void:
+	_sweep.clear()
+	for other: Combatant in combatants:
+		if other.side != c.side and other.is_alive():
+			_sweep.append(other)
+
+
+## The living ally (self included) with the lowest HP share below full; ties go to the lower id.
+func _most_hurt_ally(c: Combatant) -> Combatant:
+	var best: Combatant = null
+	for other: Combatant in combatants:
+		if other.side != c.side or not other.is_alive() or other.hp >= other.max_hp:
+			continue
+		if best == null or other.hp * best.max_hp < best.hp * other.max_hp:
+			best = other
+	return best
+
+
+## One hit (or dodge) at skill_pct % of a basic attack; emits hit, dodge, and KO events.
+func _strike(attacker: Combatant, target: Combatant, skill_pct: int) -> void:
+	var damage := HitResolver.resolve(attacker, target, _hit_rng, _b, skill_pct)
 	if damage == HitResolver.DODGED:
 		_emit(BattleEvent.DODGE, attacker.id, target.id, 0, 0)
 		return

@@ -25,3 +25,9 @@ enum Skyline { TOWERS, CRYSTALS, STACKS, DOMES }
 
 ## Side of the field a combatant stands on. Party is on the left.
 enum Side { PARTY, ENEMY }
+
+## Whether a skill fires in battle (active) or shapes the unit all the time (passive).
+enum SkillKind { ACTIVE, PASSIVE }
+
+## What a permanent upgrade raises, in percent: party max HP, party damage, gold per kill, victory XP.
+enum UpgradeEffect { HP, DAMAGE, GOLD, XP }

@@ -52,6 +52,7 @@ extends Resource
 @export var stage_floor: int = 0
 @export var boss_every: int = 0
 @export var wipe_knockback: int = 0
+@export var regroup_victories: int = 0 ## After a wipe, this many wins repeat the stage before pushing on (0 = push at once).
 @export var intermission_ticks: int = 0
 @export var battle_max_ticks: int = 0 ## A battle still running at this tick counts as a wipe.
 
@@ -163,6 +164,8 @@ func validate() -> PackedStringArray:
 		problems.append("min_damage must be > 0")
 	if boss_every <= 0 or enemy_count_step_stages <= 0:
 		problems.append("boss_every and enemy_count_step_stages must be > 0")
+	if regroup_victories < 0:
+		problems.append("regroup_victories must be >= 0")
 	if stage_floor > start_stage:
 		problems.append("stage_floor > start_stage")
 	if xp_curve_base <= 0 or xp_curve_per_level < 0:

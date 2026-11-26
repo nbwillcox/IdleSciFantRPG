@@ -1,8 +1,9 @@
 class_name OverlayPanel
 extends Control
 ## A menu screen over the running battle: dimmed backdrop, framed panel, title, close button.
-## Subclasses fill `body` in build() and update it in refresh(). Re-reads state on
-## Events.state_changed while open.
+## Subclasses fill `body` in build() and update it in refresh(). On Events.state_changed
+## while open, the panel rebuilds only when content_key() changes (so hovered rows and their
+## tooltips survive the constant gold ticks); otherwise it calls the cheap refresh_light().
 
 signal closed
 
@@ -11,6 +12,7 @@ const CLOSE_TEXT: String = "CLOSE"
 
 var body: VBoxContainer
 var _title: Label
+var _last_key: String = ""
 
 
 func _ready() -> void:
@@ -51,6 +53,7 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+	_last_key = content_key()
 	refresh()
 
 
@@ -79,9 +82,26 @@ func refresh() -> void:
 	pass
 
 
+## Override: a string that changes whenever refresh() would build different content.
+## "" (the default) means rebuild on every state change.
+func content_key() -> String:
+	return ""
+
+
+## Override: cheap in-place updates (such as a gold total) when the content key is unchanged.
+func refresh_light() -> void:
+	pass
+
+
 func _on_state_changed() -> void:
-	if visible:
+	if not visible:
+		return
+	var key := content_key()
+	if key.is_empty() or key != _last_key:
+		_last_key = key
 		refresh()
+	else:
+		refresh_light()
 
 
 func _unhandled_input(event: InputEvent) -> void:

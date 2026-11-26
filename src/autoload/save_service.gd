@@ -66,8 +66,9 @@ func load_save() -> Dictionary:
 	return data
 
 
+## Erases the save file. Does nothing while saving is off (tests and dev runs).
 func delete_save() -> void:
-	if FileAccess.file_exists(save_path):
+	if enabled and FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 
 

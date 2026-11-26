@@ -22,6 +22,8 @@ var state: GameState
 var loop: StageLoop
 var speed_index: int = 0
 var running: bool = false
+## False until the player dismisses the first-run explainer. Saved with the settings.
+var intro_seen: bool = true
 
 var _tick_budget: float = 0.0
 var _catchup_left: int = 0
@@ -40,6 +42,7 @@ func start() -> void:
 		var data := SaveService.load_save()
 		if data.is_empty():
 			_new_run()
+			intro_seen = _has_dev_args()
 		else:
 			load_run(data, Time.get_unix_time_from_system())
 	running = true
@@ -93,11 +96,12 @@ func finish_catch_up_now() -> Dictionary:
 
 
 func settings_to_dict() -> Dictionary:
-	return {"speed_index": speed_index, "audio": Audio.settings_to_dict()}
+	return {"speed_index": speed_index, "audio": Audio.settings_to_dict(), "intro_seen": intro_seen}
 
 
 func settings_from_dict(d: Dictionary) -> void:
 	speed_index = clampi(int(d.get("speed_index", 0)), 0, Data.balance.speed_options.size() - 1)
+	intro_seen = bool(d.get("intro_seen", true))
 	Audio.settings_from_dict(d.get("audio", {}))
 
 
@@ -134,6 +138,24 @@ func recruit(def_id: StringName) -> void:
 	ev[BattleEvent.KEY_DEF] = def_id
 	Events.sim_event.emit(ev)
 	Events.state_changed.emit()
+
+
+func buy_upgrade(id: StringName) -> void:
+	if Upgrades.buy(state, id, Data.catalog) != Upgrades.Result.OK:
+		return
+	Events.state_changed.emit()
+
+
+## Erases the save and starts a brand-new run. Sound and speed settings are kept.
+func reset_run() -> void:
+	SaveService.delete_save()
+	_catchup_left = 0
+	_new_run()
+	intro_seen = false
+	Events.run_reset.emit()
+	_flush()
+	Events.state_changed.emit()
+	SaveService.save_now()
 
 
 func ascend() -> void:

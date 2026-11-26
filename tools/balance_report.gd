@@ -1,18 +1,22 @@
 extends SceneTree
 ## Balance report (ARCHITECTURE.md section 17). Plays a run headless at 1x the way an idle
 ## player would: start with one unit, hire the next recruit as soon as gold allows,
-## auto-equip, never ascend. Prints progress every half hour, then drop rates by tier,
-## gold per hour, and time per stage.
+## auto-equip, never ascend. Once the roster is full, gold goes to the cheapest permanent
+## upgrade. Prints progress every half hour, then drop rates by tier, gold per hour, and
+## time per stage.
 ## Usage: <godot_console> --headless --path . -s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250
+## Try a tuning without editing data: --set=gold_base=6,enemy_count_step_stages=8 (integer fields).
 
 const DEFAULTS: Dictionary[String, int] = {"hours": 10, "seed": 1, "target": 250, "ascend": 0}
 const SECONDS_PER_HOUR: int = 3600
 const REPORTS_PER_HOUR: int = 2
 const MINUTES_PER_HOUR: int = 60
+const SET_ARG: String = "--set="
 
 
 func _initialize() -> void:
-	var b: BalanceConfig = load("res://data/balance.tres")
+	var b: BalanceConfig = (load("res://data/balance.tres") as BalanceConfig).duplicate(true)
+	_apply_overrides(b)
 	var catalog: Catalog = load("res://data/catalog.tres")
 	var opts := _options()
 	var ids: Array[StringName] = [b.starting_unit_id]
@@ -24,7 +28,7 @@ func _initialize() -> void:
 	var wipes: int = 0
 	var reached_at: float = -1.0
 	var ascensions_done: int = 0
-	print("time    stage  best  lvl(start) roster  gold      wipes")
+	print("time    stage  best  lvl(start) roster  gold      wipes  upgrades")
 	for report: int in opts["hours"] * REPORTS_PER_HOUR:
 		for _i: int in ticks_per_report:
 			loop.tick()
@@ -47,7 +51,7 @@ func _initialize() -> void:
 				loop.restart_battle()
 				ascensions_done += 1
 		var hours := float(report + 1) / REPORTS_PER_HOUR
-		print("%4.1fh  %5d %5d  %6d     %4d  %8d  %5d" % [hours, state.stage.stage, state.best_stage, state.roster[0].level, state.roster.size(), state.gold, wipes])
+		print("%4.1fh  %5d %5d  %6d     %4d  %8d  %5d  %s" % [hours, state.stage.stage, state.best_stage, state.roster[0].level, state.roster.size(), state.gold, wipes, _upgrade_text(state, catalog)])
 	var total_hours := float(opts["hours"])
 	print("")
 	if reached_at >= 0.0:
@@ -60,7 +64,7 @@ func _initialize() -> void:
 	for tier: int in tiers:
 		drops += tiers[tier]
 	print("Battles %d, wipes %d, avg %.1f s per stage" % [battles, wipes, total_hours * SECONDS_PER_HOUR / maxf(1.0, battles)])
-	print("Gold per hour (avg incl. spent on hires): %d" % int((state.gold + _spent(state, b)) / total_hours))
+	print("Gold per hour (avg incl. spent on hires and upgrades): %d" % int((state.gold + _spent(state, catalog, b)) / total_hours))
 	for rarity: RarityDef in catalog.rarities:
 		var n: int = tiers.get(rarity.tier, 0)
 		print("  %-10s %6d  %5.1f%%" % [rarity.display_name, n, 100.0 * n / maxf(1.0, drops)])
@@ -73,13 +77,44 @@ func _hire_if_affordable(state: GameState, catalog: Catalog, b: BalanceConfig) -
 			Recruiting.hire(state, def.id, catalog, b)
 			EquipRules.auto_equip(state, catalog, b)
 			return
+	if state.roster.size() < b.roster_max:
+		return
+	while true:
+		var cheapest: UpgradeDef = null
+		for def: UpgradeDef in catalog.upgrades:
+			if Upgrades.check_buy(state, def.id, catalog) == Upgrades.Result.OK:
+				if cheapest == null or Upgrades.next_cost(state, def) < Upgrades.next_cost(state, cheapest):
+					cheapest = def
+		if cheapest == null:
+			return
+		Upgrades.buy(state, cheapest.id, catalog)
 
 
-func _spent(state: GameState, b: BalanceConfig) -> int:
+func _upgrade_text(state: GameState, catalog: Catalog) -> String:
+	var parts := PackedStringArray()
+	for def: UpgradeDef in catalog.upgrades:
+		parts.append(str(Upgrades.level(state, def.id)))
+	return "/".join(parts)
+
+
+func _spent(state: GameState, catalog: Catalog, b: BalanceConfig) -> int:
 	var total: int = 0
 	for n: int in range(1, state.hires + 1):
 		total += Economy.recruit_cost(n, b)
+	for def: UpgradeDef in catalog.upgrades:
+		total += Upgrades.spent(state, def)
 	return total
+
+
+func _apply_overrides(b: BalanceConfig) -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if not arg.begins_with(SET_ARG):
+			continue
+		for pair: String in arg.trim_prefix(SET_ARG).split(","):
+			var parts := pair.split("=")
+			if parts.size() == 2 and parts[0] in b:
+				b.set(parts[0], parts[1].to_int())
+				print("override %s = %s" % [parts[0], parts[1]])
 
 
 func _options() -> Dictionary[String, int]:

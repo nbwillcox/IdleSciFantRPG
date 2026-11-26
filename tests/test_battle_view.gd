@@ -91,3 +91,21 @@ func test_live_battles_at_each_speed() -> void:
 	check(party_slot.combatant_id == 0 or Game.loop.phase == StageLoop.Phase.INTERMISSION, "party slot 0 occupied in battle")
 	check_eq(Game.speed_multiplier(), balance.speed_options[balance.speed_options.size() - 1], "last speed selected")
 	_close(view)
+
+
+func test_field_is_centered_and_numbers_stay_below_top_bar() -> void:
+	var view := _open()
+	var field: Control = view.get_node("Field")
+	check_eq(field.size, Vector2(1920, 1080), "field keeps the 1920x1080 design box")
+	check_eq(field.anchor_left, 0.5, "field anchored to the center")
+	var numbers: DamageNumberPool = view.get_node("DamageNumbers")
+	var top_bar: Control = view.get_node("TopBar")
+	check_eq(numbers.min_y, top_bar.size.y, "numbers clamp to the top bar")
+	numbers.spawn("99", Vector2(500, 0), Palette.MAGENTA)
+	for _i: int in 30:
+		numbers._process(TICK_DELTA * 0.5)
+		for label: Node in numbers.get_children():
+			if (label as Label).visible:
+				check((label as Label).position.y >= numbers.min_y, "number stays below the top bar")
+	check(not (view.get_node("LogPanel/SoundHint") as Label).visible, "no sound hint off the web")
+	_close(view)

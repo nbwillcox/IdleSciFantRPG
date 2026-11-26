@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://src/fx/env_backdrop.gd" id="9_backdrop"]
 [ext_resource type="PackedScene" path="res://src/scenes/offline.tscn" id="10_offline"]
 [ext_resource type="PackedScene" path="res://src/scenes/sound.tscn" id="11_sound"]
+[ext_resource type="PackedScene" path="res://src/scenes/intro.tscn" id="12_intro"]
 
 [node name="Battle" type="Control"]
 layout_mode = 3
@@ -125,9 +126,15 @@ script = ExtResource("3_speed")
 
 [node name="Field" type="Control" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -960.0
+offset_top = -540.0
+offset_right = 960.0
+offset_bottom = 540.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -243,6 +250,25 @@ bbcode_enabled = true
 scroll_active = false
 script = ExtResource("4_log")
 
+[node name="SoundHint" type="Label" parent="LogPanel"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -640.0
+offset_top = -60.0
+offset_right = -40.0
+offset_bottom = -14.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"HintLabel"
+text = "CLICK ANYWHERE TO TURN ON SOUND"
+horizontal_alignment = 2
+vertical_alignment = 1
+
 [node name="DamageNumbers" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -275,4 +301,7 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="Offline" parent="Overlays" instance=ExtResource("10_offline")]
+layout_mode = 1
+
+[node name="Intro" parent="Overlays" instance=ExtResource("12_intro")]
 layout_mode = 1

@@ -5,9 +5,11 @@ extends Resource
 @export var units: Array[UnitDef] = []
 @export var enemies: Array[EnemyDef] = []
 @export var basic_attack: SkillDef
+@export var skills: Array[SkillDef] = [] ## Every unit skill (passives and actives).
 @export var gear: Array[GearDef] = []
 @export var rarities: Array[RarityDef] = [] ## Ordered by tier, common first.
 @export var environments: Array[EnvironmentDef] = []
+@export var upgrades: Array[UpgradeDef] = [] ## Permanent upgrade tracks, in menu order.
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
 
 
@@ -31,6 +33,20 @@ func find_gear(id: StringName) -> GearDef:
 
 func find_unit(id: StringName) -> UnitDef:
 	for def: UnitDef in units:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_skill(id: StringName) -> SkillDef:
+	for def: SkillDef in skills:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_upgrade(id: StringName) -> UpgradeDef:
+	for def: UpgradeDef in upgrades:
 		if def.id == id:
 			return def
 	return null
@@ -78,6 +94,18 @@ func validate() -> PackedStringArray:
 	for def: UnitDef in units:
 		if def.abilities == null:
 			problems.append("unit %s has no abilities" % def.id)
+		for skill: SkillDef in def.skills:
+			if skill.channel != def.channel:
+				problems.append("unit %s has skill %s from another channel" % [def.id, skill.id])
+	for skill: SkillDef in skills:
+		for effect: SkillEffect in skill.effects:
+			if effect.is_active_effect() != (skill.kind == DefEnums.SkillKind.ACTIVE):
+				problems.append("skill %s mixes active and passive effects" % skill.id)
+		if skill.kind == DefEnums.SkillKind.ACTIVE and skill.every_turns <= 0:
+			problems.append("active skill %s needs every_turns > 0" % skill.id)
+	for def: UpgradeDef in upgrades:
+		if def.pct_per_level <= 0 or def.cost_base <= 0 or def.cost_growth_pct <= 0:
+			problems.append("upgrade %s needs a positive pct and cost" % def.id)
 	for def: EnemyDef in enemies:
 		if def.abilities == null:
 			problems.append("enemy %s has no abilities" % def.id)

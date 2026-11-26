@@ -22,6 +22,9 @@ const DODGE_TEXT: String = "DODGE"
 @onready var _ascension_panel: OverlayPanel = $Overlays/Ascension
 @onready var _sound_button: Button = $TopBar/MenuBar/SoundButton
 @onready var _sound_panel: OverlayPanel = $Overlays/Sound
+@onready var _intro_panel: OverlayPanel = $Overlays/Intro
+@onready var _top_bar: Control = $TopBar
+@onready var _sound_hint: Label = $LogPanel/SoundHint
 
 var _party_slots: Array[UnitSlotView] = []
 var _enemy_slots: Array[UnitSlotView] = []
@@ -41,6 +44,9 @@ func _ready() -> void:
 	_enemy_slots = _collect_slots(_enemy_root)
 	_log.max_lines = b.log_lines
 	_numbers.setup(b.damage_number_pool, b.damage_number_life_ms / MS_PER_SECOND, b.damage_number_rise_px)
+	_numbers.min_y = _top_bar.size.y
+	# Browsers keep audio locked until the first click or key press; say so on the web build.
+	_sound_hint.visible = OS.has_feature("web") and Audio.playback_enabled
 	_speed_bar.setup(b.speed_options)
 	_speed_bar.speed_selected.connect(Game.set_speed)
 	Events.speed_changed.connect(_speed_bar.show_multiplier)
@@ -56,9 +62,23 @@ func _ready() -> void:
 	_clear_field()
 	Game.start()
 	_refresh_gold()
+	Events.run_reset.connect(_on_run_reset)
+	if not Game.intro_seen:
+		_intro_panel.open()
 	var panel := Game.dev_arg("--open=")
 	if not panel.is_empty() and has_node("Overlays/" + panel):
 		(get_node("Overlays/" + panel) as OverlayPanel).open()
+
+
+func _input(event: InputEvent) -> void:
+	if _sound_hint.visible and (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch):
+		_sound_hint.visible = false
+
+
+func _on_run_reset() -> void:
+	_log.clear_lines()
+	_refresh_gold()
+	_intro_panel.open()
 
 
 func party_slots() -> Array[UnitSlotView]:
@@ -91,6 +111,19 @@ func _on_sim_event(ev: Dictionary) -> void:
 				target.sprite.flash(_flash_seconds, _shake_px)
 				_float_text(target, str(value), Palette.MAGENTA)
 			_log.push_line("%s hits %s for %d." % [_name(src), _name(dst), value])
+		BattleEvent.SKILL:
+			var user: UnitSlotView = _slots_by_id.get(src)
+			var skill := Data.catalog.find_skill(ev.get(BattleEvent.KEY_DEF, &""))
+			var skill_name := skill.display_name if skill != null else "a skill"
+			if user != null:
+				_float_text(user, skill_name.to_upper(), Palette.CYAN)
+			_log.push_line("%s uses %s." % [_name(src), UiFormat.colored(skill_name, Palette.color(Palette.CYAN))])
+		BattleEvent.HEAL:
+			var target: UnitSlotView = _slots_by_id.get(dst)
+			if target != null:
+				target.apply_heal(value)
+				_float_text(target, "+%d" % value, Palette.LIME)
+			_log.push_line("%s mends %s for %d." % [_name(src), _name(dst), value])
 		BattleEvent.DODGE:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:
@@ -108,7 +141,10 @@ func _on_sim_event(ev: Dictionary) -> void:
 		BattleEvent.TIMEOUT:
 			_log.push_line("Time ran out.")
 		BattleEvent.STAGE:
-			_log.push_line("Next up: stage %d." % value)
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_REGROUP):
+				_log.push_line("Regrouping at stage %d: %d more wins before pushing on." % [value, Game.state.stage.regroup_left])
+			else:
+				_log.push_line("Next up: stage %d." % value)
 		BattleEvent.LEVEL_UP:
 			_on_level_up(dst, value)
 		BattleEvent.GOLD:
@@ -166,7 +202,18 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 	var tag: String = BOSS_TAG if boss else str(DefEnums.Channel.find_key(channel))
 	var slot := slots[slot_index]
 	slot.occupy(id, name_text, tag, enemy, boss, max_hp, art)
+	slot.tooltip_text = _slot_tooltip(def_id, enemy, boss, slot_index)
 	_slots_by_id[id] = slot
+
+
+func _slot_tooltip(def_id: StringName, enemy: bool, boss: bool, slot_index: int) -> String:
+	if enemy:
+		var enemy_def := Data.catalog.find_enemy(def_id)
+		return UnitText.enemy_tooltip(enemy_def, _stage, boss) if enemy_def != null else ""
+	var unit_def := Data.catalog.find_unit(def_id)
+	if unit_def == null or Game.state == null or slot_index >= Game.state.party.size():
+		return ""
+	return UnitText.unit_tooltip(unit_def, Game.state.roster[Game.state.party[slot_index]].level, Data.balance)
 
 
 func _on_drop(ev: Dictionary, tier: int) -> void:

@@ -16,6 +16,7 @@ var next_item_uid: int = 1
 var unlocked_envs: Array[StringName] = []
 var artifacts_seen: bool = false
 var auto_equip: bool = true
+var upgrades: Dictionary[StringName, int] = {} ## Permanent upgrade levels by UpgradeDef id.
 
 
 ## A fresh run. `units` is the starting roster; the first party_size of them are active.
@@ -43,11 +44,16 @@ func to_dict() -> Dictionary:
 	var envs: Array = []
 	for id: StringName in unlocked_envs:
 		envs.append(String(id))
+	var bought: Dictionary = {}
+	for id: StringName in upgrades:
+		bought[String(id)] = upgrades[id]
 	return {
-		"seed": seed_value, "stage": stage.stage, "best_stage": best_stage, "gold": gold,
+		"seed": seed_value, "stage": stage.stage, "regroup_left": stage.regroup_left,
+		"best_stage": best_stage, "gold": gold,
 		"ascensions": ascension.count, "level": highest_level(), "roster": units,
 		"party": Array(party), "hires": hires, "gear": bag, "next_item_uid": next_item_uid,
 		"unlocked_envs": envs, "artifacts_seen": artifacts_seen, "auto_equip": auto_equip,
+		"upgrades": bought,
 		"rng_states": rng.to_dict(),
 	}
 
@@ -58,6 +64,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	state.rng = RngStreams.new(state.seed_value)
 	state.rng.from_dict(d.get("rng_states", {}))
 	state.stage = StageState.new(int(d["stage"]))
+	state.stage.regroup_left = int(d.get("regroup_left", 0))
 	state.best_stage = int(d.get("best_stage", state.stage.stage))
 	state.gold = int(d["gold"])
 	state.ascension.count = int(d.get("ascensions", 0))
@@ -73,6 +80,9 @@ static func from_dict(d: Dictionary) -> GameState:
 		state.unlocked_envs.append(StringName(str(id)))
 	state.artifacts_seen = bool(d.get("artifacts_seen", false))
 	state.auto_equip = bool(d.get("auto_equip", true))
+	var bought: Dictionary = d.get("upgrades", {})
+	for id: Variant in bought:
+		state.upgrades[StringName(str(id))] = int(bought[id])
 	return state
 
 

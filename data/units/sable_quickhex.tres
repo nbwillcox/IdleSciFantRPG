@@ -3,6 +3,9 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/units/sable_quickhex.webp" id="tex_sprite"]
 [ext_resource type="Script" path="res://src/core/defs/unit_def.gd" id="1_unit"]
 [ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://data/skills/twin_shot.tres" id="sk_active"]
+[ext_resource type="Resource" path="res://data/skills/quickdraw.tres" id="sk_passive"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
 
 [sub_resource type="Resource" id="Resource_scores"]
 script = ExtResource("2_ability")
@@ -23,3 +26,4 @@ abilities = SubResource("Resource_scores")
 base_power = 5
 flavor_text = "Draws, hexes, and holsters before the echo fades."
 sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_active"), ExtResource("sk_passive")])

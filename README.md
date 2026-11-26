@@ -19,14 +19,15 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tests/run_all.gd`
 - Web export: `--headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` with any static server.
-- Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`
+- Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`; try a tuning without editing data with `--set=gold_base=6,regroup_victories=5` (integer fields of `data/balance.tres`).
 
 Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --offline=SECONDS --open=Gear|Recruit|Ascension|Sound --env=<id> --weather=N --tod=N`. Any run-setup argument starts a fresh run with saving turned off.
 
 ## Content pipeline
 
-- Art: `python tools/comfy/gen_art.py generate|process|sheet` (SDXL 1.0 base + RealESRGAN through the local ComfyUI; prompts and seeds in `tools/comfy/art_jobs.json`).
-- Music: `python tools/comfy/gen_music.py generate`, then `encode` with ComfyUI's Python (ACE-Step 1.5; `tools/comfy/music_jobs.json`).
+- Art: `python tools/comfy/gen_art.py generate|process|sheet` (SDXL 1.0 base + RealESRGAN through the local ComfyUI; prompts and seeds in `tools/comfy/art_jobs.json`). Re-roll a plate with `plates <env id> --seeds=1,2,3`, which renders candidates and a review sheet into `build/raw_art`.
+- Music: `python tools/comfy/gen_music.py generate`, then `encode` with ComfyUI's Python (ACE-Step 1.5; `tools/comfy/music_jobs.json`). Re-roll a track with `candidates <track id> --seeds=1,2,3`.
+- Render one kind of job at a time: SDXL and ACE-Step do not fit in 12 GB of VRAM together, and an interleaved queue swaps models on every job.
 - Sound effects: `-s res://tools/gen_sfx.gd` (synthesized in code).
 - Theme: `python tools/gen_theme.py src/ui/theme.tres`.
 

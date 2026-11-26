@@ -2,7 +2,7 @@ PROJECT: Idle SciFi RPG (working title "Idle SciFantasy 2026")
 
 You are continuing an endless idle roguelite built in Godot 4.7.2 with GDScript. Project folder: K:\Idle SciFi RPG. Repo: https://github.com/nbwillcox/IdleSciFantRPG (public, branch `main`). Live build: https://nbwillcox.github.io/IdleSciFantRPG/ (GitHub Actions tests, exports, and deploys on every push to `main`).
 
-Read ARCHITECTURE.md (v0.2, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
+Read ARCHITECTURE.md (v0.3, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
 
 ## Where things stand
 Milestones M0-M10 are built and deployed:
@@ -11,17 +11,24 @@ Milestones M0-M10 are built and deployed:
 - Views: battle scene plus overlay panels (Gear, Upgrades/Recruit, Ascension, Sound, Offline summary). Views read events and query Game; they never compute damage, gold, drops, or XP.
 - Content: 20 units, 5 enemies (Null Warden boss), 14 gear bases, 8 environments, all in data/*.tres and indexed by data/catalog.tres. Every tunable number is in data/balance.tres.
 - Assets: SDXL sprites and plates (tools/comfy/gen_art.py, art_jobs.json), ACE-Step 1.5 music (tools/comfy/gen_music.py, music_jobs.json), synth SFX (tools/gen_sfx.gd), Orbitron and Rajdhani fonts (OFL), theme from tools/gen_theme.py.
-- Balance: an idle player who hires as gold allows reaches level 250 in about 7h41m-7h57m at 1x (tools/balance_report.gd). Enemy ability scores grow per stage so party speed and mods cannot run away.
-- Tests: 88 headless tests, all passing. First load is about 20 MB compressed.
+- Balance: an idle player who hires as gold allows (and buys the cheapest upgrade once the roster is full) reaches level 250 in about 7h38m-8h12m at 1x over seeds 1-5 (tools/balance_report.gd; try tunings with --set=field=value). Enemy ability scores grow per stage so party speed and mods cannot run away.
+- Tests: 111 headless tests, all passing. First load is about 20.5 MB compressed (wasm 10.2 MB, pck 10.2 MB, of which about 7 MB is music).
 
-## Deviations from ARCHITECTURE.md (approved or flagged, not yet written into the doc)
-- Music ships as 96 kbps MP3, not OGG (no good Vorbis encoder locally).
-- SFX are synthesized in code, not by ACE-Step.
-- Sprites are cut out with a code-based key (fitted background + flood fill + hole removal) instead of a background-removal model.
-- Spawn, drop, recruit, and unlock events carry an extra "def" key; ATB gauges go out as a reused array per frame instead of event dictionaries.
-- Enemy ability scores grow with stage (new balance field enemy_growth_per_stage).
-- Added data/skills/, data/catalog.tres, data/audio.tres, THIRD_PARTY.md, .gitattributes.
-Propose a short ARCHITECTURE.md v0.3 update covering these, and wait for my OK before editing the doc.
+Post-launch pass (2026-11-26, after M10; not yet committed unless git log says otherwise):
+- Layout: the battlefield is a centered 1920x1080 box (fine at 4:3 and ultrawide); floating numbers stay below the top bar; the web build shows "click anywhere to turn on sound" until the first input; the offline panel is sized to its content.
+- Regroup rule: after a wipe the party repeats its knocked-back stage for regroup_victories (10) wins before pushing on. First-hour wipes fell from ~43 to ~15. gold_base 2 -> 8 (first hire under 30 min), xp_curve_per_level 52 -> 72.
+- Gold sink: four permanent upgrade tracks in the Upgrades menu (data/upgrades/: +1% max HP, damage, gold per kill, victory XP per level). Price = 1000 x 1.2^level, kept through ascension. Linear prices caused runaway growth after the roster filled; geometric prices keep it linear.
+- Skills (data/skills/, SkillDef + SkillEffect): per channel one active and one passive. Melee: Cleave (every 3rd turn, 60% to all foes), Bulwark (+15% HP). Ranged: Twin Shot (every 3rd turn, 2 x 80%), Quickdraw (battles start with a half-full gauge). Caster: Mending Pulse (every 4th turn if an ally is hurt, heal 200% of attack), Attunement (+15% damage). New events: skill (has "def") and heal.
+- UX: themed tooltips on gear (bag, equipped) and units (roster, recruit, battle slots); a two-press reset-save button in the Sound panel; a one-time welcome panel for new runs (older saves skip it). Menus rebuild only when their content key changes, so tooltips survive gold ticks.
+- Content: all 8 plates re-rolled without people (art_jobs.json now has background_negative; seeds pinned; clockwork_canyon prompt rewritten). wilds_1 and arcane_1 music re-rolled (seeds 4311, 4511) after an objective pass (quiet intros); nobody has listened to them yet. Tools gained `gen_art.py plates`, `gen_art.py process <id>`, and `gen_music.py candidates`.
+
+## Design changes not yet in ARCHITECTURE.md (proposed as v0.4; wait for my OK before editing the doc)
+- Section 5: the regroup rule (regroup_victories).
+- Sections 2 and 4: permanent upgrades as the gold sink, with geometric prices.
+- Sections 6 and 7: skills (one active and one passive per channel), skill and heal events; "basic attacks only" no longer holds.
+- Section 4: retuned numbers (gold_base 8, xp_curve_per_level 72).
+- Section 12: centered battlefield box, tooltips, welcome panel, reset save.
+- Section 15: background_negative prompt for plates; plates and music re-rolled by candidate seeds.
 
 ## Hard constraints (unchanged)
 - Godot 4.7.2 standard build, GDScript only, static typing everywhere (untyped declarations are errors), Compatibility renderer, single-threaded web export.
@@ -40,10 +47,10 @@ Propose a short ARCHITECTURE.md v0.3 update covering these, and wait for my OK b
 - Work in a do, verify, test loop. Add a headless test for every rule you add or change. Keep changes small and reviewable.
 
 ## Next work (confirm priorities with me first)
-1. Live-test feedback: fix anything I report from the Pages build (first-load time, audio unlock on first click, layout in non-16:9 windows).
-2. Balance follow-ups: the solo early game wipes often (about 40 per hour); gold piles up late with nothing to buy after the roster is full. Propose a gold sink, for example permanent upgrades in the Upgrades menu, before building it.
-3. Skills and passives: SkillDef.effects is the extension point. Design one passive and one active per channel, data-driven, deterministic, and tested.
-4. Content polish: re-roll plates that contain human silhouettes (crystal_steppe, rune_observatory, skyrail_district, clockwork_canyon); run a listening pass on the music and re-roll weak tracks by seed.
-5. UX: tooltips on gear and units, a reset-save option in the Sound panel, a short first-run explainer.
+1. Live-test feedback on the post-launch pass, including a listening pass on wilds_1 and arcane_1.
+2. ARCHITECTURE.md v0.4 (the list above), once I approve it.
+3. First load: optionally move music into a second pack downloaded after boot (would cut about 7 MB of the ~20.5 MB first load). Propose before building.
+4. Enemy and boss skills (SkillDef works for enemies too); boss mechanics beyond bigger stats.
+5. Floating text still stacks when several hits land on one slot at once; consider staggering.
 
 Report at the end of each milestone in under 300 words: what changed, files touched, exact test output, export or deploy result, open questions, and any conflict with ARCHITECTURE.md.

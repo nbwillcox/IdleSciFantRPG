@@ -11,12 +11,14 @@ extends RefCounted
 ## spawn         combatant id    slot on side     max hp          ENEMY, BOSS
 ## hit           attacker id     target id        damage          -
 ## dodge         attacker id     target id        0               -
+## skill         user id         NONE             0               - (has "def": skill id; hits and heals follow)
+## heal          healer id       target id        HP restored     -
 ## ko            attacker id     target id        0               ENEMY if target is an enemy
 ## victory/wipe  NONE            NONE             stage           BOSS
 ## timeout       NONE            NONE             tick            -
 ## xp            roster index    party slot/NONE  xp amount       RESERVE
 ## level_up      roster index    party slot/NONE  new level       RESERVE
-## stage         NONE            NONE             new stage       BOSS if the new stage is a boss
+## stage         NONE            NONE             new stage       BOSS if the new stage is a boss; REGROUP while repeating after a wipe
 ## intermission  NONE            NONE             ticks           -
 ## gold          killer id       enemy id         gold paid       BOSS
 ## drop          item uid        NONE             tier            ARTIFACT, FIRST (first artifact ever); has "def"
@@ -38,6 +40,8 @@ const BATTLE_START: StringName = &"battle_start"
 const SPAWN: StringName = &"spawn"
 const HIT: StringName = &"hit"
 const DODGE: StringName = &"dodge"
+const SKILL: StringName = &"skill"
+const HEAL: StringName = &"heal"
 const KO: StringName = &"ko"
 const VICTORY: StringName = &"victory"
 const WIPE: StringName = &"wipe"
@@ -61,6 +65,7 @@ const FLAG_BOSS: int = 1 << 1
 const FLAG_RESERVE: int = 1 << 2
 const FLAG_ARTIFACT: int = 1 << 3
 const FLAG_FIRST: int = 1 << 4
+const FLAG_REGROUP: int = 1 << 5
 
 
 static func make(kind: StringName, tick: int, src: int, dst: int, value: int, flags: int) -> Dictionary:

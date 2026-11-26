@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 60
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"cleave"
+display_name = "Cleave"
+kind = 0
+channel = 0
+every_turns = 3
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
+description = "Every third turn: a sweeping strike that hits every foe for 60%."

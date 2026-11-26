@@ -3,8 +3,10 @@ extends RefCounted
 ## Builds battle Combatants from roster Units and from EnemyDefs at a stage.
 
 
-## Level scores plus gear bonuses, then the ascension bonus on every stat.
-static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: BalanceConfig) -> Combatant:
+## Level scores plus gear bonuses, then the ascension bonus on every stat, then permanent
+## upgrade bonuses on max HP and damage.
+static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: BalanceConfig,
+		hp_bonus_pct: int = 0, damage_bonus_pct: int = 0) -> Combatant:
 	var gear := GearMath.totals(unit, b)
 	var bonus_pct := AscensionRules.stat_pct(ascensions, b)
 	var scores := Progression.abilities_at_level(def.abilities, unit.level, b)
@@ -18,12 +20,30 @@ static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: B
 	c.def_id = def.id
 	c.level = unit.level
 	c.max_hp = Stats.max_hp(scores.strength, b) + IntMath.apply_pct(gear.hp, bonus_pct)
+	c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_bonus_pct + _passive_pct(def, SkillEffect.Kind.MAX_HP_PCT))
 	c.power = IntMath.apply_pct(def.base_power, bonus_pct)
 	c.gear_power = IntMath.apply_pct(gear.power, bonus_pct)
-	c.damage_pct += gear.damage_pct
+	c.damage_pct += gear.damage_pct + damage_bonus_pct + _passive_pct(def, SkillEffect.Kind.DAMAGE_PCT)
 	_apply_scores(c, scores, def.channel, b)
 	c.hp = c.max_hp
+	c.atb = IntMath.apply_pct(b.atb_max, mini(IntMath.PERCENT, _passive_pct(def, SkillEffect.Kind.ATB_START_PCT)))
+	for skill: SkillDef in def.skills:
+		if skill.is_active():
+			c.active_skill = skill
+			break
 	return c
+
+
+## Sum of a passive effect's percent over the unit's passive skills.
+static func _passive_pct(def: UnitDef, kind: SkillEffect.Kind) -> int:
+	var total: int = 0
+	for skill: SkillDef in def.skills:
+		if skill.kind != DefEnums.SkillKind.PASSIVE:
+			continue
+		for effect: SkillEffect in skill.effects:
+			if effect.kind == kind:
+				total += effect.pct
+	return total
 
 
 static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig) -> Combatant:

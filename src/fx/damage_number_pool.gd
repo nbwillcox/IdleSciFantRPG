@@ -13,6 +13,8 @@ var _next: int = 0
 var _life: float = 1.0
 var _rise: float = 0.0
 var _active: int = 0
+## Labels never rise above this y (local coordinates), so they stay clear of the top bar.
+var min_y: float = 0.0
 
 
 func setup(pool_size: int, life_seconds: float, rise_px: float) -> void:
@@ -55,7 +57,9 @@ func spawn(text: String, at: Vector2, token: StringName) -> void:
 	label.visible = true
 	_ages[index] = 0.0
 	var jitter := Vector2(randf_range(-JITTER_PX.x, JITTER_PX.x), randf_range(-JITTER_PX.y, JITTER_PX.y))
-	_origins[index] = at - label.size * 0.5 + jitter
+	var origin := at - label.size * 0.5 + jitter
+	origin.y = maxf(origin.y, min_y + _rise)
+	_origins[index] = origin
 	label.position = _origins[index]
 	set_process(true)
 

@@ -34,6 +34,7 @@ out.append(box("StyleBoxFlat_frame", P["PANEL"], P["CYAN"], 2, radius=6, margin=
 out.append(box("StyleBoxFlat_card", P["INK"], P["PANEL"], 2, radius=4, margin=12))
 out.append(box("StyleBoxFlat_item_normal", P["INK"], P["PANEL"], 2, margin=8))
 out.append(box("StyleBoxFlat_item_hover", P["PANEL"], P["CYAN"], 2, margin=8))
+out.append(box("StyleBoxFlat_tooltip", P["INK"], P["CYAN"], 2, radius=4, margin=14))
 dim = box("StyleBoxFlat_dim", P["INK"], radius=0).replace("bg_color = " + c(P["INK"]), "bg_color = " + c(P["INK"], 0.78))
 out.append(dim)
 res = ["[resource]", 'default_font = ExtResource("f_medium")', "default_font_size = 28"]
@@ -97,6 +98,16 @@ res += [
  "DamageLabel/constants/outline_size = 10",
  "DamageLabel/font_sizes/font_size = 48",
  'DamageLabel/fonts/font = ExtResource("f_bold")',
+ 'TooltipPanel/styles/panel = SubResource("StyleBoxFlat_tooltip")',
+ "TooltipLabel/colors/font_color = " + c(P["TEXT"]),
+ 'TooltipLabel/fonts/font = ExtResource("f_medium")',
+ "TooltipLabel/font_sizes/font_size = 24",
+ 'HintLabel/base_type = &"Label"',
+ "HintLabel/colors/font_color = " + c(P["CYAN"]),
+ "HintLabel/colors/font_outline_color = " + c(P["INK"]),
+ "HintLabel/constants/outline_size = 6",
+ "HintLabel/font_sizes/font_size = 24",
+ 'HintLabel/fonts/font = ExtResource("f_bold")',
  'HeaderLabel/base_type = &"Label"',
  "HeaderLabel/colors/font_color = " + c(P["CYAN"]),
  "HeaderLabel/colors/font_outline_color = " + c(P["INK"]),

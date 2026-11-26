@@ -4,6 +4,8 @@ Saves FLAC from ComfyUI, then (with --encode, run under ComfyUI's own Python, wh
 PyAV) encodes MP3 into assets/audio/music/. Usage, from the project root:
   python tools/comfy/gen_music.py generate [track_id ...]
   <comfy venv python> -I tools/comfy/gen_music.py encode
+  python tools/comfy/gen_music.py candidates <track_id> --seeds=1,2,3   (build/raw_audio/cand_<id>_<seed>.flac)
+To adopt a candidate: set its seed in music_jobs.json, copy it over build/raw_audio/<id>.flac, run encode.
 """
 import json
 import os
@@ -42,22 +44,30 @@ def graph(jobs, track):
     }
 
 
-def generate(only):
+def generate(only, seeds=None):
+    """Renders tracks to build/raw_audio/<id>.flac, or with `seeds`, one candidate per seed
+    to build/raw_audio/cand_<id>_<seed>.flac."""
     sys.path.insert(0, HERE)
     import comfy_client
     jobs = load_jobs()
     os.makedirs(RAW_DIR, exist_ok=True)
+    open(os.path.join(RAW_DIR, ".gdignore"), "a").close()  # keep Godot from importing raw files
     for track in jobs["tracks"]:
         if only and track["id"] not in only:
             continue
-        print("generating", track["id"], flush=True)
-        outputs = comfy_client.wait(comfy_client.queue(graph(jobs, track)))
-        files = comfy_client.output_files(outputs, "audio")
-        if not files:
-            raise RuntimeError("no audio output for " + track["id"])
-        dest = os.path.join(RAW_DIR, track["id"] + ".flac")
-        comfy_client.download(files[0], dest)
-        print("  saved", dest, os.path.getsize(dest), "bytes", flush=True)
+        for seed in seeds or [None]:
+            job = dict(track, seed=seed) if seed is not None else track
+            name = track["id"] if seed is None else "cand_%s_%d" % (track["id"], seed)
+            dest = os.path.join(RAW_DIR, name + ".flac")
+            if seed is not None and os.path.exists(dest):
+                continue
+            print("generating", name, flush=True)
+            outputs = comfy_client.wait(comfy_client.queue(graph(jobs, job)))
+            files = comfy_client.output_files(outputs, "audio")
+            if not files:
+                raise RuntimeError("no audio output for " + name)
+            comfy_client.download(files[0], dest)
+            print("  saved", dest, os.path.getsize(dest), "bytes", flush=True)
 
 
 RATE = 44100
@@ -128,5 +138,9 @@ if __name__ == "__main__":
         generate(sys.argv[2:])
     elif command == "encode":
         encode()
+    elif command == "candidates":
+        seed_args = [a for a in sys.argv[2:] if a.startswith("--seeds=")]
+        seeds = [int(x) for x in seed_args[0].split("=", 1)[1].split(",")] if seed_args else [1, 2, 3]
+        generate([a for a in sys.argv[2:] if not a.startswith("--")], seeds)
     else:
         print(__doc__)

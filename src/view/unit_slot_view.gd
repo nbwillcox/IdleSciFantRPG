@@ -24,6 +24,7 @@ func show_empty(enemy: bool) -> void:
 	is_enemy = enemy
 	visible = not enemy
 	modulate.a = EMPTY_ALPHA
+	tooltip_text = ""
 	sprite.setup(Palette.PANEL, "", enemy, false)
 	_name_label.text = EMPTY_TEXT
 	_hp_bar.set_values(0, 1)
@@ -46,6 +47,11 @@ func occupy(id: int, name_text: String, tag: String, enemy: bool, boss: bool, ma
 
 func apply_damage(amount: int) -> void:
 	hp = maxi(0, hp - amount)
+	_refresh_hp()
+
+
+func apply_heal(amount: int) -> void:
+	hp = mini(max_hp, hp + amount)
 	_refresh_hp()
 
 

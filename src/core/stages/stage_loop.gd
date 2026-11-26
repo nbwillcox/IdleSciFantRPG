@@ -47,10 +47,12 @@ func restart_battle() -> void:
 
 func _start_battle() -> void:
 	var fighters: Array[Combatant] = []
+	var hp_pct := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP)
+	var damage_pct := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE)
 	for slot: int in state.party.size():
 		var unit := state.roster[state.party[slot]]
 		var def := catalog.find_unit(unit.def_id)
-		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance))
+		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct))
 	var enemies := StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance)
 	phase = Phase.BATTLE
@@ -71,21 +73,25 @@ func _drain_battle() -> void:
 func _pay_kill(ko: Dictionary) -> void:
 	var boss := BattleEvent.has_flag(ko, BattleEvent.FLAG_BOSS)
 	var gold := Economy.gold_per_kill(battle.stage, state.ascension.count, boss, balance)
+	gold = IntMath.apply_pct(gold, IntMath.PERCENT + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.GOLD))
 	state.gold += gold
 	_emit(BattleEvent.GOLD, ko[BattleEvent.KEY_SRC], ko[BattleEvent.KEY_DST], gold, BattleEvent.FLAG_BOSS if boss else 0)
 
 
 func _resolve() -> void:
 	if battle.outcome == Battle.Outcome.VICTORY:
-		_award_xp(Progression.victory_xp(battle.stage, battle.is_boss, balance))
+		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance)
+		_award_xp(IntMath.apply_pct(xp, IntMath.PERCENT + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP)))
 		_roll_loot()
 		state.stage.on_victory()
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
 		_unlock_environments()
 	else:
 		state.stage.on_wipe(balance)
-	var boss_flag := BattleEvent.FLAG_BOSS if StageState.is_boss_stage(state.stage.stage, balance) else 0
-	_emit(BattleEvent.STAGE, BattleEvent.NONE, BattleEvent.NONE, state.stage.stage, boss_flag)
+	var flags := BattleEvent.FLAG_BOSS if StageState.is_boss_stage(state.stage.stage, balance) else 0
+	if state.stage.is_regrouping():
+		flags |= BattleEvent.FLAG_REGROUP
+	_emit(BattleEvent.STAGE, BattleEvent.NONE, BattleEvent.NONE, state.stage.stage, flags)
 	phase = Phase.INTERMISSION
 	_intermission_left = balance.intermission_ticks
 	_emit(BattleEvent.INTERMISSION, BattleEvent.NONE, BattleEvent.NONE, _intermission_left, 0)

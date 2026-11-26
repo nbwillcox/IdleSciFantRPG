@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 1
+pct = 80
+hits = 2
+
+[resource]
+script = ExtResource("1_skill")
+id = &"twin_shot"
+display_name = "Twin Shot"
+kind = 0
+channel = 1
+every_turns = 3
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
+description = "Every third turn: two quick shots at random foes, 80% each."

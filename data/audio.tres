@@ -16,6 +16,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/recruit.wav" id="s_recruit"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/victory.wav" id="s_victory"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/wipe.wav" id="s_wipe"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/skill.wav" id="s_skill"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/heal.wav" id="s_heal"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/battle_boss.mp3" id="m_battle_boss"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/city_1.mp3" id="m_city_1"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/city_2.mp3" id="m_city_2"]
@@ -97,5 +99,7 @@ sfx = Dictionary[StringName, AudioStream]({
 &"level_up": ExtResource("s_level_up"),
 &"recruit": ExtResource("s_recruit"),
 &"victory": ExtResource("s_victory"),
-&"wipe": ExtResource("s_wipe")
+&"wipe": ExtResource("s_wipe"),
+&"skill": ExtResource("s_skill"),
+&"heal": ExtResource("s_heal")
 })

@@ -21,3 +21,6 @@ signal offline_finished(summary: Dictionary)
 
 ## Gold, gear, roster, or other menu-visible state changed. Menus re-read Game on this.
 signal state_changed()
+
+## The player erased the save and a brand-new run began.
+signal run_reset()

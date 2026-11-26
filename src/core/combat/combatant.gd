@@ -19,6 +19,8 @@ var reduction: int = 0
 var dodge_pct: int = 0
 var atb_fill: int = 0
 var atb: int = 0
+var turns: int = 0 ## Full gauges so far this battle.
+var active_skill: SkillDef ## Fires on every active_skill.every_turns-th turn; null = basic attacks only.
 
 
 func is_alive() -> bool:

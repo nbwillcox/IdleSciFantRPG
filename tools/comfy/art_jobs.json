@@ -6,7 +6,8 @@
   "sprite_suffix": "(full body:1.4), (single character:1.3) standing, entire figure from head to feet with space around it, (isolated on a plain flat light gray background:1.6), (simple background:1.5)",
   "sprite_negative": "scenery, city, buildings, street, room, landscape, environment, sky, floor, ground, background details, halo, ring, circle behind, character sheet, multiple views, turnaround, lineup, many, crowd, cropped, cut off, close-up, portrait, frame, border, signature, logo, circle behind, disc, sun, moon, backdrop, poster, rectangle panel, light beams, pillars of light",
   "enemy_suffix": "(full body:1.4), (single creature:1.4), entire figure visible with space around it, (isolated on a plain flat light gray background:1.6), (simple background:1.5)",
-  "background_suffix": "wide establishing shot, video game battle background, no characters, no people, horizon in the lower third, open empty foreground ground plane, atmospheric depth",
+  "background_suffix": "wide establishing shot, video game battle background, empty scene, horizon in the lower third, open empty foreground ground plane, atmospheric depth",
+  "background_negative": "people, person, human, human figure, silhouette, character, crowd, man, woman, child, statue, astronaut, soldier, warrior, robot, creature, animal",
   "sprite_size": [
     832,
     1216
@@ -152,42 +153,42 @@
   "environments": [
     {
       "id": "neon_harbor",
-      "seed": 5301,
+      "seed": 7001,
       "desc": "a neon cyberpunk harbor at night with glowing signs, towering ships, and rain-slick docks"
     },
     {
       "id": "crystal_steppe",
-      "seed": 5302,
+      "seed": 7001,
       "desc": "a vast plain of glass crystal grass under a bright sky, glowing crystal formations"
     },
     {
       "id": "orbital_foundry",
-      "seed": 5303,
+      "seed": 7001,
       "desc": "a massive orbital foundry in space with molten light pouring into molds, planet below"
     },
     {
       "id": "rune_observatory",
-      "seed": 5304,
+      "seed": 7003,
       "desc": "a brass and stone rune observatory dome with giant telescope and floating glowing sigils, starry sky"
     },
     {
       "id": "skyrail_district",
-      "seed": 5305,
+      "seed": 7001,
       "desc": "a futuristic city district with trains on glowing rails between skyscrapers at dusk"
     },
     {
       "id": "aurora_wastes",
-      "seed": 5306,
+      "seed": 7003,
       "desc": "a frozen wasteland under a brilliant aurora sky, ice spires"
     },
     {
       "id": "clockwork_canyon",
-      "seed": 5307,
-      "desc": "a canyon whose cliffs are giant brass clockwork gears, warm sunset light"
+      "seed": 7102,
+      "desc": "a desert canyon with giant brass clockwork gears and cogs built into the cliff walls, pistons and pipes, warm sunset light, empty sandy canyon floor"
     },
     {
       "id": "riftglass_sea",
-      "seed": 5308,
+      "seed": 7002,
       "desc": "a calm mirror sea of glowing glass reflecting impossible floating islands"
     }
   ],

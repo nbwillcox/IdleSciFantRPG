@@ -1,6 +1,6 @@
 extends OverlayPanel
-## Permanent upgrades: the recruit section (hire from the 20-unit pool) and the active party.
-## Costs and hire checks come from core rules through Game; this view sends commands only.
+## Permanent upgrades: gold-bought upgrade tracks, the recruit section (hire from the 20-unit
+## pool), and the active party. Costs and checks come from core rules; this view sends commands only.
 
 const ROSTER_WIDTH: float = 680.0
 const ACTIVE_TEXT: String = "ACTIVE"
@@ -8,6 +8,7 @@ const RESERVE_TEXT: String = "RESERVE"
 const NOTE_TEXT: String = "Party changes apply from the next battle. Reserves earn half XP."
 
 var _summary: Label
+var _upgrade_row: HBoxContainer
 var _roster_list: VBoxContainer
 var _recruit_list: VBoxContainer
 
@@ -20,6 +21,8 @@ func build() -> void:
 	_summary = Label.new()
 	_summary.theme_type_variation = &"SubHeader"
 	body.add_child(_summary)
+	_upgrade_row = HBoxContainer.new()
+	body.add_child(_upgrade_row)
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(columns)
@@ -31,12 +34,28 @@ func build() -> void:
 	body.add_child(note)
 
 
+## Rebuild only when the roster, party, levels, upgrade levels, or what is affordable changes.
+func content_key() -> String:
+	var state := Game.state
+	var parts := PackedStringArray([str(state.hires), str(Array(state.party))])
+	for unit: Unit in state.roster:
+		parts.append("%s:%d" % [unit.def_id, unit.level])
+	parts.append(str(state.gold >= Recruiting.next_cost(state, Data.balance)))
+	for def: UpgradeDef in Data.catalog.upgrades:
+		parts.append("%d:%s" % [Upgrades.level(state, def.id), str(Upgrades.check_buy(state, def.id, Data.catalog) == Upgrades.Result.OK)])
+	return ",".join(parts)
+
+
+func refresh_light() -> void:
+	_refresh_summary()
+
+
 func refresh() -> void:
 	var state := Game.state
-	var b := Data.balance
-	var cost_text := "ROSTER FULL" if state.roster.size() >= b.roster_max else "NEXT HIRE %s GOLD" % UiFormat.int_text(Recruiting.next_cost(state, b))
-	_summary.text = "ROSTER %d / %d    ACTIVE %d / %d    %s    YOU HAVE %s GOLD" % [
-		state.roster.size(), b.roster_max, state.party.size(), b.party_size, cost_text, UiFormat.int_text(state.gold)]
+	_refresh_summary()
+	clear_children(_upgrade_row)
+	for def: UpgradeDef in Data.catalog.upgrades:
+		_upgrade_row.add_child(_upgrade_card(state, def))
 	clear_children(_roster_list)
 	for index: int in state.roster.size():
 		_roster_list.add_child(_roster_card(state, index))
@@ -44,6 +63,14 @@ func refresh() -> void:
 	for def: UnitDef in Data.catalog.units:
 		if not state.has_unit(def.id):
 			_recruit_list.add_child(_recruit_card(state, def))
+
+
+func _refresh_summary() -> void:
+	var state := Game.state
+	var b := Data.balance
+	var cost_text := "ROSTER FULL" if state.roster.size() >= b.roster_max else "NEXT HIRE %s GOLD" % UiFormat.int_text(Recruiting.next_cost(state, b))
+	_summary.text = "ROSTER %d / %d    ACTIVE %d / %d    %s    YOU HAVE %s GOLD" % [
+		state.roster.size(), b.roster_max, state.party.size(), b.party_size, cost_text, UiFormat.int_text(state.gold)]
 
 
 func _roster_card(state: GameState, index: int) -> Control:
@@ -61,7 +88,29 @@ func _roster_card(state: GameState, index: int) -> Control:
 	toggle.focus_mode = Control.FOCUS_NONE
 	toggle.pressed.connect(Game.set_active.bind(index, not active))
 	row.add_child(toggle)
+	(row.get_parent() as Control).tooltip_text = UnitText.unit_tooltip(def, unit.level, Data.balance)
 	return row.get_parent()
+
+
+func _upgrade_card(state: GameState, def: UpgradeDef) -> Control:
+	var row := _card_row()
+	var card := row.get_parent() as Control
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.tooltip_text = def.flavor_text
+	var text := _text_column(row)
+	var level := Upgrades.level(state, def.id)
+	text.add_child(_label(def.display_name, &"NameLabel"))
+	text.add_child(_label("Lv %d  ·  +%d%% %s" % [level, level * def.pct_per_level, UiFormat.upgrade_effect_name(def.effect)], &"Small"))
+	var buy := Button.new()
+	buy.focus_mode = Control.FOCUS_NONE
+	var check := Upgrades.check_buy(state, def.id, Data.catalog)
+	buy.disabled = check != Upgrades.Result.OK
+	buy.text = "MAX" if check == Upgrades.Result.MAXED else "BUY  %s" % UiFormat.int_text(Upgrades.next_cost(state, def))
+	buy.tooltip_text = "+%d%% %s per level" % [def.pct_per_level, UiFormat.upgrade_effect_name(def.effect)]
+	buy.pressed.connect(Game.buy_upgrade.bind(def.id))
+	buy.pressed.connect(Audio.play_sfx.bind(&"click"))
+	row.add_child(buy)
+	return card
 
 
 func _recruit_card(state: GameState, def: UnitDef) -> Control:
@@ -81,6 +130,7 @@ func _recruit_card(state: GameState, def: UnitDef) -> Control:
 		hire.text = "ROSTER FULL"
 	hire.pressed.connect(Game.recruit.bind(def.id))
 	row.add_child(hire)
+	(row.get_parent() as Control).tooltip_text = UnitText.unit_tooltip(def, Data.balance.start_level, Data.balance)
 	return row.get_parent()
 
 

@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.2. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation.
+**Status:** v0.3. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -13,7 +13,8 @@
 | Web threads | Off | GitHub Pages cannot send the COOP/COEP headers that threaded builds need. |
 | Resolution | 1920x1080 design; stretch `canvas_items`, aspect `expand` | Crisp on desktop; UI scales. |
 | Art | ComfyUI on K: with SDXL 1.0 base and RealESRGAN x4plus | Free, local, no subscription. |
-| Music and SFX | ACE-Step 1.5 through ComfyUI | Free, local, no subscription. |
+| Music | ACE-Step 1.5 through ComfyUI, shipped as 96 kbps MP3 | Free, local, no subscription. |
+| SFX | Synthesized in code (`tools/gen_sfx.gd`) | Short, clean, tiny files. |
 | Hosting | GitHub Actions to GitHub Pages | Static and free. |
 
 ## 2. What the game is
@@ -69,7 +70,7 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 
 **XP.** The XP needed per level grows linearly, with no cap. The exact curve is tuned in BalanceConfig.
 
-**Enemies.** `stat(stage) = base + k x stage` for HP, attack, and defense. Boss stages use a larger multiplier.
+**Enemies.** `stat(stage) = base + k x stage` for HP, attack, and defense. Boss stages use a larger multiplier. Each enemy ability score also grows by `enemy_growth_per_stage x stage`, so party speed and modifiers cannot run away.
 
 **Gold per kill.** `gold = base + per_stage x stage + per_ascension x ascensions`, linear in both.
 
@@ -91,7 +92,8 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 - **ATB:** integer gauge 0-1000. Each tick adds `base_fill x zeal_pct / 100`, with `base_fill = 40`. At 1000 the unit makes a basic attack and resets to 0.
 - **Targets:** the party attacks a random living enemy; enemies attack a random living active party member.
 - **Hits:** roll 0-99. A roll under the dodge % is a dodge. Otherwise `raw = power + channel_mod + gear`, scaled 90-110%, minus RES reduction, minimum 1.
-- **Events:** dictionaries `{kind, tick, src, dst, value, flags}`. Views consume them; the sim never references visuals.
+- **Events:** dictionaries `{kind, tick, src, dst, value, flags}`. Spawn, drop, recruit, and unlock events also carry `def` (the definition id). Views consume them; the sim never references visuals.
+- **ATB gauges** are not events: `Events.atb_updated` sends one reused `PackedInt32Array` per frame.
 - **Determinism:** integer math and named RNG streams stored in the save.
 
 Basic attacks only in v0.1. `SkillDef` is the extension point for later attacks.
@@ -123,10 +125,10 @@ Light lore. Short flavor text on units, environments, and ascensions. No cutscen
 
 ## 11. Audio
 
-- Music and sound effects are generated locally with ACE-Step 1.5 in ComfyUI.
-- One battle loop plus a few tracks per environment family. Simple synth sound effects.
+- Music is generated locally with ACE-Step 1.5 in ComfyUI. Sound effects are synthesized in code by `tools/gen_sfx.gd`.
+- One boss battle track plus two tracks per environment family (city, wilds, forge, arcane). Track list in `data/audio.tres`.
 - No third-party music or sound packs.
-- Format: OGG. Track list set in M8.
+- Format: music 96 kbps MP3 (no Vorbis encoder is available locally); SFX 16-bit WAV.
 
 ## 12. Visual language
 
@@ -156,9 +158,9 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 2. **Services** (autoloads): own state, the tick driver, saves, and timers. They call Core and publish events.
 3. **Views** (`scenes`, `view`, `fx`, `ui`): draw state and send commands. Views never compute damage, gold, drops, or XP.
 
-**Autoloads.** `Events` (signal hub), `Data` (loads definitions), `Game` (state, tick driver, stage and wipe logic), `SaveService` (versioned saves, offline catch-up), `EnvDirector` (environments, weather, timers). `Audio` comes in M8.
+**Autoloads.** `Events` (signal hub), `Data` (loads definitions), `Game` (state, tick driver, stage and wipe logic), `SaveService` (versioned saves, offline catch-up), `EnvDirector` (environments, weather, timers), `Audio` (music crossfades and SFX).
 
-**Data (`data/`).** Resources: `AbilityBlock`, `UnitDef` (20 entries), `EnemyDef` (with a boss flag), `GearDef` (slot and base stat), `RarityDef` (six tiers), `AffixDef` (later), `SkillDef` (basic attack), `EnvironmentDef`, `BalanceConfig`.
+**Data (`data/`).** Resources: `AbilityBlock`, `UnitDef` (20 entries), `EnemyDef` (with a boss flag), `GearDef` (slot and base stat), `RarityDef` (six tiers), `AffixDef` (later), `SkillDef` (`data/skills/`), `EnvironmentDef`, `BalanceConfig`. `data/catalog.tres` indexes every definition; `data/audio.tres` holds the track list and SFX.
 
 **Runtime.** `Unit`, `Battle`, `Inventory`, `StageState`, `AscensionState`: RefCounted objects. Saves are plain Dictionaries.
 
@@ -169,16 +171,18 @@ Idle SciFi RPG/
 ├─ export_presets.cfg
 ├─ src/
 │  ├─ core/        (stats, progression, combat, loot, stages, rng)
-│  ├─ autoload/    (Events, Data, Game, SaveService, EnvDirector)
+│  ├─ autoload/    (Events, Data, Game, SaveService, EnvDirector, Audio)
 │  ├─ scenes/      (boot, battle, recruit, gear, ascension)
 │  ├─ view/        (scene scripts)
 │  ├─ fx/          (weather, flashes, damage-number pool)
 │  └─ ui/          (theme.tres, fonts, controls)
-├─ data/           (units/, enemies/, gear/, rarities/, environments/, balance.tres)
+├─ data/           (units/, enemies/, gear/, rarities/, environments/, skills/,
+│                   balance.tres, catalog.tres, audio.tres)
 ├─ assets/         (bg/, sprites/, ui/, audio/)
 ├─ tests/
 ├─ tools/comfy/    (workflow JSON, prompts, seeds)
-├─ LICENSE  README.md  ARCHITECTURE.md  NEW_SESSION_PROMPT.md  .gitignore
+├─ LICENSE  README.md  ARCHITECTURE.md  THIRD_PARTY.md  NEW_SESSION_PROMPT.md
+├─ .gitignore  .gitattributes
 ```
 
 ## 14. Persistence and offline play
@@ -198,14 +202,14 @@ Idle SciFi RPG/
 
 **Process.**
 1. Backgrounds: SDXL at 1344x768, RealESRGAN x4, crop to 16:9, resize to 1920x1080, save as WebP.
-2. Sprites: SDXL on flat `#00FF00`, background removal, 512 px tall, WebP with alpha.
+2. Sprites: SDXL on a flat light-gray background (SDXL ignores green-screen prompts), then a code-based key: fit a surface to the background, flood-fill from the edges, remove enclosed holes. 512 px tall, WebP with alpha. Three candidates per sprite are scored automatically and reviewed on a contact sheet.
 3. Every image prompt starts with the style line: "high-detail digital painting, bright saturated neon palette, strong rim light, cyan magenta amber accents, hard sci-fi silhouettes, cinematic contrast." Negative: "muddy, desaturated, blurry, watermark, text."
 4. Music: one prompt per environment family, plus the battle loop. Prompts, seeds, and workflow JSON are saved in `tools/comfy/`.
 5. Third-party notices (model and font licenses) go in `THIRD_PARTY.md` when assets ship.
 
-**Not installed, needs approval:** a background-removal model (M9), and Flux.1 schnell only if SDXL falls short.
+**Not installed, needs approval:** Flux.1 schnell, only if SDXL falls short. No background-removal model is used.
 
-**Budgets (targets):** background 350 KB or less; sprite 80 KB or less; music about 1 MB per minute (OGG); first load 25 MB or less compressed. Measure at M0 and adjust.
+**Budgets (targets):** background 350 KB or less; sprite 80 KB or less; music about 0.7 MB per minute (96 kbps MP3); first load 25 MB or less compressed. Measure at M0 and adjust.
 
 ## 16. Performance rules
 
@@ -231,6 +235,8 @@ Idle SciFi RPG/
 - **Git:** commit `project.godot`, `export_presets.cfg`, and `.import` files; ignore `.godot/` and `build/`.
 
 ## 19. Roadmap
+
+M0-M10 are done and deployed (2026-11-26).
 
 | Milestone | Goal | Done when |
 |---|---|---|
@@ -263,3 +269,14 @@ These are my defaults. Anything you don't correct stays as written.
 11. Copyright holder in LICENSE: nbwillcox.
 12. Bosses are stronger enemies; special mechanics come later.
 13. Time of day and weather are cosmetic in v0.1.
+
+## 21. Deviations log
+
+Changes from v0.2, now written into the sections above.
+
+1. Music ships as 96 kbps MP3, not OGG: no Vorbis encoder is available locally (sections 1, 11, 15).
+2. Sound effects are synthesized in code, not generated by ACE-Step (sections 1, 11).
+3. Sprites are cut out with a code-based key, not a background-removal model (section 15).
+4. Spawn, drop, recruit, and unlock events carry a `def` key; ATB gauges go out as one reused array per frame, not as events (section 6).
+5. Enemy ability scores grow with stage through `enemy_growth_per_stage` (section 4).
+6. Added `data/skills/`, `data/catalog.tres`, `data/audio.tres`, `THIRD_PARTY.md`, and `.gitattributes` (section 13).

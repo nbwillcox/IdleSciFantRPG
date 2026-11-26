@@ -28,6 +28,18 @@ static func flavor_name(flavor: int) -> String:
 	return str(DefEnums.Flavor.find_key(flavor)).replace("_", " ").capitalize()
 
 
+## What a permanent upgrade raises, for menus: "max HP", "damage", "gold", "XP".
+static func upgrade_effect_name(effect: int) -> String:
+	match effect:
+		DefEnums.UpgradeEffect.HP:
+			return "max HP"
+		DefEnums.UpgradeEffect.DAMAGE:
+			return "damage"
+		DefEnums.UpgradeEffect.GOLD:
+			return "gold per kill"
+	return "victory XP"
+
+
 static func slot_name(slot: int) -> String:
 	return str(DefEnums.GearSlot.find_key(slot)).capitalize()
 

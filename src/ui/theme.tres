@@ -175,6 +175,22 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tooltip"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.0431373, 0.0588235, 0.117647, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0.941176, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dim"]
 bg_color = Color(0.0431373, 0.0588235, 0.117647, 0.78)
 corner_radius_top_left = 0
@@ -244,6 +260,16 @@ DamageLabel/colors/font_outline_color = Color(0.0431373, 0.0588235, 0.117647, 1)
 DamageLabel/constants/outline_size = 10
 DamageLabel/font_sizes/font_size = 48
 DamageLabel/fonts/font = ExtResource("f_bold")
+TooltipPanel/styles/panel = SubResource("StyleBoxFlat_tooltip")
+TooltipLabel/colors/font_color = Color(1, 1, 1, 1)
+TooltipLabel/fonts/font = ExtResource("f_medium")
+TooltipLabel/font_sizes/font_size = 24
+HintLabel/base_type = &"Label"
+HintLabel/colors/font_color = Color(0, 0.941176, 1, 1)
+HintLabel/colors/font_outline_color = Color(0.0431373, 0.0588235, 0.117647, 1)
+HintLabel/constants/outline_size = 6
+HintLabel/font_sizes/font_size = 24
+HintLabel/fonts/font = ExtResource("f_bold")
 HeaderLabel/base_type = &"Label"
 HeaderLabel/colors/font_color = Color(0, 0.941176, 1, 1)
 HeaderLabel/colors/font_outline_color = Color(0.0431373, 0.0588235, 0.117647, 1)
