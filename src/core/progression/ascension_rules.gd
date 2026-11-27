@@ -1,28 +1,43 @@
 class_name AscensionRules
 extends RefCounted
 ## Ascension (ARCHITECTURE.md section 8). Optional once any unit reaches ascension_min_level.
-## Resets levels, XP, gear, and the stage counter. Keeps the roster, environments, gold,
-## and the ascension count. The stat bonus stacks additively: 100 + bonus_pct x ascensions.
+## Pays Rift Shards for the stages this run pushed, then resets levels, XP, gear, and the
+## stage counter (new runs may start deeper and stronger through Rift Perks). Keeps the
+## roster, environments, gold, upgrades, perks, and the ascension count. The stat bonus
+## stacks additively: 100 + bonus_pct x ascensions.
 
 
 static func stat_pct(ascensions: int, b: BalanceConfig) -> int:
 	return IntMath.PERCENT + b.ascension_bonus_pct * ascensions
 
 
+## XP percent from ascensions: 100 + ascension_xp_pct x ascensions.
+static func xp_pct(ascensions: int, b: BalanceConfig) -> int:
+	return IntMath.PERCENT + b.ascension_xp_pct * ascensions
+
+
 static func can_ascend(state: GameState, b: BalanceConfig) -> bool:
 	return state.highest_level() >= b.ascension_min_level
 
 
-## Applies an ascension. Returns false (and changes nothing) if not yet allowed.
-static func ascend(state: GameState, b: BalanceConfig) -> bool:
+## Applies an ascension. Returns the Rift Shards paid, or -1 (and changes nothing) if not
+## yet allowed. Without a catalog, perks are ignored (bare tests).
+static func ascend(state: GameState, b: BalanceConfig, catalog: Catalog = null) -> int:
 	if not can_ascend(state, b):
-		return false
+		return -1
+	var shards := RiftPerks.shards_for_ascending(state, b)
+	state.shards += shards
 	state.ascension.count += 1
+	var start_level := RiftPerks.run_start_level(state, catalog, b) if catalog != null else b.start_level
+	var start_stage := RiftPerks.run_start_stage(state, catalog, b) if catalog != null else b.start_stage
 	for unit: Unit in state.roster:
-		unit.level = b.start_level
+		unit.level = start_level
 		unit.xp = 0
 		for slot: int in unit.gear.size():
 			unit.gear[slot] = null
 	state.inventory.items.clear()
-	state.stage.stage = b.start_stage
-	return true
+	state.stage.stage = start_stage
+	state.stage.regroup_left = 0
+	state.run_start_stage = start_stage
+	state.run_best_stage = start_stage
+	return shards

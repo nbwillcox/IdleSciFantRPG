@@ -19,7 +19,7 @@ static func next_cost(state: GameState, def: UpgradeDef) -> int:
 static func cost_at(def: UpgradeDef, owned: int) -> int:
 	var cost: int = def.cost_base
 	for _i: int in owned:
-		cost = IntMath.apply_pct(cost, IntMath.PERCENT + def.cost_growth_pct)
+		cost = maxi(cost + 1, IntMath.apply_pct(cost, IntMath.PERCENT + def.cost_growth_pct))
 	return cost
 
 

@@ -27,7 +27,7 @@ extends RefCounted
 ## discard       item uid        NONE             tier            (bag full; lowest piece thrown away)
 ## equip         roster index    gear slot        item uid        -
 ## recruit       roster index    NONE             gold paid       - (has "def"; sent by Game)
-## ascend        NONE            NONE             new count       - (sent by Game)
+## ascend        shards paid     NONE             new count       - (sent by Game)
 ## unlock        NONE            NONE             unlock stage    - (has "def": environment id)
 ## sell          pieces sold     NONE             gold earned     - (sent by Game)
 

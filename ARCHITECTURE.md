@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.7. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
+**Status:** v0.8. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -144,7 +144,20 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 - Available from level 50. Optional. Levels keep climbing with no cap if you don't ascend.
 - **Resets:** levels, XP, gear, and the stage counter (to 1).
 - **Keeps:** recruited units, unlocked environments, gold, permanent upgrades, and the ascension count.
-- **Effects:** the permanent stat bonus grows with each ascension. Red artifacts begin dropping at the third ascension.
+- **Effects:** each ascension adds +10% to all stats and +25% to all XP earned (`ascension_bonus_pct`, `ascension_xp_pct`, additive). Red artifacts begin dropping at the third ascension.
+- **Rift Shards (v0.8):** ascending pays 1 shard per `shard_stage_divisor` (10) stages the run pushed past where it began, so a skip from Rift Momentum never pays twice.
+- **Rift Perks (v0.8)**, bought with shards and kept forever (prices grow geometrically and always rise):
+
+| Perk | Per level | Cap |
+|---|---|---|
+| Rift Insight | +10% XP | none |
+| Rift Momentum | new runs start 5 stages deeper (never past best stage minus 3) | 20 |
+| Veteran Drills | units start new runs 3 levels higher (never past level 49) | 15 |
+| Rift Tithe | +5% gold per kill | none |
+| Long Watch | +1 hour of offline progress | 4 |
+| Treasure Sense | +3% chance a drop rolls above common | 10 |
+
+- **Why ascend:** levels grow without limit, so ascension has to speed up the next run, not just add stats. With runs of 2-4 hours, an idle player who ascends reaches stage 2,000-3,800 by hour 20 against about 2,000 for one who never ascends (balance report `--ascend_every_min`).
 
 ## 9. Environments and time
 
@@ -370,3 +383,8 @@ Changes from v0.6 (v0.7):
 
 23. Four stage-gated enemies, the Clockwork Colossus, boss rotation, and the `SHIELD` effect (section 6).
 24. Roadmap to 1.0 (section 19).
+
+Changes from v0.7 (v0.8):
+
+25. Rift Shards and six Rift Perks; ascension adds +25% XP per ascension (section 8).
+26. Upgrade and perk prices always rise by at least 1 (rounding fix).

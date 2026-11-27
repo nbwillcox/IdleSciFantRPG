@@ -11,6 +11,7 @@ extends Resource
 @export var rarities: Array[RarityDef] = [] ## Ordered by tier, common first.
 @export var environments: Array[EnvironmentDef] = []
 @export var upgrades: Array[UpgradeDef] = [] ## Permanent upgrade tracks, in menu order.
+@export var perks: Array[RiftPerkDef] = [] ## Rift Perks bought with shards, in menu order.
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
 
 
@@ -41,6 +42,13 @@ func find_unit(id: StringName) -> UnitDef:
 
 func find_skill(id: StringName) -> SkillDef:
 	for def: SkillDef in skills + enemy_skills:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_perk(id: StringName) -> RiftPerkDef:
+	for def: RiftPerkDef in perks:
 		if def.id == id:
 			return def
 	return null
@@ -120,6 +128,9 @@ func validate() -> PackedStringArray:
 				problems.append("skill %s summons unknown enemy %s" % [skill.id, effect.summon])
 		if skill.kind == DefEnums.SkillKind.ACTIVE and skill.every_turns <= 0 and skill.hp_below_pct <= 0:
 			problems.append("active skill %s needs every_turns or hp_below_pct" % skill.id)
+	for def: RiftPerkDef in perks:
+		if def.per_level <= 0 or def.cost_base <= 0 or def.cost_growth_pct <= 0:
+			problems.append("perk %s needs a positive effect and cost" % def.id)
 	for def: UpgradeDef in upgrades:
 		if def.pct_per_level <= 0 or def.cost_base <= 0 or def.cost_growth_pct <= 0:
 			problems.append("upgrade %s needs a positive pct and cost" % def.id)

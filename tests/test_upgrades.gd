@@ -96,7 +96,7 @@ func test_upgrades_survive_save_and_ascension() -> void:
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	check_eq(Upgrades.level(restored, &"overcharge_cells"), 4, "levels saved")
 	check_eq(restored.stage.regroup_left, 3, "regroup count saved")
-	check(AscensionRules.ascend(restored, balance), "ascended")
+	check(AscensionRules.ascend(restored, balance) >= 0, "ascended")
 	check_eq(Upgrades.level(restored, &"overcharge_cells"), 4, "levels kept through ascension")
 
 

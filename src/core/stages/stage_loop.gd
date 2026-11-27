@@ -73,7 +73,8 @@ func _drain_battle() -> void:
 func _pay_kill(ko: Dictionary) -> void:
 	var boss := BattleEvent.has_flag(ko, BattleEvent.FLAG_BOSS)
 	var gold := Economy.gold_per_kill(battle.stage, state.ascension.count, boss, balance)
-	gold = IntMath.apply_pct(gold, IntMath.PERCENT + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.GOLD))
+	var gold_bonus := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.GOLD) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.GOLD_PCT)
+	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
 	state.gold += gold
 	_emit(BattleEvent.GOLD, ko[BattleEvent.KEY_SRC], ko[BattleEvent.KEY_DST], gold, BattleEvent.FLAG_BOSS if boss else 0)
 
@@ -81,10 +82,12 @@ func _pay_kill(ko: Dictionary) -> void:
 func _resolve() -> void:
 	if battle.outcome == Battle.Outcome.VICTORY:
 		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance)
-		_award_xp(IntMath.apply_pct(xp, IntMath.PERCENT + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP)))
+		var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT)
+		_award_xp(IntMath.apply_pct(xp, xp_pct))
 		_roll_loot()
 		state.stage.on_victory()
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
+		state.run_best_stage = maxi(state.run_best_stage, state.stage.stage)
 		_unlock_environments()
 	else:
 		state.stage.on_wipe(balance)

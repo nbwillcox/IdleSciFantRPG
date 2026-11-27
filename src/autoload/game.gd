@@ -16,6 +16,7 @@ const LEVEL_ARG: String = "--level="
 const GOLD_ARG: String = "--gold="
 const NEW_ARG: String = "--new"
 const USEC_PER_MS: int = 1000
+const SECONDS_PER_HOUR: int = 3600
 const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, NEW_ARG]
 
 var state: GameState
@@ -71,7 +72,7 @@ func load_run(data: Dictionary, now_unix: float) -> void:
 ## Queues `seconds` of 1x sim time (capped at offline_cap_s), run in chunks over frames.
 func begin_catch_up(seconds: float) -> void:
 	var b := Data.balance
-	var capped := clampi(int(seconds), 0, b.offline_cap_s)
+	var capped := clampi(int(seconds), 0, offline_cap_seconds())
 	if capped <= 0:
 		return
 	_catchup_seconds = capped
@@ -209,12 +210,25 @@ func reset_run() -> void:
 	SaveService.save_now()
 
 
+## Offline catch-up cap: offline_cap_s plus the Long Watch perk.
+func offline_cap_seconds() -> int:
+	var hours := 0 if state == null else RiftPerks.bonus(state, Data.catalog, DefEnums.PerkEffect.OFFLINE_HOURS)
+	return Data.balance.offline_cap_s + hours * SECONDS_PER_HOUR
+
+
+func buy_perk(id: StringName) -> void:
+	if RiftPerks.buy(state, id, Data.catalog) != RiftPerks.Result.OK:
+		return
+	Events.state_changed.emit()
+
+
 func ascend() -> void:
-	if not AscensionRules.ascend(state, Data.balance):
+	var shards := AscensionRules.ascend(state, Data.balance, Data.catalog)
+	if shards < 0:
 		return
 	loop.outbox.clear()
 	loop.restart_battle()
-	Events.sim_event.emit(BattleEvent.make(BattleEvent.ASCEND, loop.total_ticks, BattleEvent.NONE, BattleEvent.NONE, state.ascension.count, 0))
+	Events.sim_event.emit(BattleEvent.make(BattleEvent.ASCEND, loop.total_ticks, shards, BattleEvent.NONE, state.ascension.count, 0))
 	_flush()
 	Events.state_changed.emit()
 
@@ -312,6 +326,7 @@ func _new_run() -> void:
 	state = GameState.create(b, _arg_int(SEED_ARG, randi()), ids)
 	state.stage.stage = maxi(b.start_stage, _arg_int(STAGE_ARG, b.start_stage))
 	state.best_stage = state.stage.stage
+	state.run_best_stage = state.stage.stage
 	state.gold = _arg_int(GOLD_ARG, 0)
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))

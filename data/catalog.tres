@@ -40,6 +40,13 @@
 [ext_resource type="Resource" path="res://data/skills/mending_pulse.tres" id="sk_mending_pulse"]
 [ext_resource type="Resource" path="res://data/skills/attunement.tres" id="sk_attunement"]
 [ext_resource type="Script" path="res://src/core/defs/upgrade_def.gd" id="7_upgrade"]
+[ext_resource type="Script" path="res://src/core/defs/rift_perk_def.gd" id="9_perk"]
+[ext_resource type="Resource" path="res://data/perks/rift_momentum.tres" id="perk_rift_momentum"]
+[ext_resource type="Resource" path="res://data/perks/rift_insight.tres" id="perk_rift_insight"]
+[ext_resource type="Resource" path="res://data/perks/veteran_drills.tres" id="perk_veteran_drills"]
+[ext_resource type="Resource" path="res://data/perks/rift_tithe.tres" id="perk_rift_tithe"]
+[ext_resource type="Resource" path="res://data/perks/long_watch.tres" id="perk_long_watch"]
+[ext_resource type="Resource" path="res://data/perks/treasure_sense.tres" id="perk_treasure_sense"]
 [ext_resource type="Resource" path="res://data/upgrades/reinforced_plating.tres" id="up_reinforced_plating"]
 [ext_resource type="Resource" path="res://data/upgrades/overcharge_cells.tres" id="up_overcharge_cells"]
 [ext_resource type="Resource" path="res://data/upgrades/bounty_contracts.tres" id="up_bounty_contracts"]
@@ -104,3 +111,4 @@ ascension_lore = PackedStringArray("The rift opens a door you did not knock on. 
 environments = Array[ExtResource("6_env")]([ExtResource("v_neon_harbor"), ExtResource("v_crystal_steppe"), ExtResource("v_orbital_foundry"), ExtResource("v_rune_observatory"), ExtResource("v_skyrail_district"), ExtResource("v_aurora_wastes"), ExtResource("v_clockwork_canyon"), ExtResource("v_riftglass_sea")])
 upgrades = Array[ExtResource("7_upgrade")]([ExtResource("up_reinforced_plating"), ExtResource("up_overcharge_cells"), ExtResource("up_bounty_contracts"), ExtResource("up_tactical_archive")])
 enemy_skills = Array[ExtResource("8_skill")]([ExtResource("esk_scatter_fire"), ExtResource("esk_pounce"), ExtResource("esk_hex_burst"), ExtResource("esk_riveted_plating"), ExtResource("esk_void_sweep"), ExtResource("esk_rift_call"), ExtResource("esk_null_fury"), ExtResource("esk_static_rush"), ExtResource("esk_shard_storm"), ExtResource("esk_piston_cleave"), ExtResource("esk_siphon"), ExtResource("esk_piston_slam"), ExtResource("esk_bulwark_protocol"), ExtResource("esk_overclock")])
+perks = Array[ExtResource("9_perk")]([ExtResource("perk_rift_insight"), ExtResource("perk_rift_momentum"), ExtResource("perk_veteran_drills"), ExtResource("perk_rift_tithe"), ExtResource("perk_long_watch"), ExtResource("perk_treasure_sense")])

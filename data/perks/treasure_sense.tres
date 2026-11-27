@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RiftPerkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"treasure_sense"
+display_name = "Treasure Sense"
+effect = 4
+per_level = 3
+cost_base = 3
+cost_growth_pct = 60
+max_level = 10
+description = "+3% chance that a drop rolls above common."

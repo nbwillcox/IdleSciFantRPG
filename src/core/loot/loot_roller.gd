@@ -15,11 +15,12 @@ static func upgrade_chance_pct(stage: int, is_boss: bool, b: BalanceConfig) -> i
 
 
 ## Returns a tier, or NO_DROP.
-static func roll_tier(stage: int, is_boss: bool, ascensions: int, catalog: Catalog, rng: RandomNumberGenerator, b: BalanceConfig) -> int:
+static func roll_tier(stage: int, is_boss: bool, ascensions: int, catalog: Catalog, rng: RandomNumberGenerator, b: BalanceConfig,
+		bonus_pct: int = 0) -> int:
 	var drop_pct: int = b.boss_drop_pct if is_boss else b.drop_pct
 	if rng.randi_range(0, IntMath.PERCENT - 1) >= drop_pct:
 		return NO_DROP
-	if rng.randi_range(0, IntMath.PERCENT - 1) >= upgrade_chance_pct(stage, is_boss, b):
+	if rng.randi_range(0, IntMath.PERCENT - 1) >= mini(b.upgrade_cap_pct, upgrade_chance_pct(stage, is_boss, b) + bonus_pct):
 		return catalog.common_tier()
 	var tier := _weighted_upgrade(ascensions, catalog, rng)
 	if is_boss:
@@ -55,7 +56,7 @@ static func make_item(def: GearDef, rarity: RarityDef, item_level: int, uid: int
 ## Rolls whether this battle drops gear and builds the piece. Returns null for no drop.
 static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Catalog, b: BalanceConfig) -> GearItem:
 	var rng := state.rng.stream(RngStreams.LOOT)
-	var tier := roll_tier(stage, is_boss, state.ascension.count, catalog, rng, b)
+	var tier := roll_tier(stage, is_boss, state.ascension.count, catalog, rng, b, RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.RARITY_PCT))
 	if tier == NO_DROP:
 		return null
 	var def: GearDef = catalog.gear[rng.randi_range(0, catalog.gear.size() - 1)]

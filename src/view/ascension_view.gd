@@ -1,22 +1,27 @@
 extends OverlayPanel
-## Ascension screen: requirement, what resets and what stays, the bonus, and a two-step
-## confirm. The rules (can_ascend, stat_pct) come from core; this view sends Game.ascend().
+## Ascension screen: requirement and bonus, the Rift Shards an ascension would pay, the Rift
+## Perk shop, and a two-step confirm. Rules come from core (AscensionRules, RiftPerks); this
+## view sends Game.ascend() and Game.buy_perk().
 
 const CONFIRM_TEXT: String = "CONFIRM: ASCEND NOW"
 const ASCEND_TEXT: String = "ASCEND"
-const RESETS_TEXT: String = "Resets: unit levels and XP, all gear, and the stage counter (back to 1)."
-const KEEPS_TEXT: String = "Keeps: your roster, unlocked environments, gold, permanent upgrades, and every ascension bonus."
+const RESETS_TEXT: String = "Resets: unit levels and XP, all gear, and the stage counter."
+const KEEPS_TEXT: String = "Keeps: your roster, environments, gold, upgrades, Rift Perks, and every ascension bonus."
 const EMBLEM: Texture2D = preload("res://assets/ui/icons/ascend.svg")
-const EMBLEM_SIZE: Vector2 = Vector2(120, 120)
+const EMBLEM_SIZE: Vector2 = Vector2(84, 84)
 const PROGRESS_HEIGHT: float = 6.0
+const PERK_GAP: int = 12
 
 var _status: Label
 var _bonus: Label
+var _shards: Label
 var _lore: Label
 var _emblem: TextureRect
 var _progress: StatBar
 var _button: Button
 var _armed: bool = false
+var _perk_levels: Dictionary[StringName, Label] = {}
+var _perk_buttons: Dictionary[StringName, Button] = {}
 
 
 func title() -> String:
@@ -24,42 +29,52 @@ func title() -> String:
 
 
 func build() -> void:
-	_status = _label(&"SubHeader")
-	_bonus = _label(&"NameLabel")
-	body.add_child(_status)
-	body.add_child(_bonus)
-	var resets := _label(&"Small")
-	resets.text = RESETS_TEXT
-	body.add_child(resets)
-	var keeps := _label(&"Small")
-	keeps.text = KEEPS_TEXT
-	body.add_child(keeps)
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"CardPanel"
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(card)
-	var stack := VBoxContainer.new()
-	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_theme_constant_override(&"separation", 22)
-	card.add_child(stack)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override(&"separation", 28)
+	body.add_child(top)
 	_emblem = TextureRect.new()
 	_emblem.texture = EMBLEM
 	_emblem.custom_minimum_size = EMBLEM_SIZE
 	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stack.add_child(_emblem)
+	top.add_child(_emblem)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(info)
+	_status = _label(&"SubHeader")
+	_bonus = _label(&"NameLabel")
+	_shards = _label(&"CapsLabel")
+	_shards.add_theme_font_size_override(&"font_size", 22)
+	info.add_child(_status)
+	info.add_child(_bonus)
+	info.add_child(_shards)
+	var resets := _label(&"Small")
+	resets.text = RESETS_TEXT
+	info.add_child(resets)
+	var keeps := _label(&"Small")
+	keeps.text = KEEPS_TEXT
+	info.add_child(keeps)
 	_lore = _label(&"LogLabel")
 	_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(_lore)
+	body.add_child(_lore)
+	body.add_child(HoloRule.new())
+	var perk_header := _label(&"SubHeader")
+	perk_header.text = "RIFT PERKS  ·  BOUGHT WITH SHARDS, KEPT FOREVER"
+	body.add_child(perk_header)
+	var perks := HBoxContainer.new()
+	perks.add_theme_constant_override(&"separation", PERK_GAP)
+	perks.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(perks)
+	for def: RiftPerkDef in Data.catalog.perks:
+		perks.add_child(_perk_card(def))
 	_progress = StatBar.new()
 	_progress.fill_token = Palette.CYAN
 	_progress.custom_minimum_size = Vector2(0, PROGRESS_HEIGHT)
 	body.add_child(_progress)
 	_button = Button.new()
 	_button.focus_mode = Control.FOCUS_NONE
-	_button.custom_minimum_size = Vector2(0, 72)
+	_button.custom_minimum_size = Vector2(0, 64)
 	_button.pressed.connect(_on_pressed)
 	body.add_child(_button)
 
@@ -76,13 +91,50 @@ func refresh() -> void:
 	var ready := AscensionRules.can_ascend(state, b)
 	_status.text = "ASCENSIONS %d    HIGHEST LEVEL %d / %d%s" % [
 		count, state.highest_level(), b.ascension_min_level, "    READY" if ready else ""]
-	_bonus.text = "All stats: +%d%% now, +%d%% after ascending." % [
-		AscensionRules.stat_pct(count, b) - IntMath.PERCENT, AscensionRules.stat_pct(count + 1, b) - IntMath.PERCENT]
+	_bonus.text = "All stats +%d%%, XP +%d%% now.  After ascending: stats +%d%%, XP +%d%%." % [
+		AscensionRules.stat_pct(count, b) - IntMath.PERCENT, AscensionRules.xp_pct(count, b) - IntMath.PERCENT,
+		AscensionRules.stat_pct(count + 1, b) - IntMath.PERCENT, AscensionRules.xp_pct(count + 1, b) - IntMath.PERCENT]
+	_shards.text = "%s RIFT SHARDS    ASCENDING NOW PAYS +%d  (1 PER %d STAGES PUSHED THIS RUN)" % [
+		UiFormat.int_text(state.shards), RiftPerks.shards_for_ascending(state, b), b.shard_stage_divisor]
 	_lore.text = Game.ascension_lore(count + 1)
 	_emblem.self_modulate = Palette.color(Palette.CYAN) if ready else Palette.color(Palette.TEXT_2) * Color(1, 1, 1, 0.5)
 	_progress.set_values(mini(state.highest_level(), b.ascension_min_level), b.ascension_min_level)
 	_button.disabled = not ready
 	_button.text = CONFIRM_TEXT if _armed and ready else ASCEND_TEXT
+	for def: RiftPerkDef in Data.catalog.perks:
+		var level := RiftPerks.level(state, def.id)
+		_perk_levels[def.id].text = ("Lv %d / %d" % [level, def.max_level]) if def.max_level > 0 else ("Lv %d" % level)
+		var check := RiftPerks.check_buy(state, def.id, Data.catalog)
+		var buy := _perk_buttons[def.id]
+		buy.disabled = check != RiftPerks.Result.OK
+		buy.text = "MAX" if check == RiftPerks.Result.MAXED else "BUY  %s" % UiFormat.int_text(RiftPerks.next_cost(state, def))
+
+
+func _perk_card(def: RiftPerkDef) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var column := VBoxContainer.new()
+	card.add_child(column)
+	var name_label := _label(&"NameLabel")
+	name_label.text = def.display_name
+	column.add_child(name_label)
+	var level := _label(&"CapsLabel")
+	column.add_child(level)
+	_perk_levels[def.id] = level
+	var text := _label(&"Small")
+	text.text = def.description
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(text)
+	var buy := Button.new()
+	buy.focus_mode = Control.FOCUS_NONE
+	buy.pressed.connect(Game.buy_perk.bind(def.id))
+	buy.pressed.connect(Audio.play_sfx.bind(&"click"))
+	column.add_child(buy)
+	_perk_buttons[def.id] = buy
+	card.tooltip_text = def.description
+	return card
 
 
 func _on_pressed() -> void:

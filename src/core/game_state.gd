@@ -17,6 +17,10 @@ var unlocked_envs: Array[StringName] = []
 var artifacts_seen: bool = false
 var auto_equip: bool = true
 var upgrades: Dictionary[StringName, int] = {} ## Permanent upgrade levels by UpgradeDef id.
+var shards: int = 0 ## Rift Shards, earned by ascending, spent on Rift Perks.
+var perks: Dictionary[StringName, int] = {} ## Rift Perk levels by RiftPerkDef id.
+var run_start_stage: int = 0 ## Stage this run (since the last ascension) began at.
+var run_best_stage: int = 0 ## Deepest stage this run has reached.
 
 
 ## A fresh run. `units` is the starting roster; the first party_size of them are active.
@@ -26,6 +30,8 @@ static func create(b: BalanceConfig, seed_number: int, units: Array[StringName])
 	state.rng = RngStreams.new(seed_number)
 	state.stage = StageState.new(b.start_stage)
 	state.best_stage = b.start_stage
+	state.run_start_stage = b.start_stage
+	state.run_best_stage = b.start_stage
 	for def_id: StringName in units:
 		state.roster.append(Unit.new(def_id, b.start_level))
 		if state.party.size() < b.party_size:
@@ -47,13 +53,17 @@ func to_dict() -> Dictionary:
 	var bought: Dictionary = {}
 	for id: StringName in upgrades:
 		bought[String(id)] = upgrades[id]
+	var perk_levels: Dictionary = {}
+	for id: StringName in perks:
+		perk_levels[String(id)] = perks[id]
 	return {
 		"seed": seed_value, "stage": stage.stage, "regroup_left": stage.regroup_left,
 		"best_stage": best_stage, "gold": gold,
 		"ascensions": ascension.count, "level": highest_level(), "roster": units,
 		"party": Array(party), "hires": hires, "gear": bag, "next_item_uid": next_item_uid,
 		"unlocked_envs": envs, "artifacts_seen": artifacts_seen, "auto_equip": auto_equip,
-		"upgrades": bought,
+		"upgrades": bought, "shards": shards, "perks": perk_levels,
+		"run_start_stage": run_start_stage, "run_best_stage": run_best_stage,
 		"rng_states": rng.to_dict(),
 	}
 
@@ -83,6 +93,12 @@ static func from_dict(d: Dictionary) -> GameState:
 	var bought: Dictionary = d.get("upgrades", {})
 	for id: Variant in bought:
 		state.upgrades[StringName(str(id))] = int(bought[id])
+	state.shards = int(d.get("shards", 0))
+	var perk_levels: Dictionary = d.get("perks", {})
+	for id: Variant in perk_levels:
+		state.perks[StringName(str(id))] = int(perk_levels[id])
+	state.run_start_stage = int(d.get("run_start_stage", 1))
+	state.run_best_stage = int(d.get("run_best_stage", state.stage.stage))
 	return state
 
 

@@ -29,5 +29,9 @@ enum Side { PARTY, ENEMY }
 ## Whether a skill fires in battle (active) or shapes the unit all the time (passive).
 enum SkillKind { ACTIVE, PASSIVE }
 
+## What a Rift Perk changes: the stage and unit level new runs begin at, gold per kill,
+## offline hours, and the chance a drop rolls above common.
+enum PerkEffect { START_STAGE, START_LEVEL, GOLD_PCT, OFFLINE_HOURS, RARITY_PCT, XP_PCT }
+
 ## What a permanent upgrade raises, in percent: party max HP, party damage, gold per kill, victory XP.
 enum UpgradeEffect { HP, DAMAGE, GOLD, XP }

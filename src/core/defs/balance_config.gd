@@ -102,7 +102,9 @@ extends Resource
 @export var recruit_base_cost: int = 0 ## nth hire costs base x factor^(n - 1).
 @export var recruit_cost_factor: int = 0
 @export var ascension_min_level: int = 0
-@export var ascension_bonus_pct: int = 0 ## Per ascension, additive, on every stat.
+@export var ascension_bonus_pct: int = 0
+@export var ascension_xp_pct: int = 0 ## Each ascension adds this % to all XP earned (additive).
+@export var shard_stage_divisor: int = 0 ## Ascending pays 1 Rift Shard per this many stages pushed this run. ## Per ascension, additive, on every stat.
 
 @export_group("Environments")
 @export var env_hold_min_s: int = 0 ## Each environment holds for a random time in this range.
@@ -177,6 +179,8 @@ func validate() -> PackedStringArray:
 		problems.append("xp curve must be positive")
 	if enemy_count_min <= 0 or enemy_count_min > enemy_count_max:
 		problems.append("enemy count range is invalid")
+	if shard_stage_divisor <= 0:
+		problems.append("shard_stage_divisor must be > 0")
 	if starter_choices <= 0:
 		problems.append("starter_choices must be > 0")
 	if party_size <= 0 or roster_max < party_size:

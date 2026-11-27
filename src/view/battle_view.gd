@@ -189,7 +189,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 				if def.id == env:
 					_log.push_line("New environment unlocked: %s." % UiFormat.colored(def.display_name, Palette.color(Palette.CYAN)))
 		BattleEvent.ASCEND:
-			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage 1." % value)
+			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%d Rift Shards." % [value, Game.state.stage.stage, src])
 		BattleEvent.SELL:
 			_log.push_line("Sold %d junk piece%s for %s gold." % [src, "" if src == 1 else "s", UiFormat.colored(UiFormat.int_text(value), Palette.color(Palette.AMBER))])
 		BattleEvent.RECRUIT:

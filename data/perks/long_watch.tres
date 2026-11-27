@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RiftPerkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"long_watch"
+display_name = "Long Watch"
+effect = 3
+per_level = 1
+cost_base = 4
+cost_growth_pct = 100
+max_level = 4
+description = "+1 hour of offline progress (up to 12 hours)."

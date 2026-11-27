@@ -18,7 +18,7 @@ func _geared_state(level: int) -> GameState:
 func test_requires_level_fifty() -> void:
 	var state := _geared_state(balance.ascension_min_level - 1)
 	check(not AscensionRules.can_ascend(state, balance), "level 49 cannot ascend")
-	check(not AscensionRules.ascend(state, balance), "refused")
+	check_eq(AscensionRules.ascend(state, balance), -1, "refused")
 	check_eq(state.ascension.count, 0, "nothing changed")
 	state.roster[1].level = balance.ascension_min_level
 	check(AscensionRules.can_ascend(state, balance), "any unit at 50 unlocks it")
@@ -26,7 +26,7 @@ func test_requires_level_fifty() -> void:
 
 func test_resets_levels_xp_gear_and_stage() -> void:
 	var state := _geared_state(60)
-	check(AscensionRules.ascend(state, balance), "ascended")
+	check(AscensionRules.ascend(state, balance) >= 0, "ascended")
 	for unit: Unit in state.roster:
 		check_eq(unit.level, balance.start_level, "level reset")
 		check_eq(unit.xp, 0, "xp reset")

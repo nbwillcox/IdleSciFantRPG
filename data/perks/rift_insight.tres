@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RiftPerkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"rift_insight"
+display_name = "Rift Insight"
+effect = 5
+per_level = 10
+cost_base = 3
+cost_growth_pct = 45
+max_level = 0
+description = "+10% XP from every victory."

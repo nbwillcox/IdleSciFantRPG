@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RiftPerkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"rift_momentum"
+display_name = "Rift Momentum"
+effect = 0
+per_level = 5
+cost_base = 2
+cost_growth_pct = 50
+max_level = 20
+description = "Each new run begins 5 stages deeper (never past your best minus 3)."

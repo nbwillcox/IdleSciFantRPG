@@ -7,8 +7,10 @@ extends SceneTree
 ## Usage: <godot_console> --headless --path . -s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250
 ## Try a tuning without editing data: --set=gold_base=6,enemy_count_step_stages=8 (integer fields).
 ## Pick the first unit with --start=<unit id> (new games let the player choose).
+## Ascension policies: --ascend=<level> (as soon as a unit reaches it) or --ascend_every_min=<minutes>
+## (each run lasts that long); after each ascension the idle player buys the cheapest Rift Perks.
 
-const DEFAULTS: Dictionary[String, int] = {"hours": 10, "seed": 1, "target": 250, "ascend": 0}
+const DEFAULTS: Dictionary[String, int] = {"hours": 10, "seed": 1, "target": 250, "ascend": 0, "ascend_every_min": 0}
 const SECONDS_PER_HOUR: int = 3600
 const REPORTS_PER_HOUR: int = 2
 const MINUTES_PER_HOUR: int = 60
@@ -33,6 +35,7 @@ func _initialize() -> void:
 	var wipes: int = 0
 	var reached_at: float = -1.0
 	var ascensions_done: int = 0
+	var run_started_tick: int = 0
 	print("time    stage  best  lvl(start) roster  gold      wipes  upgrades")
 	for report: int in opts["hours"] * REPORTS_PER_HOUR:
 		for _i: int in ticks_per_report:
@@ -51,8 +54,12 @@ func _initialize() -> void:
 			loop.outbox.clear()
 			if reached_at < 0.0 and state.roster[0].level >= opts["target"]:
 				reached_at = float(loop.total_ticks) / (b.ticks_per_second * SECONDS_PER_HOUR)
-			if opts["ascend"] > 0 and AscensionRules.can_ascend(state, b) and state.roster[0].level >= opts["ascend"]:
-				AscensionRules.ascend(state, b)
+			var by_level: bool = opts["ascend"] > 0 and state.roster[0].level >= opts["ascend"]
+			var by_time: bool = opts["ascend_every_min"] > 0 and loop.total_ticks - run_started_tick >= opts["ascend_every_min"] * 60 * b.ticks_per_second
+			if (by_level or by_time) and AscensionRules.can_ascend(state, b):
+				run_started_tick = loop.total_ticks
+				AscensionRules.ascend(state, b, catalog)
+				_buy_perks(state, catalog)
 				loop.restart_battle()
 				ascensions_done += 1
 		var hours := float(report + 1) / REPORTS_PER_HOUR
@@ -64,7 +71,10 @@ func _initialize() -> void:
 	else:
 		print("Level %d not reached in %d hours" % [opts["target"], opts["hours"]])
 	if ascensions_done > 0:
-		print("Ascensions: %d" % ascensions_done)
+		var perk_text := PackedStringArray()
+		for def: RiftPerkDef in catalog.perks:
+			perk_text.append("%s %d" % [def.id, RiftPerks.level(state, def.id)])
+		print("Ascensions: %d, best stage %d, shards left %d, perks: %s" % [ascensions_done, state.best_stage, state.shards, ", ".join(perk_text)])
 	var drops: int = 0
 	for tier: int in tiers:
 		drops += tiers[tier]
@@ -93,6 +103,19 @@ func _hire_if_affordable(state: GameState, catalog: Catalog, b: BalanceConfig) -
 		if cheapest == null:
 			return
 		Upgrades.buy(state, cheapest.id, catalog)
+
+
+## After each ascension the idle player spends shards on the cheapest perk until broke.
+func _buy_perks(state: GameState, catalog: Catalog) -> void:
+	while true:
+		var cheapest: RiftPerkDef = null
+		for def: RiftPerkDef in catalog.perks:
+			if RiftPerks.check_buy(state, def.id, catalog) == RiftPerks.Result.OK:
+				if cheapest == null or RiftPerks.next_cost(state, def) < RiftPerks.next_cost(state, cheapest):
+					cheapest = def
+		if cheapest == null:
+			return
+		RiftPerks.buy(state, cheapest.id, catalog)
 
 
 func _upgrade_text(state: GameState, catalog: Catalog) -> String:
