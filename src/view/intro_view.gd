@@ -20,7 +20,7 @@ func build() -> void:
 	var b := Data.balance
 	body.add_theme_constant_override(&"separation", PARAGRAPH_GAP)
 	for line: String in [
-		"Your squad fights on its own. Each win moves one stage deeper; a wipe sends it back %d stages, and it regroups for %d wins before pushing again." % [b.wipe_knockback, b.regroup_victories],
+		"Your squad fights on its own. Each win moves one stage deeper; a wipe sends it back %d stages, where it regroups for %d wins (REGROUP in the top bar) before pushing on." % [b.wipe_knockback, b.regroup_victories],
 		"Kills pay gold. Spend it in UPGRADES: hire up to %d units (%d fight at once) and buy permanent upgrades." % [b.roster_max, b.party_size],
 		"Gear drops after victories and equips itself when it is better. Open GEAR to swap pieces by hand.",
 		"From level %d you can ASCEND: back to stage 1 with a permanent bonus to every stat." % b.ascension_min_level,

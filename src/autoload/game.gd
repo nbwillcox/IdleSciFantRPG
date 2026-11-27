@@ -10,7 +10,8 @@ extends Node
 ## presentational: the sim's ticks and results are the same with or without a hold.
 ##
 ## Dev-only user args (after `--` on the command line): --seed=N, --party=N, --stage=N,
-## --level=N, --gold=N, --new. Any of them starts a fresh run and turns saving off.
+## --level=N, --gold=N, --regroup=N (wins still owed after a wipe), --new. Any of them starts
+## a fresh run and turns saving off.
 ## --offline=N simulates N seconds away at start (preview of the catch-up summary).
 
 const SEED_ARG: String = "--seed="
@@ -18,10 +19,11 @@ const PARTY_ARG: String = "--party="
 const STAGE_ARG: String = "--stage="
 const LEVEL_ARG: String = "--level="
 const GOLD_ARG: String = "--gold="
+const REGROUP_ARG: String = "--regroup="
 const NEW_ARG: String = "--new"
 const USEC_PER_MS: int = 1000
 const SECONDS_PER_HOUR: int = 3600
-const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, NEW_ARG]
+const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG]
 
 var state: GameState
 var loop: StageLoop
@@ -367,6 +369,7 @@ func _new_run() -> void:
 	state.best_stage = state.stage.stage
 	state.run_best_stage = state.stage.stage
 	state.gold = _arg_int(GOLD_ARG, 0)
+	state.stage.regroup_left = _arg_int(REGROUP_ARG, 0)
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))
 	loop = StageLoop.new(b, Data.catalog, state)

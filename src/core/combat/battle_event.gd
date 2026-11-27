@@ -7,7 +7,7 @@ extends RefCounted
 ## intermission) use StageLoop.total_ticks.
 ##
 ## kind          src             dst              value           flags
-## battle_start  NONE            NONE             stage           BOSS
+## battle_start  NONE            NONE             stage           BOSS; REGROUP (has "regroup": fight 1..regroup_victories) while regrouping
 ## spawn         combatant id    slot on side     max hp          ENEMY, BOSS
 ## hit           attacker id     target id        damage          -
 ## dodge         attacker id     target id        0               -
@@ -20,7 +20,7 @@ extends RefCounted
 ## timeout       NONE            NONE             tick            -
 ## xp            roster index    party slot/NONE  xp amount       RESERVE
 ## level_up      roster index    party slot/NONE  new level       RESERVE
-## stage         NONE            NONE             new stage       BOSS if the new stage is a boss; REGROUP while repeating after a wipe
+## stage         NONE            NONE             new stage       BOSS if the new stage is a boss; REGROUP while regrouping after a wipe
 ## intermission  NONE            NONE             ticks           -
 ## gold          killer id       enemy id         gold paid       BOSS
 ## drop          item uid        NONE             tier            ARTIFACT, FIRST (first artifact ever); has "def"
@@ -38,6 +38,7 @@ const KEY_DST: String = "dst"
 const KEY_VALUE: String = "value"
 const KEY_FLAGS: String = "flags"
 const KEY_DEF: String = "def"
+const KEY_REGROUP: String = "regroup"
 
 const BATTLE_START: StringName = &"battle_start"
 const SPAWN: StringName = &"spawn"

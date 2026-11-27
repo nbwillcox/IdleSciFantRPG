@@ -36,6 +36,23 @@ func test_layout_has_four_party_and_five_enemy_slots() -> void:
 	_close(view)
 
 
+func test_regroup_chip_counts_regroup_fights() -> void:
+	var view := _open()
+	Game.stop()
+	var chip: Label = view.get_node("TopBar/RegroupLabel")
+	var start := BattleEvent.make(BattleEvent.BATTLE_START, 0, BattleEvent.NONE, BattleEvent.NONE, 17, BattleEvent.FLAG_REGROUP)
+	start[BattleEvent.KEY_REGROUP] = 2
+	Events.sim_event.emit(start)
+	check(chip.visible, "regroup chip shown")
+	check_eq(chip.text, "REGROUP 2/%d" % balance.regroup_victories, "chip counts the fight")
+	check_eq((view.get_node("TopBar/StageLabel") as Label).text, "STAGE 17", "stage label")
+	_emit(BattleEvent.BATTLE_START, BattleEvent.NONE, BattleEvent.NONE, 18, 0)
+	check(not chip.visible, "chip hidden once the party pushes on")
+	_emit(BattleEvent.BATTLE_START, BattleEvent.NONE, BattleEvent.NONE, 20, BattleEvent.FLAG_BOSS)
+	check(not chip.visible, "chip hidden on a boss stage")
+	_close(view)
+
+
 func test_view_follows_events() -> void:
 	var view := _open()
 	Game.stop()

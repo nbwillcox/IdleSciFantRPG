@@ -1,12 +1,13 @@
 class_name StageState
 extends RefCounted
 ## The stage counter. A victory adds one; a wipe knocks back, never below stage_floor.
-## After a wipe the party regroups: the next regroup_victories wins repeat the knocked-back
-## stage instead of pushing straight back into the wall. A beaten boss is never repeated:
-## if the knock-back lands on a boss stage, the win advances and the regroup carries on at
-## the next stage.
+## After a wipe the party regroups: it fights the knocked-back stage regroup_victories times
+## (the top bar counts them, REGROUP 1/3), then the last of those wins pushes on. A beaten
+## boss is never repeated: if the knock-back lands on a boss stage, the win advances and the
+## regroup carries on at the next stage.
 
 var stage: int = 0
+## Regroup wins still owed at this stage; the battle being fought is one of them.
 var regroup_left: int = 0
 
 
@@ -21,8 +22,9 @@ static func is_boss_stage(stage_number: int, b: BalanceConfig) -> bool:
 func on_victory(b: BalanceConfig) -> int:
 	if regroup_left > 0 and not is_boss_stage(stage, b):
 		regroup_left -= 1
-	else:
-		stage += 1
+		if regroup_left > 0:
+			return stage
+	stage += 1
 	return stage
 
 
@@ -34,3 +36,16 @@ func on_wipe(b: BalanceConfig) -> int:
 
 func is_regrouping() -> bool:
 	return regroup_left > 0
+
+
+## Which regroup fight the current stage battle is (1 to regroup_victories), or 0 when the
+## party is not regrouping.
+func regroup_round(b: BalanceConfig) -> int:
+	if regroup_left <= 0:
+		return 0
+	return b.regroup_victories - regroup_left + 1
+
+
+## Saves from builds with a longer regroup may owe more wins than regroup_victories now allows.
+func fit_regroup(b: BalanceConfig) -> void:
+	regroup_left = clampi(regroup_left, 0, b.regroup_victories)

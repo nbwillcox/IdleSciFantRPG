@@ -52,7 +52,7 @@ extends Resource
 @export var stage_floor: int = 0
 @export var boss_every: int = 0
 @export var wipe_knockback: int = 0
-@export var regroup_victories: int = 0 ## After a wipe, this many wins repeat the stage before pushing on (0 = push at once).
+@export var regroup_victories: int = 0 ## After a wipe, the knocked-back stage is fought this many times; the last win pushes on (0 or 1 = push at once).
 @export var intermission_ticks: int = 0
 @export var battle_max_ticks: int = 0 ## A battle still running at this tick counts as a wipe.
 

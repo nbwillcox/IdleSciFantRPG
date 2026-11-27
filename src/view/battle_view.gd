@@ -20,6 +20,7 @@ const HOLD_PAD_S: float = 0.3 ## Extra quiet after the fanfare before the next s
 @onready var _enemy_root: Control = $Field/Enemies
 @onready var _stage_label: Label = $TopBar/StageLabel
 @onready var _boss_label: Label = $TopBar/BossLabel
+@onready var _regroup_label: Label = $TopBar/RegroupLabel
 @onready var _speed_bar: SpeedBar = $TopBar/MenuBar/SpeedBar
 @onready var _log: BattleLog = $LogPanel/BattleLog
 @onready var _numbers: DamageNumberPool = $DamageNumbers
@@ -238,6 +239,19 @@ func party_slots() -> Array[UnitSlotView]:
 	return _party_slots
 
 
+## The top-bar REGROUP n/N chip for a battle start; returns its text ("" when hidden). The
+## sim marks each regroup fight, so a stage repeated after a wipe never looks like a stall.
+func _show_regroup(start: Dictionary) -> String:
+	var fight: int = start.get(BattleEvent.KEY_REGROUP, 0)
+	var total: int = Data.balance.regroup_victories
+	_regroup_label.visible = fight > 0
+	if fight <= 0:
+		return ""
+	_regroup_label.text = "REGROUP %d/%d" % [fight, total]
+	_regroup_label.tooltip_text = "Regrouping after a wipe: the squad fights this stage %d times, then pushes on." % total
+	return _regroup_label.text
+
+
 func enemy_slots() -> Array[UnitSlotView]:
 	return _enemy_slots
 
@@ -257,7 +271,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_stage = value
 			_stage_label.text = "STAGE %d" % value
 			_boss_label.visible = boss
-			_log.push_line("Stage %d%s begins." % [value, " boss fight" if boss else ""])
+			var regroup := _show_regroup(ev)
+			_log.push_line("Stage %d%s begins%s." % [value, " boss fight" if boss else "", " (%s)" % regroup.to_lower() if regroup != "" else ""])
 		BattleEvent.SPAWN:
 			_spawn(ev, src, dst, value)
 			if _boss_intro_pending and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):

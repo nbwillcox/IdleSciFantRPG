@@ -23,7 +23,7 @@ An endless idle roguelite with no finish line. Battles run on their own in an FF
 
 - **Stages.** Each stage is one battle. Enemy level equals the stage number, and enemy HP and damage grow linearly with it.
 - **Bosses.** Every tenth stage (10, 20, 30, ...) is a boss.
-- **Wipes.** A wipe drops the stage counter by 3, not below 1. You keep levels, gear, and loot. The party then regroups: the next 10 wins repeat that stage before it pushes on. A boss is never repeated: if the knock-back lands on a boss stage (a wipe at 13 lands on 10), beating the boss moves on and the regroup continues at the next stage.
+- **Wipes.** A wipe drops the stage counter by 3, not below 1. You keep levels, gear, and loot. The party then regroups: it fights that stage 3 times, and the third win pushes on. The top bar shows REGROUP 1/3, 2/3, 3/3 beside the stage, so the repeat never looks like a stall. A boss is never repeated: if the knock-back lands on a boss stage (a wipe at 13 lands on 10), beating the boss moves on and the regroup continues at the next stage.
 - **Levels.** No cap. Each level adds a fixed amount to each ability score.
 - **Gold.** The only currency. Each kill pays a few gold. The amount rises linearly with stage and with each ascension. Gold buys recruits and permanent upgrades; unwanted gear sells for a little.
 - **Loot.** Equipment with slots and rarity tiers. Loot is the main source of stats, power, and damage.
@@ -85,14 +85,14 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 
 **Recruit cost.** The nth hire costs `1000 x 2^(n - 1)` gold. Filling the roster to 10 takes nine hires if the starting unit counts toward the ten: 511,000 gold in total (*assumed*).
 
-**Tuning (v0.6).** `gold_base` 8 (the first hire arrives in under 30 minutes), `xp_curve_per_level` 66 (eased from 72 when enemies gained skills), `regroup_victories` 10. An idle player who hires as gold allows, then buys the cheapest upgrade once the roster is full, reaches level 250 in about 7h40m-8h10m at 1x.
+**Tuning (v0.6).** `gold_base` 8 (the first hire arrives in under 30 minutes), `xp_curve_per_level` 66 (eased from 72 when enemies gained skills), `regroup_victories` 3 (was 10 repeats, which read as a stage stuck in a loop). An idle player who hires as gold allows, then buys the cheapest upgrade once the roster is full, reached level 250 in about 7h40m-8h10m at 1x at v0.6; measured again after the regroup change (2026-11-27, seeds 1-5) it takes 8h40m-9h20m (the 1.0 build with the 10-win regroup: 8h40m-9h40m).
 
 ## 5. Stage and wipe loop
 
 1. Start at the current stage. Enemies (1 to 5, *assumed*) appear on the right; the active party is on the left.
 2. The battle runs in ticks (section 6). Each kill pays gold. Each victory pays XP to active units (100%) and reserves (50%, *assumed*) and rolls for loot.
 3. Victory: the stage counter goes up by 1.
-4. Wipe: the stage counter goes down by 3, not below 1. Nothing permanent is lost. The party regroups: the next `regroup_victories` wins repeat the knocked-back stage, then victories advance again. A boss victory always advances; regroup wins still owed carry to the stage after the boss, so a beaten boss is never fought twice in a row. Without this, a party at its wall wipes every few battles (about 40 wipes per hour early on).
+4. Wipe: the stage counter goes down by 3, not below 1. Nothing permanent is lost. The party regroups: it fights the knocked-back stage `regroup_victories` times (3), and the last of those wins advances again. Each regroup battle's `battle_start` carries a `REGROUP` flag and its number, and the top bar shows it (REGROUP 2/3). A boss victory always advances; regroup wins still owed carry to the stage after the boss, so a beaten boss is never fought twice in a row. Without a regroup, a party at its wall wipes every few battles (about 40 wipes per hour early on). Saves from builds that owed more wins are clamped to `regroup_victories` on load.
 5. Idle play: stages advance automatically after a 3 s intermission (*assumed*).
 
 ## 6. Combat core
@@ -104,7 +104,7 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 - **Hits:** roll 0-99. A roll under the dodge % is a dodge. Otherwise `raw = (power + channel_mod + gear) x damage %`, times the skill's percent for skill hits, scaled 90-110%, minus RES reduction, minimum 1.
 - **Events:** dictionaries `{kind, tick, src, dst, value, flags}`. Spawn, drop, recruit, and unlock events also carry `def` (the definition id). Views consume them; the sim never references visuals.
 - **ATB gauges** are not events: `Events.atb_updated` sends one reused `PackedInt32Array` per frame.
-- **Skill events:** `skill` (user, with `def` = skill id) precedes the skill's hits; `heal` carries the healer, the target, and the HP restored. A stage event carries a `REGROUP` flag while the party is regrouping.
+- **Skill events:** `skill` (user, with `def` = skill id) precedes the skill's hits; `heal` carries the healer, the target, and the HP restored. A stage event carries a `REGROUP` flag while the party is regrouping; a regroup battle's `battle_start` carries the flag and `regroup` (which fight, 1 to `regroup_victories`). A boss met during a regroup is unmarked.
 - **Determinism:** integer math and named RNG streams stored in the save.
 
 **Skills (v0.4).** `SkillDef` holds a kind (active or passive), a channel, `every_turns`, and a list of `SkillEffect`s. Every number lives in the data files.
@@ -309,7 +309,7 @@ Idle SciFi RPG/
 ## 17. Testing
 
 - Headless: `K:\Godot\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe --headless --path "K:\Idle SciFi RPG" -s res://tests/run_all.gd`
-- Required tests: keyboard and gamepad navigation (first press wakes focus, every screen and panel starts on its first control, back closes and returns focus, settings change from keys, rebuilt lists keep focus, focus tooltips, mouse input hides the ring, battle hotkeys (keys, d-pad, triggers) open, switch, and close panels and step the speed, rebinding swaps within a list, saves, loads, and skips bad entries, the Controls panel captures keys, buttons, and triggers without letting them act); hit feedback (sparks by attacker, boss card, opt-in shake); boss defeat (bosses loom over twice a regular enemy's height below the top bar, the fall's crashes, burn, top-down dissolve, explosions, and final blast in order, no flashes under reduce motion, a boss win ends the frame and the hold covers the sequence and fanfare, a new battle cancels it, the fanfare is short and under the peak limit); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe (never repeating a beaten boss); ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
+- Required tests: keyboard and gamepad navigation (first press wakes focus, every screen and panel starts on its first control, back closes and returns focus, settings change from keys, rebuilt lists keep focus, focus tooltips, mouse input hides the ring, battle hotkeys (keys, d-pad, triggers) open, switch, and close panels and step the speed, rebinding swaps within a list, saves, loads, and skips bad entries, the Controls panel captures keys, buttons, and triggers without letting them act); hit feedback (sparks by attacker, boss card, opt-in shake); boss defeat (bosses loom over twice a regular enemy's height below the top bar, the fall's crashes, burn, top-down dissolve, explosions, and final blast in order, no flashes under reduce motion, a boss win ends the frame and the hold covers the sequence and fanfare, a new battle cancels it, the fanfare is short and under the peak limit); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe (3 fights at the knocked-back stage, each marked for the top bar, never repeating a beaten boss, no stage fought more than 3 times in a row away from the floor, old saves clamped); ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
 - Balance report: `tools/balance_report.gd` simulates an idle player at 1x; print drop rates by tier, gold per hour, and time per stage. `--set=field=value` tries a tuning without editing data. Check five seeds.
 
 ## 18. Build, export, deploy
@@ -466,3 +466,7 @@ Changes after v1.0 (controller hotkeys and rebinding):
 Changes after v1.0 (bosses):
 
 43. Bosses loom (2.5x size, aura, breath) and fall like 16-bit RPG bosses: two white crashes, a red burn, a top-down scanline dissolve under rolling explosions, and a final blast (`BossDefeatFx`), then an original synthesized fanfare. The next stage waits for both through `Game.hold()`, a real-time pause of the tick driver that never changes results (sections 11 and 12).
+
+Changes after v1.0 (regroup loop):
+
+44. A regroup no longer looks like a stage stuck in a loop. It was 10 repeat wins after every wipe (11 fights at one stage, and a party at its wall went 7 x11, 8, 9, boss 10 wipe, 7 x11 ...), shown only in the log. Now the party fights the knocked-back stage 3 times and the third win pushes on; each regroup battle is marked, and the top bar shows REGROUP 1/3 to 3/3 next to the stage. Wipes per hour rise (about 57 over a 10-hour idle run, was 33), but level 250 comes slightly sooner. Old saves owing more wins are clamped on load (sections 2, 4, 5, 6, and 17).

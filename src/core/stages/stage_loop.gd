@@ -22,6 +22,7 @@ func _init(b: BalanceConfig, defs: Catalog, game_state: GameState) -> void:
 	balance = b
 	catalog = defs
 	state = game_state
+	state.stage.fit_regroup(balance)
 	_unlock_environments()
 	_start_battle()
 
@@ -56,9 +57,20 @@ func _start_battle() -> void:
 		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct))
 	var enemies := StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
+	_mark_regroup(battle.events[0])
 	phase = Phase.BATTLE
 	_battle_cursor = 0
 	_drain_battle()
+
+
+## A regroup battle's start carries REGROUP and "regroup" = which regroup fight it is, so the
+## view can count them. A boss met during a regroup is fought once, so it carries no mark.
+func _mark_regroup(start: Dictionary) -> void:
+	var fight := state.stage.regroup_round(balance)
+	if fight == 0 or battle.is_boss or start[BattleEvent.KEY_KIND] != BattleEvent.BATTLE_START:
+		return
+	start[BattleEvent.KEY_FLAGS] = int(start[BattleEvent.KEY_FLAGS]) | BattleEvent.FLAG_REGROUP
+	start[BattleEvent.KEY_REGROUP] = fight
 
 
 func _drain_battle() -> void:

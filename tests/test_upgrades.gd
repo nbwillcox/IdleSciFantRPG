@@ -100,19 +100,25 @@ func test_upgrades_survive_save_and_ascension() -> void:
 	check_eq(Upgrades.level(restored, &"overcharge_cells"), 4, "levels kept through ascension")
 
 
-func test_regroup_repeats_the_stage_after_a_wipe() -> void:
+func test_regroup_fights_the_stage_n_times_after_a_wipe() -> void:
 	var b := balance_copy()
-	b.regroup_victories = 2
+	b.regroup_victories = 3
 	var state := StageState.new(20)
 	check_eq(state.on_wipe(b), 17, "knocked back three")
 	check(state.is_regrouping(), "regrouping after a wipe")
+	check_eq(state.regroup_round(b), 1, "first regroup fight")
 	check_eq(state.on_victory(b), 17, "first regroup win repeats")
+	check_eq(state.regroup_round(b), 2, "second regroup fight")
 	check_eq(state.on_victory(b), 17, "second regroup win repeats")
+	check_eq(state.regroup_round(b), 3, "third regroup fight")
+	check_eq(state.on_victory(b), 18, "the third win pushes on")
 	check(not state.is_regrouping(), "regroup done")
-	check_eq(state.on_victory(b), 18, "then pushes on")
-	b.regroup_victories = 0
-	state.on_wipe(b)
-	check_eq(state.on_victory(b), 16, "regroup 0 pushes at once")
+	check_eq(state.regroup_round(b), 0, "no regroup fight once done")
+	for short: int in [0, 1]:
+		b.regroup_victories = short
+		state.on_wipe(b)
+		var at := state.stage
+		check_eq(state.on_victory(b), at + 1, "regroup %d pushes at once" % short)
 
 
 func test_regroup_never_repeats_a_boss() -> void:
@@ -124,8 +130,88 @@ func test_regroup_never_repeats_a_boss() -> void:
 		check_eq(state.on_victory(b), boss_stage + 1, "beating the boss at %d pushes on" % boss_stage)
 		check_eq(state.regroup_left, 2, "regroup carries past the boss at %d" % boss_stage)
 		check_eq(state.on_victory(b), boss_stage + 1, "regroup repeats the stage after the boss")
-		check_eq(state.on_victory(b), boss_stage + 1, "second regroup win repeats")
-		check_eq(state.on_victory(b), boss_stage + 2, "then pushes on")
+		check_eq(state.on_victory(b), boss_stage + 2, "the second regroup win pushes on")
+		check(not state.is_regrouping(), "regroup done after the boss at %d" % boss_stage)
+
+
+func test_regroup_is_three_fights() -> void:
+	check_eq(balance.regroup_victories, 3, "a wipe costs three fights at the knocked-back stage")
+
+
+## Saves from builds with a 10-win regroup must not keep repeating a stage 10 times.
+func test_old_saves_owe_at_most_the_regroup() -> void:
+	var state := make_state(first_ids(1), 50, 17, 7)
+	state.stage.regroup_left = 10
+	var restored := GameState.from_dict(state.to_dict())
+	StageLoop.new(balance, catalog, restored)
+	check_eq(restored.stage.regroup_left, balance.regroup_victories, "owed wins clamp to regroup_victories")
+
+
+## Every regroup battle's start says which regroup fight it is, so the view can show it; the
+## battle after the last one is at the next stage and unmarked.
+func test_regroup_battles_are_marked() -> void:
+	var ids: Array[StringName] = [&"vex_hollowpoint"]
+	var state := make_state(ids, 400, 17, 2024)
+	state.stage.regroup_left = balance.regroup_victories
+	var loop := StageLoop.new(balance, catalog, state)
+	var starts: Array[Dictionary] = []
+	for _i: int in 40000:
+		for ev: Dictionary in loop.outbox:
+			if ev[BattleEvent.KEY_KIND] == BattleEvent.BATTLE_START:
+				starts.append(ev)
+		loop.outbox.clear()
+		if starts.size() > balance.regroup_victories:
+			break
+		loop.tick()
+	check_eq(starts.size(), balance.regroup_victories + 1, "a level 400 unit fights through the regroup")
+	for i: int in balance.regroup_victories:
+		check_eq(int(starts[i][BattleEvent.KEY_VALUE]), 17, "regroup fight %d at the knocked-back stage" % (i + 1))
+		check(BattleEvent.has_flag(starts[i], BattleEvent.FLAG_REGROUP), "regroup fight %d flagged" % (i + 1))
+		check_eq(int(starts[i].get(BattleEvent.KEY_REGROUP, 0)), i + 1, "regroup fight %d numbered" % (i + 1))
+	var after: Dictionary = starts[balance.regroup_victories]
+	check_eq(int(after[BattleEvent.KEY_VALUE]), 18, "then the next stage")
+	check(not BattleEvent.has_flag(after, BattleEvent.FLAG_REGROUP), "the push is not a regroup fight")
+	check(not after.has(BattleEvent.KEY_REGROUP), "and carries no regroup number")
+
+
+func test_regroup_boss_battle_is_not_marked() -> void:
+	var ids: Array[StringName] = [&"vex_hollowpoint"]
+	var state := make_state(ids, 400, 10, 2024)
+	state.stage.regroup_left = balance.regroup_victories
+	var loop := StageLoop.new(balance, catalog, state)
+	var start: Dictionary = {}
+	for ev: Dictionary in loop.outbox:
+		if ev[BattleEvent.KEY_KIND] == BattleEvent.BATTLE_START:
+			start = ev
+	check(not start.is_empty(), "the loop opens a battle")
+	check(BattleEvent.has_flag(start, BattleEvent.FLAG_BOSS), "a boss battle")
+	check(not BattleEvent.has_flag(start, BattleEvent.FLAG_REGROUP), "a boss met while regrouping is not a regroup fight")
+
+
+## The reported loop: a party at its wall fought the knocked-back stage 11 times in a row
+## after every wipe. Away from the floor, no stage may be fought more than regroup_victories
+## times in a row.
+func test_no_stage_loops_past_the_regroup() -> void:
+	var loop := StageLoop.new(balance, catalog, make_state(first_ids(2), 12, 14, 99))
+	var last: int = -1
+	var streak: int = 0
+	var longest: int = 0
+	var regroups: int = 0
+	for _i: int in 60000:
+		loop.tick()
+		for ev: Dictionary in loop.outbox:
+			if ev[BattleEvent.KEY_KIND] != BattleEvent.BATTLE_START:
+				continue
+			var at: int = ev[BattleEvent.KEY_VALUE]
+			streak = streak + 1 if at == last else 1
+			last = at
+			if at > balance.stage_floor:
+				longest = maxi(longest, streak)
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_REGROUP):
+				regroups += 1
+		loop.outbox.clear()
+	check(regroups > 0, "the party hits its wall and regroups")
+	check(longest <= balance.regroup_victories, "longest same-stage streak %d is within the regroup" % longest)
 
 
 ## A wipe at 13 knocks back onto the stage 10 boss; the loop must fight it once, not once
