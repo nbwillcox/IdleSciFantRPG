@@ -62,6 +62,7 @@ func _use_game(state: GameState) -> void:
 
 
 func _restore_game() -> void:
+	Game.auto_blitz = false
 	Game.stop_blitz()
 	Game.running = false
 	Game.release_hold()
@@ -427,4 +428,164 @@ func test_a_rush_that_ends_unseen_clears_the_screen() -> void:
 	check(not (view.get_node("BlitzCallout") as BlitzCallout).is_running(), "the callout let go")
 	check(not (view.get_node("BlitzStreaks") as BlitzStreaks).is_active(), "the streaks ease out")
 	check(not button.button_pressed, "the button popped up")
+	_close(view)
+
+
+# --- Auto blitz ----------------------------------------------------------------------------
+
+## _strong_state after two ascensions (auto blitz unlocked).
+func _auto_state(stage: int) -> GameState:
+	var state := _strong_state(stage)
+	state.ascension.count = 2
+	return state
+
+
+func test_auto_blitz_unlocks_with_the_second_ascension() -> void:
+	check_eq(balance.blitz_auto_ascensions, 2, "two ascensions unlock auto blitz")
+	check_eq(Bindings.label(Bindings.AUTO_BLITZ), "N / X", "its keys")
+	var state := _strong_state(21)
+	check(not Blitz.is_auto_unlocked(state, balance), "locked after one ascension")
+	_use_game(state)
+	Game.set_auto_blitz(true)
+	check(not Game.auto_blitz, "it cannot be turned on yet")
+	check(not Game.is_blitzing(), "and starts nothing")
+	state.ascension.count = 2
+	check(Blitz.is_auto_unlocked(state, balance), "unlocked after the second")
+	Game.set_auto_blitz(true)
+	check(Game.auto_blitz, "now it turns on")
+	check(Game.is_blitzing(), "and starts a rush at once")
+	_restore_game()
+
+
+func test_auto_blitz_races_from_boss_to_boss() -> void:
+	_use_game(_auto_state(21))
+	Game.running = true
+	var starts: Array[Vector2i] = [] # (battle stage, boss aimed at) as each rush starts
+	var on_change := func(active: bool) -> void:
+		if active:
+			starts.append(Vector2i(Game.loop.battle.stage, Game.loop.blitz.target))
+	Events.blitz_changed.connect(on_change)
+	Game.set_auto_blitz(true)
+	var boss_seen := false
+	var boss_rushed := false
+	for _i: int in 6000:
+		Game._process(FRAME_S)
+		if Game.loop.battle.is_boss and Game.loop.phase == StageLoop.Phase.BATTLE:
+			boss_seen = true
+			boss_rushed = boss_rushed or Game.is_blitzing()
+		if starts.size() >= 2:
+			break
+	Events.blitz_changed.disconnect(on_change)
+	check(boss_seen and not boss_rushed, "the stage 30 boss is fought at the chosen speed")
+	check_eq(starts.size(), 2, "two rushes")
+	if starts.size() >= 2:
+		check_eq(starts[0], Vector2i(21, 30), "the first from stage 21 to the stage 30 boss")
+		check_eq(starts[1], Vector2i(31, 40), "the next by itself from stage 31, after the boss")
+	_restore_game()
+
+
+func test_auto_blitz_waits_out_a_broken_rush() -> void:
+	var state := make_state(first_ids(1), 1, 47, 9)
+	state.ascension.count = 2
+	_use_game(state)
+	Game.running = true
+	var starts: Array[int] = [] # the loop's phase as each rush starts
+	var on_change := func(active: bool) -> void:
+		if active:
+			starts.append(Game.loop.phase)
+	Events.blitz_changed.connect(on_change)
+	Game.set_auto_blitz(true)
+	check_eq(starts.size(), 1, "auto blitz starts a rush at once")
+	var broke := false
+	for _i: int in 500:
+		Game._process(FRAME_S)
+		if not Game.is_blitzing():
+			broke = true
+			break
+	check(broke and Game.loop.phase == StageLoop.Phase.INTERMISSION, "the rush broke on a wipe")
+	Game._process(FRAME_S)
+	check_eq(starts.size(), 1, "no new rush during the intermission")
+	for _i: int in 200:
+		Game._process(FRAME_S)
+		if starts.size() > 1:
+			break
+	Events.blitz_changed.disconnect(on_change)
+	check_eq(starts.size(), 2, "a new rush starts by itself")
+	if starts.size() > 1:
+		check_eq(starts[1], StageLoop.Phase.BATTLE, "once the next battle is under way")
+	_restore_game()
+
+
+func test_stopping_a_rush_turns_auto_blitz_off() -> void:
+	_use_game(_auto_state(21))
+	Game.running = true
+	Game.set_auto_blitz(true)
+	Game.toggle_blitz()
+	check(not Game.is_blitzing(), "BLITZ stops the rush")
+	check(not Game.auto_blitz, "and turns auto blitz off")
+	Game._process(FRAME_S)
+	check(not Game.is_blitzing(), "so no rush starts by itself")
+	Game.set_auto_blitz(true)
+	Game.set_auto_blitz(false)
+	check(Game.is_blitzing(), "turning AUTO off lets the rush run on to its boss")
+	_restore_game()
+
+
+func test_ascending_keeps_auto_blitz_on() -> void:
+	_use_game(_auto_state(21))
+	Game.running = true
+	Game.set_auto_blitz(true)
+	Game.ascend()
+	check_eq(Game.state.ascension.count, 3, "ascended")
+	check(not Game.is_blitzing(), "the rush ends with the run")
+	check(Game.auto_blitz, "auto blitz stays on")
+	Game._process(FRAME_S)
+	check(Game.is_blitzing(), "and the new run starts rushing at once")
+	if Game.is_blitzing():
+		check_eq(Game.loop.blitz.target, balance.boss_every, "to its first boss")
+	_restore_game()
+
+
+func test_auto_blitz_is_saved_with_the_run() -> void:
+	var saved := Game.settings_to_dict()
+	Game.auto_blitz = true
+	check(bool(Game.settings_to_dict().get("auto_blitz", false)), "saved with the run's settings")
+	Game.settings_from_dict({"speed_index": 0, "intro_seen": true})
+	check(not Game.auto_blitz, "older saves load with it off")
+	Game.settings_from_dict({"speed_index": 0, "intro_seen": true, "auto_blitz": true})
+	check(Game.auto_blitz, "and a saved setting loads back on")
+	Game.settings_from_dict(saved)
+
+
+func test_the_auto_button_appears_after_the_second_ascension() -> void:
+	var state := _strong_state(21)
+	var view := _open(state)
+	var auto: Button = view.get_node("TopBar/MenuBar/AutoBlitzButton")
+	var blitz: Button = view.get_node("TopBar/MenuBar/BlitzButton")
+	check(blitz.visible and not auto.visible, "AUTO stays hidden after one ascension")
+	state.ascension.count = 2
+	Events.state_changed.emit()
+	check(auto.visible, "and shows after the second")
+	check(UiNav.focusables(view.get_node("TopBar/MenuBar")).has(auto), "in the top bar's key row")
+	check(auto.tooltip_text.contains("N / X"), "its tooltip names the keys")
+	auto.pressed.emit()
+	check(Game.auto_blitz and auto.button_pressed, "pressing it turns auto blitz on")
+	check(Game.is_blitzing() and blitz.button_pressed, "and starts a rush")
+	var callout: BlitzCallout = view.get_node("BlitzCallout")
+	callout.call(&"_settle_to_chip")
+	check(callout.chip_text().begins_with("AUTO BLITZ  »  STAGE 30 BOSS"), "the chip says the rush is automatic")
+	blitz.pressed.emit()
+	check(not Game.is_blitzing() and not Game.auto_blitz, "BLITZ stops the rush and auto blitz")
+	check(not auto.button_pressed and not blitz.button_pressed, "both buttons pop up")
+	_key(KEY_N)
+	check(Game.auto_blitz and Game.is_blitzing(), "N turns it back on")
+	_pad(JOY_BUTTON_X)
+	check(not Game.auto_blitz, "X turns it off")
+	var bar: Control = view.get_node("TopBar")
+	var home := bar.offset_right
+	bar.offset_right = home + 1440.0 - view.size.x
+	check(view.call(&"is_top_bar_compact") and auto.text.is_empty(), "a 4:3 window shows AUTO as its icon")
+	bar.offset_right = home + 1920.0 - view.size.x
+	check_eq(auto.text, "AUTO", "16:9 spells it out")
+	bar.offset_right = home
 	_close(view)

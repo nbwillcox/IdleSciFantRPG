@@ -7,6 +7,10 @@ extends RefCounted
 ## stage is the boss (fought at the player's own speed), on a wipe (the usual knock-back
 ## follows), or when the player stops it. A rush is never saved.
 ##
+## Auto blitz (from blitz_auto_ascensions ascensions, a saved run setting): the tick driver
+## starts a rush by itself at the start of every battle where one can start, so the squad
+## races from boss to boss.
+##
 ## StageLoop owns the running Blitz and feeds every event of the rush to its tally.
 
 enum Result {
@@ -35,6 +39,10 @@ func _init(from_stage: int, boss_stage: int) -> void:
 
 static func is_unlocked(state: GameState, b: BalanceConfig) -> bool:
 	return state.ascension.count >= b.blitz_unlock_ascensions
+
+
+static func is_auto_unlocked(state: GameState, b: BalanceConfig) -> bool:
+	return state.ascension.count >= b.blitz_auto_ascensions
 
 
 ## The first boss stage at or after `stage`.

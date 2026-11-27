@@ -107,6 +107,7 @@ ascension_bonus_pct = 10
 ascension_xp_pct = 25
 shard_stage_divisor = 10
 blitz_unlock_ascensions = 1
+blitz_auto_ascensions = 2
 blitz_speed = 16
 blitz_sfx_gap_pct = 400
 env_hold_min_s = 600

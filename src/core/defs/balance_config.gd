@@ -108,6 +108,7 @@ extends Resource
 
 @export_group("Blitz")
 @export var blitz_unlock_ascensions: int = 0 ## Blitz unlocks once the run has ascended this many times.
+@export var blitz_auto_ascensions: int = 0 ## Auto blitz (rushes start by themselves) unlocks at this many ascensions.
 @export var blitz_speed: int = 0 ## Tick multiplier while blitzing (the fastest normal speed is the last of speed_options).
 @export var blitz_sfx_gap_pct: int = 0 ## While blitzing, an effect waits this % of sfx_min_gap_ms before it replays.
 
@@ -194,6 +195,8 @@ func validate() -> PackedStringArray:
 		problems.append("shard_stage_divisor must be > 0")
 	if blitz_unlock_ascensions < 0 or blitz_speed <= 0 or blitz_sfx_gap_pct < IntMath.PERCENT:
 		problems.append("blitz_unlock_ascensions >= 0, blitz_speed > 0, blitz_sfx_gap_pct >= 100")
+	if blitz_auto_ascensions < blitz_unlock_ascensions:
+		problems.append("blitz_auto_ascensions must be >= blitz_unlock_ascensions")
 	if starter_choices <= 0:
 		problems.append("starter_choices must be > 0")
 	if party_size <= 0 or roster_max < party_size:

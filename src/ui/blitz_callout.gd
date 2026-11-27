@@ -2,7 +2,8 @@ class_name BlitzCallout
 extends Control
 ## The blitz callouts over the top of the field (ARCHITECTURE.md section 12). A rush opens with
 ## BLITZ and its goal (RUSH TO THE STAGE 30 BOSS); the goal then stays as a small chip that
-## counts the stages to go. The rush closes with BLITZ COMPLETE and what it won, or with
+## counts the stages to go (AUTO BLITZ while auto blitz is on). The rush closes with BLITZ
+## COMPLETE and what it won, or with
 ## BLITZ BROKEN after a wipe; a rush the player stops just fades. Reads events only and never
 ## blocks input. Reduce motion drops the slide and the settle.
 
@@ -14,7 +15,8 @@ const TITLE_TEXT: String = "BLITZ"
 const DONE_TEXT: String = "BLITZ COMPLETE"
 const BROKEN_TEXT: String = "BLITZ BROKEN"
 const GOAL_TEXT: String = "RUSH TO THE STAGE %d BOSS"
-const TO_GO_TEXT: String = "BLITZ  »  STAGE %d BOSS  ·  %d TO GO"
+const TO_GO_TEXT: String = "%s  »  STAGE %d BOSS  ·  %d TO GO"
+const AUTO_TEXT: String = "AUTO BLITZ" ## The chip's name for a rush while auto blitz is on.
 const SUMMARY_TEXT: String = "%d WINS  ·  %d LEVEL-UPS  ·  %d S"
 const WIPED_TEXT: String = "WIPED AT STAGE %d"
 const TITLE_FONT_SIZE: int = 84
@@ -145,7 +147,7 @@ func _settle_to_chip() -> void:
 
 
 func _show_to_go() -> void:
-	_chip.text = TO_GO_TEXT % [_target, maxi(1, _target - _stage)]
+	_chip.text = TO_GO_TEXT % [AUTO_TEXT if Game.auto_blitz else TITLE_TEXT, _target, maxi(1, _target - _stage)]
 	_chip.visible = true
 	_layout()
 

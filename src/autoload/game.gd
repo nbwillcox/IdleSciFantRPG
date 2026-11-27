@@ -11,10 +11,13 @@ extends Node
 ##
 ## Blitz (unlocked by ascending): a rush to the next boss runs the ticks at blitz_speed instead
 ## of the chosen speed, then play returns to that speed for the boss. Only real time changes.
+## Auto blitz (from the second ascension, saved with the run's settings) starts a rush by
+## itself at the start of every battle where one can start.
 ##
 ## Dev-only user args (after `--` on the command line): --seed=N, --party=N, --stage=N,
 ## --level=N, --gold=N, --regroup=N (wins still owed after a wipe), --ascensions=N, --blitz
-## (starts a rush at once), --new. Any of them starts a fresh run and turns saving off.
+## (starts a rush at once), --auto-blitz, --new. Any of them starts a fresh run and turns
+## saving off.
 ## --offline=N simulates N seconds away at start (preview of the catch-up summary).
 
 const SEED_ARG: String = "--seed="
@@ -27,9 +30,10 @@ const NEW_ARG: String = "--new"
 const ARTIFACTS_ARG: String = "--artifacts="
 const ASCENSIONS_ARG: String = "--ascensions="
 const BLITZ_ARG: String = "--blitz"
+const AUTO_BLITZ_ARG: String = "--auto-blitz"
 const USEC_PER_MS: int = 1000
 const SECONDS_PER_HOUR: int = 3600
-const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG, ASCENSIONS_ARG, BLITZ_ARG]
+const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG, ASCENSIONS_ARG, BLITZ_ARG, AUTO_BLITZ_ARG]
 
 var state: GameState
 var loop: StageLoop
@@ -37,6 +41,8 @@ var speed_index: int = 0
 var running: bool = false
 ## False until the player dismisses the first-run explainer. Saved with the settings.
 var intro_seen: bool = true
+## Auto blitz: rushes start by themselves (from blitz_auto_ascensions). Saved with the settings.
+var auto_blitz: bool = false
 
 var _tick_budget: float = 0.0
 var _catchup_left: int = 0
@@ -70,6 +76,8 @@ func start() -> void:
 	Events.state_changed.emit()
 	if OS.get_cmdline_user_args().has(BLITZ_ARG):
 		start_blitz.call_deferred() # After the battle view is ready, so it shows the start.
+	if OS.get_cmdline_user_args().has(AUTO_BLITZ_ARG):
+		set_auto_blitz.call_deferred(true)
 
 
 func stop() -> void:
@@ -133,12 +141,13 @@ func finish_catch_up_now() -> Dictionary:
 
 ## Per-run settings saved with the run. Player preferences live in the Settings autoload.
 func settings_to_dict() -> Dictionary:
-	return {"speed_index": speed_index, "intro_seen": intro_seen}
+	return {"speed_index": speed_index, "intro_seen": intro_seen, "auto_blitz": auto_blitz}
 
 
 func settings_from_dict(d: Dictionary) -> void:
 	speed_index = clampi(int(d.get("speed_index", 0)), 0, Data.balance.speed_options.size() - 1)
 	intro_seen = bool(d.get("intro_seen", true))
+	auto_blitz = bool(d.get("auto_blitz", false))
 	# Saves from before the settings file kept the volumes here; carry them over once.
 	var audio: Dictionary = d.get("audio", {})
 	if not audio.is_empty() and not Settings.had_file():
@@ -214,6 +223,7 @@ func begin_new_run(starter_id: StringName, seed_number: int) -> void:
 	loop = StageLoop.new(b, Data.catalog, state)
 	speed_index = 0
 	intro_seen = false
+	auto_blitz = false
 	_catchup_left = 0
 	_hold_left = 0.0
 	EnvDirector.reset()
@@ -251,6 +261,7 @@ func reset_run() -> void:
 	_hold_left = 0.0
 	_new_run()
 	intro_seen = false
+	auto_blitz = false
 	Events.run_reset.emit()
 	_flush()
 	Events.state_changed.emit()
@@ -284,12 +295,26 @@ func ascend() -> void:
 	Events.state_changed.emit()
 
 
-## Starts a blitz rush to the next boss, or stops the one running (the BLITZ button).
+## Starts a blitz rush to the next boss, or stops the one running (the BLITZ button). Stopping
+## a rush also turns auto blitz off, or it would start the next one at once.
 func toggle_blitz() -> void:
 	if is_blitzing():
+		auto_blitz = false
 		stop_blitz()
+		Events.state_changed.emit()
 	else:
 		start_blitz()
+
+
+## Turns auto blitz on, starting a rush at once when one can start, or off (a rush already
+## running still goes on to its boss). Does nothing before blitz_auto_ascensions.
+func set_auto_blitz(on: bool) -> void:
+	if on and not Blitz.is_auto_unlocked(state, Data.balance):
+		return
+	auto_blitz = on
+	if on and not is_blitzing():
+		start_blitz()
+	Events.state_changed.emit()
 
 
 ## Starts a rush to the next boss when blitz_check() allows it; returns its answer.
@@ -368,6 +393,7 @@ func _process(delta: float) -> void:
 		if _hold_left <= 0.0:
 			Events.state_changed.emit() # What waited on the hold (the BLITZ button) can act again.
 		return
+	_auto_blitz()
 	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * tick_multiplier(), b.max_ticks_per_frame)
 	var ran: bool = false
 	while _tick_budget >= 1.0:
@@ -383,6 +409,15 @@ func _process(delta: float) -> void:
 			break
 	if ran:
 		_flush()
+
+
+## Auto blitz: a rush starts by itself whenever one can, but only once a battle is under way,
+## never in an intermission, so a broken rush's card and a boss's fanfare get their moment.
+func _auto_blitz() -> void:
+	if not auto_blitz or is_blitzing() or loop.phase != StageLoop.Phase.BATTLE:
+		return
+	if Blitz.is_auto_unlocked(state, Data.balance) and blitz_check() == Blitz.Result.OK:
+		start_blitz()
 
 
 ## True right after the tick that won a boss battle.

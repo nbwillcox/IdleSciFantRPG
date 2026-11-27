@@ -55,6 +55,7 @@ const SUMMON_WARP_S: float = 0.5
 @onready var _field: Control = $Field
 @onready var _menu_bar: Control = $TopBar/MenuBar
 @onready var _blitz_button: Button = $TopBar/MenuBar/BlitzButton
+@onready var _auto_button: Button = $TopBar/MenuBar/AutoBlitzButton
 
 var _party_slots: Array[UnitSlotView] = []
 var _enemy_slots: Array[UnitSlotView] = []
@@ -205,8 +206,8 @@ func _on_hotkey(action: StringName, event: InputEvent) -> void:
 		if index != Game.speed_index:
 			Game.set_speed(index)
 		return
-	if action == Bindings.BLITZ:
-		_press_blitz()
+	if action == Bindings.BLITZ or action == Bindings.AUTO_BLITZ:
+		_press_blitz(action == Bindings.AUTO_BLITZ)
 		return
 	# A gamepad player gets key focus in the panel, as if they had pressed through the top bar.
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
@@ -404,6 +405,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%d Rift Shards." % [value, Game.state.stage.stage, src])
 			if value == Data.balance.blitz_unlock_ascensions:
 				_log.push_line("%s unlocked: rush every stage to the next boss (%s)." % [UiFormat.colored("Blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.BLITZ)])
+			if value == Data.balance.blitz_auto_ascensions:
+				_log.push_line("%s unlocked: AUTO starts every rush by itself, boss to boss (%s)." % [UiFormat.colored("Auto blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.AUTO_BLITZ)])
 		BattleEvent.SELL:
 			var what := ("artifact%s" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) else "junk piece%s") % ("" if src == 1 else "s")
 			_log.push_line("Sold %d %s for %s gold." % [src, what, UiFormat.colored(UiFormat.int_text(value), Palette.color(Palette.AMBER))])
@@ -415,7 +418,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 			if unit != null:
 				_log.push_line("%s equips an upgrade." % Data.catalog.find_unit(unit.def_id).display_name)
 		BattleEvent.BLITZ:
-			_log.push_line("%s The squad rushes for the stage %d boss." % [UiFormat.colored("[b]Blitz![/b]", Palette.color(Palette.CYAN)), value])
+			var lead := "[b]Auto blitz:[/b]" if Game.auto_blitz else "[b]Blitz![/b]"
+			_log.push_line("%s The squad rushes for the stage %d boss." % [UiFormat.colored(lead, Palette.color(Palette.CYAN)), value])
 		BattleEvent.BLITZ_END:
 			_log_blitz_end(ev)
 
@@ -630,10 +634,10 @@ func _collect_slots(root: Control) -> Array[UnitSlotView]:
 
 # --- Top bar fit ---------------------------------------------------------------------------
 
-## Measures the menu with its words (again when the BLITZ button comes or goes), then fits it.
+## Measures the menu with its words (again when a blitz button comes or goes), then fits it.
 func _measure_top_bar() -> void:
 	if _nav_words.is_empty():
-		for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button]:
+		for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button, _auto_button]:
 			_nav_words[button] = button.text
 	_show_nav_words(true)
 	_menu_full_width = _menu_bar.get_combined_minimum_size().x
@@ -675,6 +679,7 @@ func _setup_blitz() -> void:
 	move_child(_blitz_callout, $Overlays.get_index())
 	_blitz_callout.cue.connect(Audio.play_sfx)
 	_blitz_button.pressed.connect(_on_blitz_pressed)
+	_auto_button.pressed.connect(_on_auto_pressed)
 	Events.blitz_changed.connect(_on_blitz_changed)
 	Events.state_changed.connect(_refresh_blitz)
 	if Game.is_blitzing():
@@ -693,35 +698,48 @@ func _on_blitz_pressed() -> void:
 	_refresh_blitz()
 
 
-## The blitz hotkey works like the button, in battle or from a top-bar panel; the welcome,
-## Backup, Controls, and offline panels ignore it.
-func _press_blitz() -> void:
+func _on_auto_pressed() -> void:
+	Game.set_auto_blitz(not Game.auto_blitz)
+	_refresh_blitz()
+
+
+## The blitz hotkeys work like the buttons, in battle or from a top-bar panel; the welcome,
+## Backup, Controls, and offline panels ignore them.
+func _press_blitz(auto: bool) -> void:
 	var top := UiNav.top_scope()
 	if top != _menu_bar and not _panel_for.values().has(top):
 		return
-	if _blitz_button.disabled or not _blitz_button.is_visible_in_tree():
+	var button := _auto_button if auto else _blitz_button
+	if button.disabled or not button.is_visible_in_tree():
 		return
-	_on_blitz_pressed()
+	if auto:
+		_on_auto_pressed()
+	else:
+		_on_blitz_pressed()
 
 
 ## The BLITZ button: hidden until the first ascension; pressed while a rush runs (press again
-## to stop it); otherwise disabled while a rush cannot start, its tooltip saying why.
+## to stop it); otherwise disabled while a rush cannot start, its tooltip saying why. The AUTO
+## button: hidden until the second ascension; pressed while auto blitz is on.
 func _refresh_blitz() -> void:
 	if Game.state == null or _blitz_button == null:
 		return
 	var b := Data.balance
 	var unlocked := Blitz.is_unlocked(Game.state, b)
-	if _blitz_button.visible != unlocked:
+	var auto_unlocked := Blitz.is_auto_unlocked(Game.state, b)
+	if _blitz_button.visible != unlocked or _auto_button.visible != auto_unlocked:
 		_blitz_button.visible = unlocked
+		_auto_button.visible = auto_unlocked
 		UiNav.link_row(UiNav.focusables(_menu_bar))
 		_measure_top_bar()
+	_refresh_auto(auto_unlocked)
 	var key := Bindings.label(Bindings.BLITZ)
 	var stage := Game.state.stage.stage
 	var tip: String
 	if Game.is_blitzing():
 		_blitz_button.set_pressed_no_signal(true)
 		_blitz_button.disabled = false
-		tip = "Blitz (%s): rushing to the stage %d boss at %dx. Press to stop." % [key, Game.loop.blitz.target, b.blitz_speed]
+		tip = "Blitz (%s): rushing to the stage %d boss at %dx. Press to stop%s." % [key, Game.loop.blitz.target, b.blitz_speed, " (and turn auto blitz off)" if Game.auto_blitz else ""]
 	else:
 		_blitz_button.set_pressed_no_signal(false)
 		var check := Game.blitz_check()
@@ -735,6 +753,16 @@ func _refresh_blitz() -> void:
 				tip = "Blitz (%s): rush every stage to the stage %d boss at %dx, then back to your speed." % [key, Blitz.boss_ahead(stage, b), b.blitz_speed]
 	if _blitz_button.tooltip_text != tip:
 		_blitz_button.tooltip_text = tip
+
+
+func _refresh_auto(unlocked: bool) -> void:
+	_auto_button.set_pressed_no_signal(unlocked and Game.auto_blitz)
+	var key := Bindings.label(Bindings.AUTO_BLITZ)
+	var tip := "Auto blitz (%s): on. Every stage after a boss starts a rush by itself, so the squad races boss to boss. Press to turn off." % key
+	if not Game.auto_blitz:
+		tip = "Auto blitz (%s): start every rush by itself, so the squad races from boss to boss; bosses stay at your speed." % key
+	if _auto_button.tooltip_text != tip:
+		_auto_button.tooltip_text = tip
 
 
 ## The log line when a rush ends: what it won, or where it broke.
