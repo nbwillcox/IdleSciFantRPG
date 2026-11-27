@@ -29,7 +29,7 @@ extends RefCounted
 ## recruit       roster index    NONE             gold paid       - (has "def"; sent by Game)
 ## ascend        shards paid     NONE             new count       - (sent by Game)
 ## unlock        NONE            NONE             unlock stage    - (has "def": environment id)
-## sell          pieces sold     NONE             gold earned     - (sent by Game)
+## sell          pieces sold     NONE             gold earned     ARTIFACT when artifacts were sold (sent by Game)
 
 const KEY_KIND: String = "kind"
 const KEY_TICK: String = "tick"

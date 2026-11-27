@@ -21,9 +21,10 @@ const LEVEL_ARG: String = "--level="
 const GOLD_ARG: String = "--gold="
 const REGROUP_ARG: String = "--regroup="
 const NEW_ARG: String = "--new"
+const ARTIFACTS_ARG: String = "--artifacts="
 const USEC_PER_MS: int = 1000
 const SECONDS_PER_HOUR: int = 3600
-const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG]
+const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG]
 
 var state: GameState
 var loop: StageLoop
@@ -173,10 +174,18 @@ func recruit(def_id: StringName) -> void:
 
 ## Sells every junk piece in the bag (see Selling).
 func sell_junk() -> void:
-	var result := Selling.sell_junk(state, Data.catalog, Data.balance)
+	_report_sale(Selling.sell_junk(state, Data.catalog, Data.balance), 0)
+
+
+## Sells every artifact in the bag (worn ones stay on).
+func sell_artifacts() -> void:
+	_report_sale(Selling.sell_artifacts(state, Data.catalog, Data.balance), BattleEvent.FLAG_ARTIFACT)
+
+
+func _report_sale(result: PackedInt32Array, flags: int) -> void:
 	if result[0] == 0:
 		return
-	Events.sim_event.emit(BattleEvent.make(BattleEvent.SELL, loop.total_ticks, result[0], BattleEvent.NONE, result[1], 0))
+	Events.sim_event.emit(BattleEvent.make(BattleEvent.SELL, loop.total_ticks, result[0], BattleEvent.NONE, result[1], flags))
 	Events.state_changed.emit()
 
 
@@ -372,7 +381,28 @@ func _new_run() -> void:
 	state.stage.regroup_left = _arg_int(REGROUP_ARG, 0)
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))
+	_add_dev_artifacts(_arg_int(ARTIFACTS_ARG, 0))
 	loop = StageLoop.new(b, Data.catalog, state)
+
+
+## Dev-only: puts `count` artifacts (one per gear def in turn) in the bag, at the stage's item
+## level, and has the first unit wear the first one, so the gear screen shows both cases.
+func _add_dev_artifacts(count: int) -> void:
+	var catalog := Data.catalog
+	var artifact: RarityDef = null
+	for rarity: RarityDef in catalog.rarities:
+		if rarity.has_special_effect:
+			artifact = rarity
+	if artifact == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	for i: int in count:
+		var item := LootRoller.make_item(catalog.gear[i % catalog.gear.size()], artifact, state.stage.stage, state.next_item_uid, rng, Data.balance)
+		state.next_item_uid += 1
+		state.inventory.add(item, Data.balance.inventory_max, Data.balance)
+		if i == 0:
+			EquipRules.equip(state, 0, item.uid)
 
 
 ## Dev-only: value of a `--name=value` user arg, or "".

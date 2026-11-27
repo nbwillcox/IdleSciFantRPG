@@ -12,6 +12,7 @@ const PULSE_SPEED: float = 3.0
 const PULSE_DEPTH: float = 0.3
 const PORTRAIT_HEIGHT: float = 230.0
 const EQUIP_META: StringName = &"equip_button"
+const SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag for about 10x what other gear fetches. Worn artifacts are kept. Press twice to confirm."
 
 var _selected: int = 0
 var _unit_bar: HBoxContainer
@@ -21,6 +22,10 @@ var _bag_list: VBoxContainer
 var _auto: CheckButton
 var _portrait: HoloPortrait
 var _sell: Button
+var _sell_artifacts: Button
+## True after the first press of the artifact button; the second press sells. Any change to
+## the bag (or closing the panel) asks again.
+var _artifacts_armed: bool = false
 var _glowing: Array[CanvasItem] = []
 var _time: float = 0.0
 
@@ -68,6 +73,12 @@ func build() -> void:
 	_sell.tooltip_text = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
 	_sell.pressed.connect(Game.sell_junk)
 	bottom.add_child(_sell)
+	_sell_artifacts = Button.new()
+	_sell_artifacts.tooltip_text = SELL_ARTIFACTS_TIP
+	_sell_artifacts.set_meta(UiNav.KEY_META, "sell_artifacts")
+	_sell_artifacts.pressed.connect(_on_sell_artifacts)
+	bottom.add_child(_sell_artifacts)
+	closed.connect(func() -> void: _artifacts_armed = false)
 
 
 func refresh() -> void:
@@ -83,6 +94,30 @@ func refresh() -> void:
 	var junk_count := Selling.junk(state, Data.catalog, Data.balance).size()
 	_sell.disabled = junk_count == 0
 	_sell.text = "SELL ALL JUNK  (%d  ·  +%s GOLD)" % [junk_count, UiFormat.int_text(Selling.junk_value(state, Data.catalog, Data.balance))] if junk_count > 0 else "NO JUNK TO SELL"
+	_artifacts_armed = false
+	_refresh_artifact_button(state)
+
+
+func _refresh_artifact_button(state: GameState) -> void:
+	var artifacts := Selling.artifacts(state)
+	_sell_artifacts.disabled = artifacts.is_empty()
+	_sell_artifacts.visible = not artifacts.is_empty() or state.artifacts_seen
+	var gold := UiFormat.int_text(Selling.total_value(artifacts, Data.catalog, Data.balance))
+	if artifacts.is_empty():
+		_sell_artifacts.text = "NO ARTIFACTS TO SELL"
+	elif _artifacts_armed:
+		_sell_artifacts.text = "CONFIRM: SELL %d FOR %s GOLD?" % [artifacts.size(), gold]
+	else:
+		_sell_artifacts.text = "SELL ARTIFACTS  (%d  ·  +%s GOLD)" % [artifacts.size(), gold]
+
+
+func _on_sell_artifacts() -> void:
+	if not _artifacts_armed:
+		_artifacts_armed = true
+		_refresh_artifact_button(Game.state)
+		return
+	_artifacts_armed = false
+	Game.sell_artifacts()
 
 
 func default_focus() -> Control:
@@ -142,7 +177,7 @@ func _fill_equipped(unit: Unit) -> void:
 		var item: GearItem = unit.gear[slot]
 		column.add_child(_item_name_label(item))
 		if item != null:
-			column.add_child(_small(GearText.stat_line(item)))
+			column.add_child(_wrapping(_small(GearText.stat_line(item))))
 			card.tooltip_text = "%s\nScore for this unit: %d" % [GearText.tooltip(item, Data.catalog, Data.balance), Game.item_score(_selected, item)]
 		_equipped.add_child(card)
 
@@ -178,7 +213,7 @@ func _bag_row(item: GearItem, delta: int) -> Control:
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(text)
 	text.add_child(_item_name_label(item))
-	text.add_child(_small("%s  ·  %s" % [UiFormat.slot_name(item.slot), GearText.stat_line(item)]))
+	text.add_child(_wrapping(_small(GearText.stat_line(item, true))))
 	var change := Label.new()
 	change.theme_type_variation = &"SubHeader"
 	change.text = ("+%d" % delta) if delta > 0 else str(delta)
@@ -201,6 +236,7 @@ func _item_name_label(item: GearItem) -> Label:
 		label.add_theme_color_override(&"font_color", Palette.color(Palette.TEXT_2))
 		return label
 	label.text = GearText.item_name(item, Data.catalog)
+	_wrapping(label)
 	label.add_theme_color_override(&"font_color", GearText.rarity_color(item.tier, Data.catalog))
 	if item.special:
 		_glowing.append(label)
@@ -224,4 +260,11 @@ func _small(text: String) -> Label:
 	var label := Label.new()
 	label.theme_type_variation = &"Small"
 	label.text = text
+	return label
+
+
+## Lets a label wrap inside its column instead of widening the panel past the screen edge.
+func _wrapping(label: Label) -> Label:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return label

@@ -362,7 +362,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 		BattleEvent.ASCEND:
 			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%d Rift Shards." % [value, Game.state.stage.stage, src])
 		BattleEvent.SELL:
-			_log.push_line("Sold %d junk piece%s for %s gold." % [src, "" if src == 1 else "s", UiFormat.colored(UiFormat.int_text(value), Palette.color(Palette.AMBER))])
+			var what := ("artifact%s" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) else "junk piece%s") % ("" if src == 1 else "s")
+			_log.push_line("Sold %d %s for %s gold." % [src, what, UiFormat.colored(UiFormat.int_text(value), Palette.color(Palette.AMBER))])
 		BattleEvent.RECRUIT:
 			var def := Data.catalog.find_unit(ev[BattleEvent.KEY_DEF])
 			_log.push_line("%s joins the roster." % (def.display_name if def != null else "A recruit"))

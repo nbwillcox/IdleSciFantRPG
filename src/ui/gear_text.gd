@@ -3,6 +3,10 @@ extends RefCounted
 ## Names and stat lines for gear pieces. Reads item fields; computes nothing.
 
 const SEPARATOR: String = "  ·  "
+const NBSP: String = " "
+## Looks like SEPARATOR, but a wrapping label may only break after the dot, so a stat such as
+## "POWER +110" never splits across lines (artifacts carry 5 bonus stats and need to wrap).
+const WRAP_SEPARATOR: String = NBSP + NBSP + "·" + NBSP + " "
 
 
 static func item_name(item: GearItem, catalog: Catalog) -> String:
@@ -15,8 +19,13 @@ static func rarity_color(tier: int, catalog: Catalog) -> Color:
 	return Palette.rarity(catalog.rarity(tier).color_token)
 
 
-static func stat_line(item: GearItem) -> String:
-	var parts := PackedStringArray(["iL %d" % item.item_level])
+## One line of stats for a wrapping label, optionally led by the slot name. Lines only break
+## between stats.
+static func stat_line(item: GearItem, with_slot: bool = false) -> String:
+	var parts := PackedStringArray()
+	if with_slot:
+		parts.append(UiFormat.slot_name(item.slot))
+	parts.append("iL %d" % item.item_level)
 	match item.main_stat:
 		DefEnums.GearStat.POWER:
 			parts.append("POWER +%d" % item.main_value)
@@ -28,7 +37,9 @@ static func stat_line(item: GearItem) -> String:
 		parts.append("%s +%d" % [UiFormat.ability_name(item.affix_abilities[i]), item.affix_values[i]])
 	if item.special:
 		parts.append("ARTIFACT: +DAMAGE")
-	return SEPARATOR.join(parts)
+	for i: int in parts.size():
+		parts[i] = parts[i].replace(" ", NBSP)
+	return WRAP_SEPARATOR.join(parts)
 
 
 ## Multi-line tooltip: name, slot and item level, then every stat on its own line.
