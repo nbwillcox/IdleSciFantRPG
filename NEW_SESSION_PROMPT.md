@@ -2,37 +2,17 @@ PROJECT: Idle SciFi RPG (working title "Idle SciFantasy 2026")
 
 You are continuing an endless idle roguelite built in Godot 4.7.2 with GDScript. Project folder: K:\Idle SciFi RPG. Repo: https://github.com/nbwillcox/IdleSciFantRPG (public, branch `main`). Live build: https://nbwillcox.github.io/IdleSciFantRPG/ (GitHub Actions tests, exports, and deploys on every push to `main`).
 
-Read ARCHITECTURE.md (v0.6, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
+Read ARCHITECTURE.md (v1.0, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
 
-## Where things stand
-Milestones M0-M12 are built (M12 not yet committed unless git log says otherwise):
-- Core sim (src/core, RefCounted, integer math, no Nodes or I/O): ability scores and mods, linear growth, linear XP curve, ATB (base fill 40, ZEAL-scaled), hit resolution (AGI dodge, 90-110% variance, RES reduction, min 1), stage loop (victory +1, wipe -3 floor 1, boss every 10th), gold per kill, gear (weapon/armor/accessory, item level = stage), six rarity tiers with the +25-per-20-stages ramp, red artifacts from the third ascension (first one unannounced), recruiting (1000 x 2^(n-1), 10-unit roster including the starter), ascension (from level 50, +10% all stats per ascension, additive), environments (8 plates, weighted rotation skipping the last 3, 10-20 min holds, 2.5 s crossfade, cosmetic time of day and weather), saves (user://save.json, temp-then-rename, autosave 30 s and on focus loss), offline catch-up (8 h cap, chunked, summary panel), named RNG streams saved as strings.
-- Autoloads: Events, Data, Game, SaveService, EnvDirector, Audio.
-- Views: battle scene plus overlay panels (Gear, Upgrades/Recruit, Ascension, Sound, Offline summary). Views read events and query Game; they never compute damage, gold, drops, or XP.
-- Content: 20 units, 5 enemies (Null Warden boss), 14 gear bases, 8 environments, all in data/*.tres and indexed by data/catalog.tres. Every tunable number is in data/balance.tres.
-- Assets: SDXL sprites and plates (tools/comfy/gen_art.py, art_jobs.json), ACE-Step 1.5 music (tools/comfy/gen_music.py, music_jobs.json), synth SFX (tools/gen_sfx.gd), Orbitron and Rajdhani fonts (OFL), theme from tools/gen_theme.py.
-- Balance: an idle player who hires as gold allows (and buys the cheapest upgrade once the roster is full) reaches level 250 in about 7h38m-8h12m at 1x over seeds 1-5 (tools/balance_report.gd; try tunings with --set=field=value). Enemy ability scores grow per stage so party speed and mods cannot run away.
-- Tests: 128 headless tests, all passing. First load is about 20.5 MB compressed (wasm 10.2 MB, pck 10.2 MB, of which about 7 MB is music).
-
-M11 post-launch pass (2026-11-26; see ARCHITECTURE.md v0.4 and its section 21 log):
-- Layout: the battlefield is a centered 1920x1080 box (fine at 4:3 and ultrawide); floating numbers stay below the top bar; the web build shows "click anywhere to turn on sound" until the first input; the offline panel is sized to its content.
-- Regroup rule: after a wipe the party repeats its knocked-back stage for regroup_victories (10) wins before pushing on. First-hour wipes fell from ~43 to ~15. gold_base 2 -> 8 (first hire under 30 min), xp_curve_per_level 52 -> 72.
-- Gold sink: four permanent upgrade tracks in the Upgrades menu (data/upgrades/: +1% max HP, damage, gold per kill, victory XP per level). Price = 1000 x 1.2^level, kept through ascension. Linear prices caused runaway growth after the roster filled; geometric prices keep it linear.
-- Skills (data/skills/, SkillDef + SkillEffect): per channel one active and one passive. Melee: Cleave (every 3rd turn, 60% to all foes), Bulwark (+15% HP). Ranged: Twin Shot (every 3rd turn, 2 x 80%), Quickdraw (battles start with a half-full gauge). Caster: Mending Pulse (every 4th turn if an ally is hurt, heal 200% of attack), Attunement (+15% damage). New events: skill (has "def") and heal.
-- UX: themed tooltips on gear (bag, equipped) and units (roster, recruit, battle slots); a two-press reset-save button in the Sound panel; a one-time welcome panel for new runs (older saves skip it). Menus rebuild only when their content key changes, so tooltips survive gold ticks.
-- Junk selling: a Gear-panel button sells every bag piece no roster unit would use (artifacts kept). Price = (sell_base + sell_per_item_level x iL) x rarity sell_pct.
-- Play.bat in the project root runs the game from source (double-click).
-
-M12 UI art pass (2026-11-26):
-- Title screen first (Continue / New Game / Settings / Quit); nothing runs until the player picks. New Game offers four random starters (Recruiting.starter_choices); the rest stay in the pool. Every starter reaches level 250 in about 6.5-8.5 h.
-- Holo glass UI: shared frosted-glass shader (src/fx/glass.gdshader via GlassPanel), corner brackets, scanlines, sweep; hand-drawn SVG icons (assets/ui/icons/); glass top bar and log; ground rings under units; holographic portraits; holographic logo shader.
-- Accent schemes (CYAN, AZURE, VIOLET, EMERALD, ICE) recolor the whole theme at runtime (UiTheme); glass density slider; reduce motion; full screen; screen shake and damage-number toggles. Preferences live in user://settings.cfg (Settings autoload).
-- Settings replaces the Sound panel; in game it adds Save and Exit to Main Menu.
-
-Enemy skills and web music pack (2026-11-26, v0.6):
-- Every enemy has a skill; the Null Warden boss sweeps the party, calls two Scrap Drones below 60% HP, and enrages below 30% (reactive skills, SUMMON and SELF_DAMAGE_PCT effects). xp_curve_per_level 66 keeps level 250 at about 7h45m-8h at 1x.
-- Music is a separate web pack (music.pck, preset "Web Music") downloaded after boot; first load is about 13.7 MB compressed. CI exports both packs.
-- Content: all 8 plates re-rolled without people (art_jobs.json now has background_negative; seeds pinned; clockwork_canyon prompt rewritten). wilds_1 and arcane_1 music re-rolled (seeds 4311, 4511) after an objective pass (quiet intros); nobody has listened to them yet. Tools gained `gen_art.py plates`, `gen_art.py process <id>`, and `gen_music.py candidates`.
+## Where things stand (v1.0, 2026-11-26)
+The game is feature-complete for 1.0; ARCHITECTURE.md (v1.0) is the full spec and its section 21 logs every change since v0.2.
+- Flow: title screen (Continue, New Game with a pick of 4 random starters, Settings, Credits, Quit on desktop) -> battle. Settings -> Save and Exit returns to the title.
+- Sim (src/core): FF-style ATB, 20 units with one active and one passive skill per channel, 8 stage-gated enemy types with skills, 2 alternating bosses (Null Warden summons and enrages; Clockwork Colossus shields and overclocks), regroup after wipes, loot with six rarities and junk selling, gold upgrades (geometric prices), ascension (+10% stats, +25% XP each) paying Rift Shards for six Rift Perks, lifetime records, offline catch-up.
+- UI: holo glass (frosted spiral-blur menus, solid-glass bars), five accent schemes, glass density, tooltips, hand-drawn SVG icons, branded web loader.
+- Platforms: web on GitHub Pages (music.pck loads after boot; first load ~14 MB compressed) and a self-contained Windows exe (CI artifact).
+- Balance: level 250 at ~7h45m-8h20m at 1x without ascending; ascending every 2-4 h beats never ascending by hour 20. Sim cost 23-61 us per tick.
+- Tests: 145 headless tests, all passing.
+- Tools: balance_report.gd (--set, --start, --ascend, --ascend_every_min), perf_report.gd, gen_art.py (generate/process/plates/sheet), gen_music.py (generate/candidates/encode), gen_sfx.gd, gen_theme.py.
 
 ## Hard constraints (unchanged)
 - Godot 4.7.2 standard build, GDScript only, static typing everywhere (untyped declarations are errors), Compatibility renderer, single-threaded web export.
@@ -51,9 +31,8 @@ Enemy skills and web music pack (2026-11-26, v0.6):
 - Work in a do, verify, test loop. Add a headless test for every rule you add or change. Keep changes small and reviewable.
 
 ## Next work (confirm priorities with me first)
-1. Live-test feedback on the post-launch pass, including a listening pass on wilds_1 and arcane_1.
-2. UI art pass follow-ups from my feedback (glass density defaults, scheme set, title copy and game name).
-3. More enemy variety: new archetypes and a second boss with its own mechanic (the reactive/summon system supports it). Needs new SDXL sprites.
-4. Ascension depth: something new each ascension (a new skill tier, enemy modifiers, or an ascension-only upgrade track). Propose before building.
+1. Live feedback on 1.0 (play the Pages build and the Windows exe), including a listening pass on wilds_1 and arcane_1.
+2. Naming: the title screen and loader say IDLE / SCIFANTASY with the tagline "An endless rift roguelite" (placeholders from the working title).
+3. Post-1.0 ideas: more bosses (every 30th stage), achievements, a third environment family of music, controller/keyboard navigation for menus.
 
 Report at the end of each milestone in under 300 words: what changed, files touched, exact test output, export or deploy result, open questions, and any conflict with ARCHITECTURE.md.

@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.9. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
+**Status:** v1.0 (released 2026-11-26). Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -157,7 +157,7 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 | Long Watch | +1 hour of offline progress | 4 |
 | Treasure Sense | +3% chance a drop rolls above common | 10 |
 
-- **Why ascend:** levels grow without limit, so ascension has to speed up the next run, not just add stats. With runs of 2-4 hours, an idle player who ascends reaches stage 2,000-3,800 by hour 20 against about 2,000 for one who never ascends (balance report `--ascend_every_min`).
+- **Why ascend:** levels grow without limit, so ascension has to speed up the next run, not just add stats. With runs of 2-4 hours, an idle player who ascends reaches stage 2,000-3,800 by hour 20 against about 2,000 for one who never ascends (balance report `--ascend_every_min`). Over 30 hours with a fixed 3-hour rhythm the ascender leads through hour 25 (stage 2,337 vs 1,232 at hour 15), draws level by hour 30 (3,070 vs 3,189), and wipes far less (200 vs 1,738); longer runs pay better as bonuses stack.
 
 ## 9. Environments and time
 
@@ -286,7 +286,7 @@ Idle SciFi RPG/
 - Update bars on events, not every frame.
 - One background plate in memory at a time.
 - Glass costs one screen copy with mipmaps per frame, shared by every panel; panels share one material.
-- Targets: 60 FPS on a mid-range laptop in Chrome or Edge; one tick under 1 ms for a 4-vs-5 battle.
+- Targets: 60 FPS on a mid-range laptop in Chrome or Edge; one tick under 1 ms for a 4-vs-5 battle. Measured in v1.0 (`tools/perf_report.gd`): 23 us per tick at stage 40, 51 us at stage 300, 61 us at stage 1200.
 
 ## 17. Testing
 
@@ -297,6 +297,8 @@ Idle SciFi RPG/
 ## 18. Build, export, deploy
 
 - **Web export preset:** Thread Support off; Compatibility renderer; output `build/web/index.html`; excludes `assets/audio/music/*`. A second preset, "Web Music", exports only the music to `build/web/music.pck` (`--export-pack "Web Music" build/web/music.pck`). Standard 4.7.2 export templates are installed at `%APPDATA%\Godot\export_templates\4.7.2.stable\`.
+- **Windows build (v1.0):** preset "Windows Desktop" exports one self-contained `build/windows/IdleSciFantasy.exe` (pck embedded, no console). CI builds it on every push as a downloadable workflow artifact; nothing is published as a release.
+- **Credits (v1.0):** Title → Credits lists the version (`application/config/version`), the models behind the art and music, the fonts, and the Godot Engine license text from `Engine.get_license_text()`, which every exported build must carry.
 - **Loading screen:** `web/shell.html` is the custom HTML shell: the logo, corner brackets, and a glowing progress bar in the theme colors (no external fonts or files).
 - **Local check:** serve `build/web` with any static server and open it in a browser. Python's `http.server` lets the browser reuse a stale `index.pck`; after re-exporting, force a fresh fetch (or use a private window) before judging a change.
 - **Deploy (M10):** GitHub Actions exports with the standard Godot 4.7.2 build and uploads `build/web` to GitHub Pages. Expected URL: `https://nbwillcox.github.io/IdleSciFantRPG/`.
@@ -326,7 +328,7 @@ M0-M10 are done and deployed (2026-11-26).
 | v0.7 Rift bestiary | Four stage-gated enemies, a second boss with shields, boss rotation | Spawn and shield tests pass; level 250 near 8 h |
 | v0.8 Ascension depth | Rift Shards from ascending; Rift Perks (start deeper, start stronger, gold, offline hours, rarity) | Perk tests pass; an ascending run beats a non-ascending one |
 | v0.9 Quality | Stats screen, UI scale, branded web loader, save backup and restore | Tests pass; web check |
-| v1.0 Release | Credits screen, Windows export preset, long-run balance check, docs | Final deploy |
+| v1.0 Release | Credits screen, Windows export preset, long-run balance check, docs | Done: 145 tests, 23-61 us per tick, 30 h runs stay smooth |
 
 ## 20. Assumptions to confirm
 
@@ -397,3 +399,9 @@ Changes from v0.8 (v0.9):
 27. Lifetime records and the Records screen; save backup and restore (section 14).
 28. Branded web loading screen (section 18).
 29. Frosted glass uses a spiral blur that works without mipmaps; bars use solid glass (section 12).
+
+Changes from v0.9 (v1.0):
+
+30. Credits screen with the engine license; version 1.0.0 (sections 18 and 19).
+31. Windows export preset and CI artifact (section 18).
+32. `tools/perf_report.gd` and the measured tick cost (section 16).

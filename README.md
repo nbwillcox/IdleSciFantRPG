@@ -2,7 +2,7 @@
 
 An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active time battle system: up to 4 active units on the left, enemies on the right, and rotating sci-fi environments that fade in and out.
 
-**Status:** playable v0.5 (milestones M0-M12): title screen, starter pick, holo glass UI with accent schemes, settings. See [ARCHITECTURE.md](ARCHITECTURE.md).
+**Status:** v1.0. An endless idle roguelite with a title screen and starter pick, 20 recruitable units with skills, 8 enemy types and 2 bosses, permanent upgrades, ascension with Rift Shards and Perks, a holo glass UI with accent schemes, offline progress, records, and save backup. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Play:** https://nbwillcox.github.io/IdleSciFantRPG/ (deployed by GitHub Actions on every push to `main`).
 
@@ -19,6 +19,8 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tests/run_all.gd`
 - Web export: `--headless --path . --export-release "Web" build/web/index.html`, then `--headless --path . --export-pack "Web Music" build/web/music.pck` (music loads after boot), then serve `build/web` with any static server.
+- Windows build: `--headless --path . --export-release "Windows Desktop" build/windows/IdleSciFantasy.exe` (one self-contained exe). CI also attaches it to each workflow run as an artifact.
+- Sim cost: `-s res://tools/perf_report.gd` (microseconds per tick).
 - Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`; try a tuning without editing data with `--set=gold_base=6,regroup_victories=5` (integer fields of `data/balance.tres`).
 
 Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --offline=SECONDS --open=Gear|Recruit|Ascension|Settings --env=<id> --weather=N --tod=N`. Any run-setup argument (or `--open=`) skips the title and starts a fresh run with saving turned off. `--title=starters|settings` opens that title-screen view; `--scheme=VIOLET` previews an accent scheme without saving it. Balance report: `--start=<unit id>` picks the first unit.

@@ -49,6 +49,16 @@ jobs:
           ./godot --headless --path . --export-release "Web" build/web/index.html
           ./godot --headless --path . --export-pack "Web Music" build/web/music.pck
 
+      - name: Export Windows build (workflow artifact, not published)
+        run: |
+          mkdir -p build/windows
+          ./godot --headless --path . --export-release "Windows Desktop" build/windows/IdleSciFantasy.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdleSciFantasy-windows
+          path: build/windows
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

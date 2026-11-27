@@ -6,11 +6,12 @@ extends Control
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const SETTINGS_SCENE: PackedScene = preload("res://src/scenes/settings.tscn")
 const BACKUP_SCENE: PackedScene = preload("res://src/scenes/backup.tscn")
+const CREDITS_SCENE: PackedScene = preload("res://src/scenes/credits.tscn")
 const HOLO_TEXT: Shader = preload("res://src/fx/holo_text.gdshader")
 const GAME_KICKER: String = "IDLE"
 const GAME_TITLE: String = "SCIFANTASY"
 const GAME_TAGLINE: String = "AN ENDLESS RIFT ROGUELITE"
-const FOOTER: String = "v0.5  ·  ALL RIGHTS RESERVED"
+const FOOTER: String = "v%s  ·  ALL RIGHTS RESERVED"
 const FOOTER_MARGIN: int = 36
 const MENU_LEFT: float = 132.0
 const MENU_WIDTH: float = 560.0
@@ -26,6 +27,7 @@ var _continue_detail: Label
 var _new: Button
 var _quit: Button
 var _settings: OverlayPanel
+var _credits: OverlayPanel
 var _starters: StarterSelect
 var _menu: Control
 var _logo: Control
@@ -59,7 +61,7 @@ func _ready() -> void:
 	var footer := Label.new()
 	_footer = footer
 	footer.theme_type_variation = &"Small"
-	footer.text = FOOTER
+	footer.text = FOOTER % str(ProjectSettings.get_setting("application/config/version", ""))
 	footer.modulate.a = 0.6
 	add_child(footer)
 	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, FOOTER_MARGIN)
@@ -75,8 +77,10 @@ func _ready() -> void:
 	add_child(backup)
 	_settings.connect(&"backup_requested", backup.open)
 	backup.connect(&"restored", _refresh_menu)
+	_credits = CREDITS_SCENE.instantiate()
+	add_child(_credits)
 	# One frosted panel at a time: the title menu hides while a menu panel is open.
-	for panel: OverlayPanel in [_settings, backup]:
+	for panel: OverlayPanel in [_settings, backup, _credits]:
 		panel.visibility_changed.connect(_on_panel_visibility.bind(panel))
 	_refresh_menu()
 	_fade_in()
@@ -148,6 +152,7 @@ func _build_menu(parent: Control) -> void:
 	column.add_child(detail_row)
 	_new = _menu_button(column, NEW_TEXT, _on_new_game)
 	_menu_button(column, "SETTINGS", _on_settings)
+	_menu_button(column, "CREDITS", func() -> void: _credits.open())
 	_quit = _menu_button(column, "QUIT", get_tree().quit)
 	_quit.visible = not OS.has_feature("web")
 

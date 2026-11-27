@@ -116,3 +116,17 @@ func test_damage_numbers_setting_hides_floating_numbers() -> void:
 	Events.sim_event.emit(BattleEvent.make(BattleEvent.HIT, 0, 0, balance.party_size, 5, 0))
 	check_eq(numbers.active_count(), 1, "number shown when enabled")
 	_remove(battle)
+
+
+func test_credits_carry_version_and_engine_license() -> void:
+	check_eq(str(ProjectSettings.get_setting("application/config/version", "")), "1.0.0", "version 1.0.0")
+	var title := _add(TITLE_SCENE)
+	var credits: OverlayPanel = title.get("_credits")
+	credits.open()
+	var text: String = (credits.get("_text") as RichTextLabel).get_parsed_text()
+	check(text.contains("1.0.0"), "credits show the version")
+	check(text.contains("Godot Engine"), "credits name the engine")
+	check(text.contains("Permission is hereby granted"), "the engine license text ships in game")
+	check(text.contains("SIL Open Font License"), "font licenses credited")
+	credits.close()
+	_remove(title)
