@@ -43,6 +43,8 @@ var ring: FocusRing
 var _scopes: Array[Control] = []
 var _openers: Array[WeakRef] = []
 var _resume: WeakRef = null
+## A click's focus drop waits for the end of the frame (tests run it with flush_focus_drop()).
+var focus_drop_queued: bool = false
 
 
 func _ready() -> void:
@@ -78,7 +80,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventScreenTouch:
 		_to_pointer()
 		# A click gives the clicked control hidden focus; drop it once the click is handled.
-		_drop_focus.call_deferred(null)
+		if drops_focus_after(event):
+			_queue_focus_drop()
 		return
 	if not _is_nav(event):
 		var pad := event as InputEventJoypadButton
@@ -97,6 +100,32 @@ func _input(event: InputEvent) -> void:
 	_set_keyboard(true)
 	if wake():
 		viewport.set_input_as_handled()
+
+
+func _queue_focus_drop() -> void:
+	if focus_drop_queued:
+		return
+	focus_drop_queued = true
+	flush_focus_drop.call_deferred()
+
+
+## Drops a clicked control's focus, if a click queued that; runs at the end of the frame.
+func flush_focus_drop() -> void:
+	if not focus_drop_queued:
+		return
+	focus_drop_queued = false
+	_drop_focus(null)
+
+
+## True for the release that ends a click or touch. Only then may the clicked control's focus go:
+## a Button that loses focus between press and release cancels the press, so dropping focus
+## after the press made every menu button ignore clicks.
+static func drops_focus_after(event: InputEvent) -> bool:
+	var click := event as InputEventMouseButton
+	if click != null:
+		return not click.pressed
+	var touch := event as InputEventScreenTouch
+	return touch != null and not touch.pressed
 
 
 func _is_nav(event: InputEvent) -> bool:
@@ -256,6 +285,7 @@ func reset() -> void:
 	_scopes.clear()
 	_openers.clear()
 	_resume = null
+	focus_drop_queued = false
 	_set_keyboard(false)
 	get_viewport().gui_release_focus()
 

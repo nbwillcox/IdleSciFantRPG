@@ -373,3 +373,50 @@ func test_backup_paste_box_tabs_out_and_offline_summary_closes() -> void:
 	_pad(JOY_BUTTON_B)
 	check(not offline.visible and _focus() == gear, "B closes the summary")
 	_remove(battle)
+
+
+## Press and release at `button`, as a real click: each event goes through UiNav._input and the
+## GUI, and what UiNav defers to the end of the frame runs before the next event, as in a frame.
+func _click_on(button: Control) -> void:
+	var at := button.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = at
+		ev.global_position = at
+		# Viewport coordinates: the headless window is tiny and stretched.
+		_root().push_input(ev, true)
+		UiNav.flush_focus_drop()
+
+
+func test_a_click_presses_focusable_buttons() -> void:
+	UiNav.reset()
+	check(not UiNav.drops_focus_after(_mouse(true)), "a click's press keeps focus until it is handled")
+	check(UiNav.drops_focus_after(_mouse(false)), "its release lets focus go")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	check(not UiNav.drops_focus_after(touch), "a touch's press keeps focus too")
+	var button := Button.new()
+	button.text = "CLICK ME"
+	button.position = Vector2(200, 200)
+	button.size = Vector2(240, 60)
+	_root().add_child(button)
+	check_eq(button.focus_mode, Control.FOCUS_ALL, "menu buttons take focus on click")
+	var presses: Array[int] = [0]
+	button.pressed.connect(func() -> void: presses[0] += 1)
+	_click_on(button)
+	check_eq(presses[0], 1, "the click presses the button")
+	check(_focus() == null, "and leaves no focus behind")
+	_click_on(button)
+	check_eq(presses[0], 2, "and so does the next one")
+	_root().remove_child(button)
+	button.free()
+	UiNav.reset()
+
+
+func _mouse(pressed: bool) -> InputEventMouseButton:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	return ev

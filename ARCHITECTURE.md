@@ -440,3 +440,7 @@ Changes after v1.0 (keyboard and gamepad):
 Changes after v1.0 (icon and splash):
 
 38. Game icon and boot splash replace Godot's on desktop (window and exe), web (favicon and engine splash), and the gallery favicon; `tools/gen_brand.py` draws both (section 18).
+
+Changes after v1.0 (fix):
+
+39. Mouse clicks press menu buttons again. UiNav dropped a clicked control's focus right after the press, and a Button that loses focus mid-click cancels the press, so no focusable button (title menu, panels, top bar) responded to clicks since change 37. Focus now drops after the release is handled; `test_a_click_presses_focusable_buttons` sends a real press and release (section 12).
