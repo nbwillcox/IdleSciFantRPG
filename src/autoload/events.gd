@@ -10,6 +10,10 @@ signal atb_updated(gauges: PackedInt32Array)
 ## The tick-speed multiplier changed (1x, 2x, 4x...).
 signal speed_changed(multiplier: int)
 
+## A blitz rush started (true) or ended (false), however it ended: at the boss, on a wipe, by
+## the player, or with the run. The blitz and blitz_end sim events carry the details.
+signal blitz_changed(active: bool)
+
 ## The environment, time of day, or weather changed (cosmetic).
 signal env_changed(env_id: StringName, time_of_day: int, weather: int)
 

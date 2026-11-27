@@ -8,6 +8,9 @@ const BOSS_TAG: String = "BOSS"
 const DODGE_TEXT: String = "DODGE"
 const CALLOUT_FONT_SIZE: int = 26
 const DODGE_FONT_SIZE: int = 28
+## The top bar's nav buttons drop their words when the menu would come closer than this to the
+## gold readout (narrow windows).
+const MENU_GAP_PX: float = 24.0
 ## Spark shape for an attacker's channel (party units and regular enemies), by DefEnums.Channel.
 const CHANNEL_SPARKS: Array[HitSparkPool.Kind] = [HitSparkPool.Kind.SLASH, HitSparkPool.Kind.SHOT, HitSparkPool.Kind.SPELL]
 ## Where a boss stands (its enemy slot's position in the field): low in the front column, so
@@ -43,6 +46,7 @@ const HOLD_PAD_S: float = 0.3 ## Extra quiet after the fanfare before the next s
 @onready var _sound_hint: Label = $SoundHint
 @onready var _field: Control = $Field
 @onready var _menu_bar: Control = $TopBar/MenuBar
+@onready var _blitz_button: Button = $TopBar/MenuBar/BlitzButton
 
 var _party_slots: Array[UnitSlotView] = []
 var _enemy_slots: Array[UnitSlotView] = []
@@ -71,6 +75,13 @@ var _hotkeys: Dictionary[StringName, Button] = {}
 var _panel_for: Dictionary[Button, OverlayPanel] = {}
 ## Hotkey actions held down now, so a held trigger or key counts once.
 var _held: Dictionary[StringName, bool] = {}
+## Blitz (section 12): speed streaks behind the units and the callouts over the field.
+var _blitz_streaks: BlitzStreaks
+var _blitz_callout: BlitzCallout
+## The words on the top bar's nav buttons, dropped when the window is too narrow for them, and
+## the menu's width with them.
+var _nav_words: Dictionary[Button, String] = {}
+var _menu_full_width: float = 0.0
 
 
 func _ready() -> void:
@@ -139,6 +150,9 @@ func _ready() -> void:
 	var panel := Game.dev_arg("--open=")
 	if not panel.is_empty() and has_node("Overlays/" + panel):
 		(get_node("Overlays/" + panel) as OverlayPanel).open()
+	_setup_blitz()
+	_top_bar.resized.connect(_fit_top_bar)
+	_measure_top_bar()
 
 
 ## Battle hotkeys (Bindings) act here, before menu navigation sees the input. An input that
@@ -175,6 +189,9 @@ func _on_hotkey(action: StringName, event: InputEvent) -> void:
 		if index != Game.speed_index:
 			Game.set_speed(index)
 		return
+	if action == Bindings.BLITZ:
+		_press_blitz()
+		return
 	# A gamepad player gets key focus in the panel, as if they had pressed through the top bar.
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		UiNav.use_keys()
@@ -201,6 +218,7 @@ func _refresh_hotkey_hints() -> void:
 		_hotkeys[action].tooltip_text = "%s (%s)" % [Bindings.NAMES[action], Bindings.label(action)]
 	_speed_bar.set_hint("Speed (%s faster, %s slower)" % [Bindings.label(Bindings.SPEED_UP),
 		Bindings.label(Bindings.SPEED_DOWN)])
+	_refresh_blitz()
 
 
 ## Opens the button's panel as a click would. Pressed again, the hotkey closes that panel; from
@@ -361,6 +379,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 					_log.push_line("New environment unlocked: %s." % UiFormat.colored(def.display_name, Palette.color(Palette.CYAN)))
 		BattleEvent.ASCEND:
 			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%d Rift Shards." % [value, Game.state.stage.stage, src])
+			if value == Data.balance.blitz_unlock_ascensions:
+				_log.push_line("%s unlocked: rush every stage to the next boss (%s)." % [UiFormat.colored("Blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.BLITZ)])
 		BattleEvent.SELL:
 			var what := ("artifact%s" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) else "junk piece%s") % ("" if src == 1 else "s")
 			_log.push_line("Sold %d %s for %s gold." % [src, what, UiFormat.colored(UiFormat.int_text(value), Palette.color(Palette.AMBER))])
@@ -371,6 +391,10 @@ func _on_sim_event(ev: Dictionary) -> void:
 			var unit := Game.state.roster[src] if src < Game.state.roster.size() else null
 			if unit != null:
 				_log.push_line("%s equips an upgrade." % Data.catalog.find_unit(unit.def_id).display_name)
+		BattleEvent.BLITZ:
+			_log.push_line("%s The squad rushes for the stage %d boss." % [UiFormat.colored("[b]Blitz![/b]", Palette.color(Palette.CYAN)), value])
+		BattleEvent.BLITZ_END:
+			_log_blitz_end(ev)
 
 
 func _on_atb_updated(gauges: PackedInt32Array) -> void:
@@ -435,6 +459,7 @@ func _on_drop(ev: Dictionary, tier: int) -> void:
 func _refresh_gold() -> void:
 	if Game.state != null:
 		_gold_label.text = UiFormat.int_text(Game.state.gold)
+		_fit_top_bar()
 
 
 func _on_level_up(party_slot: int, level: int) -> void:
@@ -539,3 +564,125 @@ func _collect_slots(root: Control) -> Array[UnitSlotView]:
 		if child is UnitSlotView:
 			out.append(child)
 	return out
+
+# --- Top bar fit ---------------------------------------------------------------------------
+
+## Measures the menu with its words (again when the BLITZ button comes or goes), then fits it.
+func _measure_top_bar() -> void:
+	if _nav_words.is_empty():
+		for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button]:
+			_nav_words[button] = button.text
+	_show_nav_words(true)
+	_menu_full_width = _menu_bar.get_combined_minimum_size().x
+	_fit_top_bar()
+
+
+## Narrow windows (4:3) drop the words from the nav buttons and keep their icons whenever the
+## menu would run into the gold readout; tooltips still name every button.
+func _fit_top_bar() -> void:
+	if _nav_words.is_empty():
+		return
+	var gold_end := _gold_label.position.x + _gold_label.get_minimum_size().x + MENU_GAP_PX
+	var compact := _menu_full_width > _top_bar.size.x + _menu_bar.offset_right - gold_end
+	if compact != is_top_bar_compact():
+		_show_nav_words(not compact)
+
+
+func _show_nav_words(shown: bool) -> void:
+	for button: Button in _nav_words:
+		button.text = _nav_words[button] if shown else ""
+
+
+func is_top_bar_compact() -> bool:
+	return _gear_button.text.is_empty()
+
+
+# --- Blitz ---------------------------------------------------------------------------------
+
+## The streaks go right behind the units, the callouts over the field and under the menus. The
+## BLITZ button follows the run: hidden until unlocked, pressed while a rush runs.
+func _setup_blitz() -> void:
+	_blitz_streaks = BlitzStreaks.new()
+	_blitz_streaks.name = "BlitzStreaks"
+	_field.add_sibling(_blitz_streaks)
+	move_child(_blitz_streaks, _field.get_index())
+	_blitz_callout = BlitzCallout.new()
+	_blitz_callout.name = "BlitzCallout"
+	$Overlays.add_sibling(_blitz_callout)
+	move_child(_blitz_callout, $Overlays.get_index())
+	_blitz_callout.cue.connect(Audio.play_sfx)
+	_blitz_button.pressed.connect(_on_blitz_pressed)
+	Events.blitz_changed.connect(_on_blitz_changed)
+	Events.state_changed.connect(_refresh_blitz)
+	if Game.is_blitzing():
+		_blitz_callout.sync(true)
+		_on_blitz_changed(true)
+	_refresh_blitz()
+
+
+func _on_blitz_changed(active: bool) -> void:
+	_blitz_streaks.set_active(active)
+	_refresh_blitz()
+
+
+func _on_blitz_pressed() -> void:
+	Game.toggle_blitz()
+	_refresh_blitz()
+
+
+## The blitz hotkey works like the button, in battle or from a top-bar panel; the welcome,
+## Backup, Controls, and offline panels ignore it.
+func _press_blitz() -> void:
+	var top := UiNav.top_scope()
+	if top != _menu_bar and not _panel_for.values().has(top):
+		return
+	if _blitz_button.disabled or not _blitz_button.is_visible_in_tree():
+		return
+	_on_blitz_pressed()
+
+
+## The BLITZ button: hidden until the first ascension; pressed while a rush runs (press again
+## to stop it); otherwise disabled while a rush cannot start, its tooltip saying why.
+func _refresh_blitz() -> void:
+	if Game.state == null or _blitz_button == null:
+		return
+	var b := Data.balance
+	var unlocked := Blitz.is_unlocked(Game.state, b)
+	if _blitz_button.visible != unlocked:
+		_blitz_button.visible = unlocked
+		UiNav.link_row(UiNav.focusables(_menu_bar))
+		_measure_top_bar()
+	var key := Bindings.label(Bindings.BLITZ)
+	var stage := Game.state.stage.stage
+	var tip: String
+	if Game.is_blitzing():
+		_blitz_button.set_pressed_no_signal(true)
+		_blitz_button.disabled = false
+		tip = "Blitz (%s): rushing to the stage %d boss at %dx. Press to stop." % [key, Game.loop.blitz.target, b.blitz_speed]
+	else:
+		_blitz_button.set_pressed_no_signal(false)
+		var check := Game.blitz_check()
+		_blitz_button.disabled = check != Blitz.Result.OK
+		match check:
+			Blitz.Result.BOSS_NEXT:
+				tip = "Blitz (%s): beat the stage %d boss first." % [key, stage]
+			Blitz.Result.WAIT:
+				tip = "Blitz (%s): ready once the boss fanfare ends." % key
+			_:
+				tip = "Blitz (%s): rush every stage to the stage %d boss at %dx, then back to your speed." % [key, Blitz.boss_ahead(stage, b), b.blitz_speed]
+	if _blitz_button.tooltip_text != tip:
+		_blitz_button.tooltip_text = tip
+
+
+## The log line when a rush ends: what it won, or where it broke.
+func _log_blitz_end(ev: Dictionary) -> void:
+	var summary: Dictionary = ev.get(BattleEvent.KEY_SUMMARY, {})
+	var wins := int(summary.get("stages_cleared", 0))
+	match int(ev[BattleEvent.KEY_SRC]):
+		Blitz.End.BOSS:
+			var gold := UiFormat.colored(UiFormat.int_text(int(summary.get("gold", 0))), Palette.color(Palette.AMBER))
+			_log.push_line("Blitz complete: %d wins, %d level-ups, +%s gold. The stage %d boss awaits." % [wins, int(summary.get("level_ups", 0)), gold, int(summary.get("end_stage", 0))])
+		Blitz.End.WIPE:
+			_log.push_line("Blitz broken at stage %d after %d wins: the squad regroups." % [int(ev[BattleEvent.KEY_DST]), wins])
+		_:
+			_log.push_line("Blitz stopped after %d wins." % wins)

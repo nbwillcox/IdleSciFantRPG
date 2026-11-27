@@ -9,9 +9,12 @@ extends Node
 ## (real time, any speed) while the boss defeat sequence and fanfare play. Purely
 ## presentational: the sim's ticks and results are the same with or without a hold.
 ##
+## Blitz (unlocked by ascending): a rush to the next boss runs the ticks at blitz_speed instead
+## of the chosen speed, then play returns to that speed for the boss. Only real time changes.
+##
 ## Dev-only user args (after `--` on the command line): --seed=N, --party=N, --stage=N,
-## --level=N, --gold=N, --regroup=N (wins still owed after a wipe), --new. Any of them starts
-## a fresh run and turns saving off.
+## --level=N, --gold=N, --regroup=N (wins still owed after a wipe), --ascensions=N, --blitz
+## (starts a rush at once), --new. Any of them starts a fresh run and turns saving off.
 ## --offline=N simulates N seconds away at start (preview of the catch-up summary).
 
 const SEED_ARG: String = "--seed="
@@ -22,9 +25,11 @@ const GOLD_ARG: String = "--gold="
 const REGROUP_ARG: String = "--regroup="
 const NEW_ARG: String = "--new"
 const ARTIFACTS_ARG: String = "--artifacts="
+const ASCENSIONS_ARG: String = "--ascensions="
+const BLITZ_ARG: String = "--blitz"
 const USEC_PER_MS: int = 1000
 const SECONDS_PER_HOUR: int = 3600
-const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG]
+const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG, ASCENSIONS_ARG, BLITZ_ARG]
 
 var state: GameState
 var loop: StageLoop
@@ -41,6 +46,8 @@ var _catchup_report: bool = false
 var _summary: OfflineSummary
 var _last_summary: Dictionary = {}
 var _hold_left: float = 0.0
+## The blitz state last published through Events.blitz_changed.
+var _blitz_on: bool = false
 
 
 ## Starts the idle loop, creating a new run if there is none.
@@ -61,6 +68,8 @@ func start() -> void:
 	Events.speed_changed.emit(speed_multiplier())
 	_flush()
 	Events.state_changed.emit()
+	if OS.get_cmdline_user_args().has(BLITZ_ARG):
+		start_blitz.call_deferred() # After the battle view is ready, so it shows the start.
 
 
 func stop() -> void:
@@ -221,6 +230,7 @@ func leave_run() -> void:
 	loop = null
 	_catchup_left = 0
 	_hold_left = 0.0
+	_sync_blitz()
 	EnvDirector.reset()
 
 
@@ -260,6 +270,9 @@ func buy_perk(id: StringName) -> void:
 
 
 func ascend() -> void:
+	if not AscensionRules.can_ascend(state, Data.balance):
+		return
+	stop_blitz() # A rush ends with its run.
 	var shards := AscensionRules.ascend(state, Data.balance, Data.catalog)
 	if shards < 0:
 		return
@@ -271,12 +284,58 @@ func ascend() -> void:
 	Events.state_changed.emit()
 
 
+## Starts a blitz rush to the next boss, or stops the one running (the BLITZ button).
+func toggle_blitz() -> void:
+	if is_blitzing():
+		stop_blitz()
+	else:
+		start_blitz()
+
+
+## Starts a rush to the next boss when blitz_check() allows it; returns its answer.
+func start_blitz() -> Blitz.Result:
+	var result := blitz_check()
+	if result == Blitz.Result.OK:
+		loop.start_blitz()
+		_flush()
+	return result
+
+
+## Ends the rush early; play returns to the chosen speed at once.
+func stop_blitz() -> void:
+	if not is_blitzing():
+		return
+	loop.stop_blitz(Blitz.End.STOPPED)
+	_tick_budget = 0.0
+	_flush()
+
+
 func set_active(roster_index: int, active: bool) -> void:
 	Recruiting.set_active(state, roster_index, active, Data.balance)
 	Events.state_changed.emit()
 
 
 # --- Read-only queries for menus ------------------------------------------------------
+
+func is_blitzing() -> bool:
+	return loop != null and loop.blitz != null
+
+
+## Whether a blitz rush could start now. WAIT while a boss's fall and fanfare hold the next
+## stage, or while time away is caught up.
+func blitz_check() -> Blitz.Result:
+	if state == null or loop == null:
+		return Blitz.Result.LOCKED
+	var result := Blitz.check(state, Data.balance, loop.blitz)
+	if result == Blitz.Result.OK and (is_holding() or is_catching_up()):
+		return Blitz.Result.WAIT
+	return result
+
+
+## The tick multiplier the driver runs at: blitz_speed during a rush, else the chosen speed.
+func tick_multiplier() -> int:
+	return Data.balance.blitz_speed if is_blitzing() else speed_multiplier()
+
 
 ## Flavor text shown before ascension number n (1-based).
 func ascension_lore(n: int) -> String:
@@ -306,15 +365,20 @@ func _process(delta: float) -> void:
 		return
 	if _hold_left > 0.0:
 		_hold_left = maxf(0.0, _hold_left - delta)
+		if _hold_left <= 0.0:
+			Events.state_changed.emit() # What waited on the hold (the BLITZ button) can act again.
 		return
-	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * speed_multiplier(), b.max_ticks_per_frame)
+	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * tick_multiplier(), b.max_ticks_per_frame)
 	var ran: bool = false
 	while _tick_budget >= 1.0:
 		var fighting := loop.phase == StageLoop.Phase.BATTLE
+		var rushing := loop.blitz != null
 		loop.tick()
 		_tick_budget -= 1.0
 		ran = true
-		if fighting and _won_boss():
+		# A boss win stops the frame (the hold may follow); so does a rush's end, so no tick
+		# after it runs at blitz speed.
+		if (fighting and _won_boss()) or (rushing and loop.blitz == null):
 			_tick_budget = 0.0
 			break
 	if ran:
@@ -358,6 +422,16 @@ func _flush() -> void:
 	Events.atb_updated.emit(loop.battle.atb_snapshot)
 	if changed:
 		Events.state_changed.emit()
+	_sync_blitz()
+
+
+## Publishes Events.blitz_changed when a rush has started or ended since the last call, even
+## one that ended inside catch-up, an ascension, or a new run.
+func _sync_blitz() -> void:
+	var on := is_blitzing()
+	if on != _blitz_on:
+		_blitz_on = on
+		Events.blitz_changed.emit(on)
 
 
 func _changes_menus(kind: StringName) -> bool:
@@ -379,6 +453,7 @@ func _new_run() -> void:
 	state.run_best_stage = state.stage.stage
 	state.gold = _arg_int(GOLD_ARG, 0)
 	state.stage.regroup_left = _arg_int(REGROUP_ARG, 0)
+	state.ascension.count = maxi(0, _arg_int(ASCENSIONS_ARG, 0))
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))
 	_add_dev_artifacts(_arg_int(ARTIFACTS_ARG, 0))

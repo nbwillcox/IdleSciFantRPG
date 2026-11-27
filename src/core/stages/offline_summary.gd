@@ -1,7 +1,8 @@
 class_name OfflineSummary
 extends RefCounted
-## Tallies sim events during offline catch-up: kills, gold, drops by tier, stages cleared,
-## wipes, and level-ups. Counts only; the sim already applied every effect.
+## Tallies sim events during offline catch-up or a blitz rush: kills, gold, drops by tier,
+## stages cleared (battles won), wipes, and level-ups. Counts only; the sim already applied
+## every effect.
 
 var start_stage: int = 0
 var end_stage: int = 0

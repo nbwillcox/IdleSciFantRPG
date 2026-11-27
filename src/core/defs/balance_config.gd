@@ -106,6 +106,11 @@ extends Resource
 @export var ascension_xp_pct: int = 0 ## Each ascension adds this % to all XP earned (additive).
 @export var shard_stage_divisor: int = 0 ## Ascending pays 1 Rift Shard per this many stages pushed this run. ## Per ascension, additive, on every stat.
 
+@export_group("Blitz")
+@export var blitz_unlock_ascensions: int = 0 ## Blitz unlocks once the run has ascended this many times.
+@export var blitz_speed: int = 0 ## Tick multiplier while blitzing (the fastest normal speed is the last of speed_options).
+@export var blitz_sfx_gap_pct: int = 0 ## While blitzing, an effect waits this % of sfx_min_gap_ms before it replays.
+
 @export_group("Environments")
 @export var env_hold_min_s: int = 0 ## Each environment holds for a random time in this range.
 @export var env_hold_max_s: int = 0
@@ -187,6 +192,8 @@ func validate() -> PackedStringArray:
 		problems.append("enemy count range is invalid")
 	if shard_stage_divisor <= 0:
 		problems.append("shard_stage_divisor must be > 0")
+	if blitz_unlock_ascensions < 0 or blitz_speed <= 0 or blitz_sfx_gap_pct < IntMath.PERCENT:
+		problems.append("blitz_unlock_ascensions >= 0, blitz_speed > 0, blitz_sfx_gap_pct >= 100")
 	if starter_choices <= 0:
 		problems.append("starter_choices must be > 0")
 	if party_size <= 0 or roster_max < party_size:

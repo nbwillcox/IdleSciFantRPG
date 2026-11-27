@@ -47,6 +47,9 @@ var _pack_request: HTTPRequest
 var _fanfare: AudioStreamPlayer
 ## True from a boss's fall until the next battle or the fanfare's end: no track rotation.
 var _music_held: bool = false
+## True during a blitz rush: effects replay less often (blitz_sfx_gap_pct), so 16x fights
+## sound about as busy as normal ones.
+var rushing: bool = false
 
 
 func _ready() -> void:
@@ -75,6 +78,7 @@ func _ready() -> void:
 	_apply_volumes()
 	Events.env_changed.connect(_on_env_changed)
 	Events.sim_event.connect(_on_sim_event)
+	Events.blitz_changed.connect(_on_blitz_changed)
 	Settings.changed.connect(_on_settings_changed)
 	if OS.has_feature("web") and not music_available():
 		_fetch_music_pack()
@@ -210,7 +214,8 @@ func play_sfx(sfx_name: StringName) -> void:
 	if stream == null or _voices.is_empty() or not playback_enabled:
 		return
 	var now := Time.get_ticks_msec()
-	if now - _last_played_ms.get(sfx_name, -Data.balance.sfx_min_gap_ms) < Data.balance.sfx_min_gap_ms:
+	var gap := min_gap_ms()
+	if now - _last_played_ms.get(sfx_name, -gap) < gap:
 		return
 	_last_played_ms[sfx_name] = now
 	var voice := _voices[_next_voice]
@@ -225,6 +230,16 @@ func play_sfx(sfx_name: StringName) -> void:
 		voice.volume_db -= _rng.randf_range(0.0, variants.random_volume_offset_db)
 	voice.stream = stream
 	voice.play()
+
+
+func _on_blitz_changed(active: bool) -> void:
+	rushing = active
+
+
+## The shortest time before the same effect plays again: longer during a blitz rush.
+func min_gap_ms() -> int:
+	var b := Data.balance
+	return IntMath.apply_pct(b.sfx_min_gap_ms, b.blitz_sfx_gap_pct) if rushing else b.sfx_min_gap_ms
 
 
 ## How much quieter the next effect plays: sfx_stack_db per effect already started this

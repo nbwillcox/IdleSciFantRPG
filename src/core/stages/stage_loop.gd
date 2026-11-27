@@ -2,6 +2,8 @@ class_name StageLoop
 extends RefCounted
 ## The idle loop as pure sim: battle -> resolve (gold per kill, XP, loot, stage +1 or
 ## knock-back) -> intermission -> next battle. Advance with tick(); services drain `outbox`.
+## A blitz rush (start_blitz) changes no result: the loop marks its start and end and tallies
+## it, and the tick driver runs it faster.
 
 enum Phase { BATTLE, INTERMISSION }
 
@@ -13,6 +15,8 @@ var phase: Phase = Phase.BATTLE
 var total_ticks: int = 0
 ## Every event since the last drain, battle and loop events in order.
 var outbox: Array[Dictionary] = []
+## The rush to the next boss running now (Blitz), or null. Never saved.
+var blitz: Blitz = null
 
 var _intermission_left: int = 0
 var _battle_cursor: int = 0
@@ -47,6 +51,30 @@ func restart_battle() -> void:
 	_start_battle()
 
 
+## Starts a rush to the next boss (Blitz): emits blitz with the boss stage it stops in front
+## of. Returns why not, changing nothing, when a rush cannot start.
+func start_blitz() -> Blitz.Result:
+	var result := Blitz.check(state, balance, blitz)
+	if result != Blitz.Result.OK:
+		return result
+	blitz = Blitz.new(state.stage.stage, Blitz.boss_ahead(state.stage.stage, balance))
+	_emit(BattleEvent.BLITZ, BattleEvent.NONE, BattleEvent.NONE, blitz.target, 0)
+	return result
+
+
+## Ends the rush, if one is on: blitz_end says why, on which battle's stage, and carries the
+## rush's tally.
+func stop_blitz(reason: Blitz.End = Blitz.End.STOPPED) -> void:
+	if blitz == null:
+		return
+	var done := blitz
+	blitz = null
+	var flags := BattleEvent.FLAG_BOSS if reason == Blitz.End.BOSS else 0
+	var ev := BattleEvent.make(BattleEvent.BLITZ_END, total_ticks, reason, battle.stage, done.tally.stages_cleared, flags)
+	ev[BattleEvent.KEY_SUMMARY] = done.tally.to_dict()
+	_out(ev)
+
+
 func _start_battle() -> void:
 	var fighters: Array[Combatant] = []
 	var hp_pct := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP)
@@ -77,7 +105,7 @@ func _drain_battle() -> void:
 	while _battle_cursor < battle.events.size():
 		var ev := battle.events[_battle_cursor]
 		_battle_cursor += 1
-		outbox.append(ev)
+		_out(ev)
 		var kind: StringName = ev[BattleEvent.KEY_KIND]
 		if kind == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_ENEMY):
 			_pay_kill(ev)
@@ -117,6 +145,11 @@ func _resolve() -> void:
 	if state.stage.is_regrouping():
 		flags |= BattleEvent.FLAG_REGROUP
 	_emit(BattleEvent.STAGE, BattleEvent.NONE, BattleEvent.NONE, state.stage.stage, flags)
+	if blitz != null:
+		if battle.outcome != Battle.Outcome.VICTORY:
+			stop_blitz(Blitz.End.WIPE)
+		elif state.stage.stage >= blitz.target:
+			stop_blitz(Blitz.End.BOSS)
 	phase = Phase.INTERMISSION
 	_intermission_left = balance.intermission_ticks
 	_emit(BattleEvent.INTERMISSION, BattleEvent.NONE, BattleEvent.NONE, _intermission_left, 0)
@@ -147,7 +180,7 @@ func _roll_loot() -> void:
 			state.artifacts_seen = true
 	var drop := BattleEvent.make(BattleEvent.DROP, total_ticks, item.uid, BattleEvent.NONE, item.tier, flags)
 	drop[BattleEvent.KEY_DEF] = item.def_id
-	outbox.append(drop)
+	_out(drop)
 	state.count(Records.DROPS)
 	if item.special:
 		state.count(Records.ARTIFACTS)
@@ -155,7 +188,7 @@ func _roll_loot() -> void:
 	if discarded != null:
 		var ev := BattleEvent.make(BattleEvent.DISCARD, total_ticks, discarded.uid, BattleEvent.NONE, discarded.tier, 0)
 		ev[BattleEvent.KEY_DEF] = discarded.def_id
-		outbox.append(ev)
+		_out(ev)
 	if state.auto_equip:
 		for change: PackedInt32Array in EquipRules.auto_equip(state, catalog, balance):
 			_emit(BattleEvent.EQUIP, change[0], change[1], change[2], 0)
@@ -165,8 +198,15 @@ func _unlock_environments() -> void:
 	for def: EnvironmentDef in EnvRules.unlock_new(state, catalog):
 		var ev := BattleEvent.make(BattleEvent.UNLOCK, total_ticks, BattleEvent.NONE, BattleEvent.NONE, def.unlock_stage, 0)
 		ev[BattleEvent.KEY_DEF] = def.id
-		outbox.append(ev)
+		_out(ev)
 
 
 func _emit(kind: StringName, src: int, dst: int, value: int, flags: int) -> void:
-	outbox.append(BattleEvent.make(kind, total_ticks, src, dst, value, flags))
+	_out(BattleEvent.make(kind, total_ticks, src, dst, value, flags))
+
+
+## Every event leaves through here: into the outbox, and into the rush's tally while blitzing.
+func _out(ev: Dictionary) -> void:
+	outbox.append(ev)
+	if blitz != null:
+		blitz.tally.add(ev)

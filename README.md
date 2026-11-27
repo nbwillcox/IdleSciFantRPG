@@ -25,7 +25,7 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 - Sim cost: `-s res://tools/perf_report.gd` (microseconds per tick).
 - Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`; try a tuning without editing data with `--set=gold_base=6,regroup_victories=5` (integer fields of `data/balance.tres`).
 
-Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --offline=SECONDS --open=Gear|Recruit|Ascension|Settings --env=<id> --weather=N --tod=N`. Any run-setup argument (or `--open=`) skips the title and starts a fresh run with saving turned off. `--title=starters|settings` opens that title-screen view; `--scheme=VIOLET` previews an accent scheme without saving it. `--nav=wake,down,right,accept,cancel` presses those keys after start-up (keyboard focus checks). Balance report: `--start=<unit id>` picks the first unit.
+Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --ascensions=N --blitz --offline=SECONDS --open=Gear|Recruit|Ascension|Settings --env=<id> --weather=N --tod=N` (`--blitz` starts a blitz rush at once; it needs `--ascensions=1` or more). Any run-setup argument (or `--open=`) skips the title and starts a fresh run with saving turned off. `--title=starters|settings` opens that title-screen view; `--scheme=VIOLET` previews an accent scheme without saving it. `--nav=wake,down,right,accept,cancel` presses those keys after start-up (keyboard focus checks). Balance report: `--start=<unit id>` picks the first unit.
 
 ## Content pipeline
 

@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/settings.svg" id="i_settings"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/coin.svg" id="i_coin"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/records.svg" id="i_records"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/blitz.svg" id="i_blitz"]
 [ext_resource type="PackedScene" path="res://src/scenes/records.tscn" id="14_records"]
 [ext_resource type="PackedScene" path="res://src/scenes/backup.tscn" id="15_backup"]
 [ext_resource type="PackedScene" path="res://src/scenes/controls.tscn" id="16_controls"]
@@ -263,6 +264,14 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 2
 script = ExtResource("3_speed")
+
+[node name="BlitzButton" type="Button" parent="TopBar/MenuBar"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NavButton"
+toggle_mode = true
+text = "BLITZ"
+icon = ExtResource("i_blitz")
 
 [node name="Divider2" type="VSeparator" parent="TopBar/MenuBar"]
 modulate = Color(1, 1, 1, 0.25)

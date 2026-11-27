@@ -30,6 +30,8 @@ extends RefCounted
 ## ascend        shards paid     NONE             new count       - (sent by Game)
 ## unlock        NONE            NONE             unlock stage    - (has "def": environment id)
 ## sell          pieces sold     NONE             gold earned     ARTIFACT when artifacts were sold (sent by Game)
+## blitz         NONE            NONE             boss stage      - (a rush began; it stops in front of that boss)
+## blitz_end     Blitz.End       battle's stage   stages cleared  BOSS when the boss is next (has "summary": the rush's OfflineSummary dict)
 
 const KEY_KIND: String = "kind"
 const KEY_TICK: String = "tick"
@@ -39,6 +41,7 @@ const KEY_VALUE: String = "value"
 const KEY_FLAGS: String = "flags"
 const KEY_DEF: String = "def"
 const KEY_REGROUP: String = "regroup"
+const KEY_SUMMARY: String = "summary"
 
 const BATTLE_START: StringName = &"battle_start"
 const SPAWN: StringName = &"spawn"
@@ -64,6 +67,8 @@ const RECRUIT: StringName = &"recruit"
 const ASCEND: StringName = &"ascend"
 const UNLOCK: StringName = &"unlock"
 const SELL: StringName = &"sell"
+const BLITZ: StringName = &"blitz"
+const BLITZ_END: StringName = &"blitz_end"
 
 const NONE: int = -1
 

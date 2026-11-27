@@ -20,23 +20,24 @@ const UPGRADES: StringName = &"open_upgrades"
 const ASCENSION: StringName = &"open_ascension"
 const RECORDS: StringName = &"open_records"
 const SETTINGS: StringName = &"open_settings"
+const BLITZ: StringName = &"toggle_blitz"
 
 const MENU: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"]
-const BATTLE: Array[StringName] = [GEAR, UPGRADES, ASCENSION, RECORDS, SETTINGS, SPEED_UP, SPEED_DOWN]
+const BATTLE: Array[StringName] = [GEAR, UPGRADES, ASCENSION, RECORDS, SETTINGS, SPEED_UP, SPEED_DOWN, BLITZ]
 const NAMES: Dictionary[StringName, String] = {&"ui_up": "Up", &"ui_down": "Down",
 	&"ui_left": "Left", &"ui_right": "Right", &"ui_accept": "Confirm", &"ui_cancel": "Back / close",
 	GEAR: "Gear", UPGRADES: "Upgrades", ASCENSION: "Ascension", RECORDS: "Records",
-	SETTINGS: "Settings", SPEED_UP: "Speed up", SPEED_DOWN: "Speed down"}
+	SETTINGS: "Settings", SPEED_UP: "Speed up", SPEED_DOWN: "Speed down", BLITZ: "Blitz"}
 ## Keys by layout (keycode), so letters match what is printed on the key.
 const DEFAULT_KEYS: Dictionary[StringName, Key] = {&"ui_up": KEY_UP, &"ui_down": KEY_DOWN,
 	&"ui_left": KEY_LEFT, &"ui_right": KEY_RIGHT, &"ui_accept": KEY_ENTER, &"ui_cancel": KEY_ESCAPE,
 	GEAR: KEY_I, UPGRADES: KEY_U, ASCENSION: KEY_A, RECORDS: KEY_R, SETTINGS: KEY_ESCAPE,
-	SPEED_UP: KEY_PAGEUP, SPEED_DOWN: KEY_PAGEDOWN}
+	SPEED_UP: KEY_PAGEUP, SPEED_DOWN: KEY_PAGEDOWN, BLITZ: KEY_B}
 const DEFAULT_BUTTONS: Dictionary[StringName, JoyButton] = {&"ui_up": JOY_BUTTON_DPAD_UP,
 	&"ui_down": JOY_BUTTON_DPAD_DOWN, &"ui_left": JOY_BUTTON_DPAD_LEFT,
 	&"ui_right": JOY_BUTTON_DPAD_RIGHT, &"ui_accept": JOY_BUTTON_A, &"ui_cancel": JOY_BUTTON_B,
 	GEAR: JOY_BUTTON_DPAD_LEFT, UPGRADES: JOY_BUTTON_DPAD_UP, ASCENSION: JOY_BUTTON_DPAD_RIGHT,
-	RECORDS: JOY_BUTTON_DPAD_DOWN, SETTINGS: JOY_BUTTON_START}
+	RECORDS: JOY_BUTTON_DPAD_DOWN, SETTINGS: JOY_BUTTON_START, BLITZ: JOY_BUTTON_Y}
 ## Controller axes pushed in the positive direction (the triggers).
 const DEFAULT_AXES: Dictionary[StringName, JoyAxis] = {SPEED_UP: JOY_AXIS_TRIGGER_RIGHT,
 	SPEED_DOWN: JOY_AXIS_TRIGGER_LEFT}
