@@ -8,6 +8,7 @@ extends Node
 signal applied
 
 const GLASS_SHADER: Shader = preload("res://src/fx/glass.gdshader")
+const GLASS_SOLID_SHADER: Shader = preload("res://src/fx/glass_solid.gdshader")
 const SCHEME_TYPE: StringName = &"Scheme"
 const SKIP_TYPES: Array[StringName] = [&"Scheme", &"Rarity"]
 ## Menu order for the accent swatches (default first); ids must exist as Scheme colors.
@@ -20,6 +21,9 @@ const GLOW_ALPHA: float = 0.35
 const MOTION_SWEEP: float = 1.0
 
 var glass_material: ShaderMaterial
+## Glass without a screen read, for always-visible bars. WebGL only blurs the first screen
+## copy in a frame correctly, so at most one frosted panel should be on screen at a time.
+var glass_solid_material: ShaderMaterial
 var white_texture: ImageTexture
 ## The accent currently baked into the theme.
 var accent: Color
@@ -32,6 +36,9 @@ func _ready() -> void:
 	glass_material = ShaderMaterial.new()
 	glass_material.shader = GLASS_SHADER
 	glass_material.set_shader_parameter(&"tint", Palette.color(Palette.INK))
+	glass_solid_material = ShaderMaterial.new()
+	glass_solid_material.shader = GLASS_SOLID_SHADER
+	glass_solid_material.set_shader_parameter(&"tint", Palette.color(Palette.INK))
 	accent = Palette.THEME.get_color(Palette.CYAN, Palette.PALETTE_TYPE)
 	apply()
 	_apply_window()
@@ -60,9 +67,10 @@ func apply() -> void:
 	if not Palette.THEME.has_color(id, SCHEME_TYPE):
 		id = Data.balance.default_scheme
 	_recolor(scheme_color(id))
-	glass_material.set_shader_parameter(&"accent", accent)
-	glass_material.set_shader_parameter(&"density", Settings.get_int(Settings.GLASS_PCT) / float(IntMath.PERCENT))
-	glass_material.set_shader_parameter(&"sweep", 0.0 if Settings.get_bool(Settings.REDUCE_MOTION) else MOTION_SWEEP)
+	for mat: ShaderMaterial in [glass_material, glass_solid_material]:
+		mat.set_shader_parameter(&"accent", accent)
+		mat.set_shader_parameter(&"density", Settings.get_int(Settings.GLASS_PCT) / float(IntMath.PERCENT))
+		mat.set_shader_parameter(&"sweep", 0.0 if Settings.get_bool(Settings.REDUCE_MOTION) else MOTION_SWEEP)
 	_build_icons()
 	Palette.THEME.emit_changed()
 	applied.emit()

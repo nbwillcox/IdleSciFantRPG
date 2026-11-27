@@ -28,6 +28,7 @@ func _init(b: BalanceConfig, defs: Catalog, game_state: GameState) -> void:
 
 func tick() -> void:
 	total_ticks += 1
+	state.count(Records.TICKS)
 	if phase == Phase.BATTLE:
 		battle.step()
 		_drain_battle()
@@ -65,8 +66,11 @@ func _drain_battle() -> void:
 		var ev := battle.events[_battle_cursor]
 		_battle_cursor += 1
 		outbox.append(ev)
-		if ev[BattleEvent.KEY_KIND] == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_ENEMY):
+		var kind: StringName = ev[BattleEvent.KEY_KIND]
+		if kind == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_ENEMY):
 			_pay_kill(ev)
+		elif kind == BattleEvent.SKILL and int(ev[BattleEvent.KEY_SRC]) < balance.party_size:
+			state.count(Records.SKILLS)
 
 
 ## Each kill pays gold, even in a battle that ends in a wipe.
@@ -76,6 +80,10 @@ func _pay_kill(ko: Dictionary) -> void:
 	var gold_bonus := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.GOLD) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.GOLD_PCT)
 	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
 	state.gold += gold
+	state.count(Records.KILLS)
+	state.count(Records.GOLD, gold)
+	if boss:
+		state.count(Records.BOSSES)
 	_emit(BattleEvent.GOLD, ko[BattleEvent.KEY_SRC], ko[BattleEvent.KEY_DST], gold, BattleEvent.FLAG_BOSS if boss else 0)
 
 
@@ -85,11 +93,13 @@ func _resolve() -> void:
 		var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT)
 		_award_xp(IntMath.apply_pct(xp, xp_pct))
 		_roll_loot()
+		state.count(Records.VICTORIES)
 		state.stage.on_victory()
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
 		state.run_best_stage = maxi(state.run_best_stage, state.stage.stage)
 		_unlock_environments()
 	else:
+		state.count(Records.WIPES)
 		state.stage.on_wipe(balance)
 	var flags := BattleEvent.FLAG_BOSS if StageState.is_boss_stage(state.stage.stage, balance) else 0
 	if state.stage.is_regrouping():
@@ -126,6 +136,9 @@ func _roll_loot() -> void:
 	var drop := BattleEvent.make(BattleEvent.DROP, total_ticks, item.uid, BattleEvent.NONE, item.tier, flags)
 	drop[BattleEvent.KEY_DEF] = item.def_id
 	outbox.append(drop)
+	state.count(Records.DROPS)
+	if item.special:
+		state.count(Records.ARTIFACTS)
 	var discarded := state.inventory.add(item, balance.inventory_max, balance)
 	if discarded != null:
 		var ev := BattleEvent.make(BattleEvent.DISCARD, total_ticks, discarded.uid, BattleEvent.NONE, discarded.tier, 0)

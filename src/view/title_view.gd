@@ -5,6 +5,7 @@ extends Control
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const SETTINGS_SCENE: PackedScene = preload("res://src/scenes/settings.tscn")
+const BACKUP_SCENE: PackedScene = preload("res://src/scenes/backup.tscn")
 const HOLO_TEXT: Shader = preload("res://src/fx/holo_text.gdshader")
 const GAME_KICKER: String = "IDLE"
 const GAME_TITLE: String = "SCIFANTASY"
@@ -70,6 +71,13 @@ func _ready() -> void:
 	add_child(_settings)
 	_settings.set(&"in_game", false)
 	_settings.connect(&"save_erased", _refresh_menu)
+	var backup: OverlayPanel = BACKUP_SCENE.instantiate()
+	add_child(backup)
+	_settings.connect(&"backup_requested", backup.open)
+	backup.connect(&"restored", _refresh_menu)
+	# One frosted panel at a time: the title menu hides while a menu panel is open.
+	for panel: OverlayPanel in [_settings, backup]:
+		panel.visibility_changed.connect(_on_panel_visibility.bind(panel))
 	_refresh_menu()
 	_fade_in()
 	# Dev-only previews: --title=starters or --title=settings.
@@ -197,6 +205,13 @@ func _disarm_new() -> void:
 
 func _on_settings() -> void:
 	_settings.open()
+
+
+func _on_panel_visibility(panel: OverlayPanel) -> void:
+	if panel.visible:
+		_set_title_visible(false)
+	elif not _starters.visible:
+		_set_title_visible(true)
 
 
 func _show_menu() -> void:

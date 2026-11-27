@@ -26,6 +26,8 @@ const DODGE_FONT_SIZE: int = 28
 @onready var _settings_button: Button = $TopBar/MenuBar/SettingsButton
 @onready var _settings_panel: OverlayPanel = $Overlays/Settings
 @onready var _coin: TextureRect = $TopBar/CoinIcon
+@onready var _records_panel: OverlayPanel = $Overlays/Records
+@onready var _backup_panel: OverlayPanel = $Overlays/Backup
 @onready var _intro_panel: OverlayPanel = $Overlays/Intro
 @onready var _top_bar: Control = $TopBar
 @onready var _sound_hint: Label = $SoundHint
@@ -55,6 +57,9 @@ func _ready() -> void:
 	_coin.self_modulate = Palette.color(Palette.AMBER)
 	_settings_panel.set(&"in_game", true)
 	_settings_panel.connect(&"main_menu_requested", _go_to_title)
+	_settings_panel.connect(&"backup_requested", _backup_panel.open)
+	_backup_panel.connect(&"restored", _go_to_title)
+	($TopBar/MenuBar/RecordsButton as Button).pressed.connect(_records_panel.open)
 	_speed_bar.speed_selected.connect(Game.set_speed)
 	Events.speed_changed.connect(_speed_bar.show_multiplier)
 	Events.sim_event.connect(_on_sim_event)

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<!-- Branded loading screen for the web build (ARCHITECTURE.md section 18). Colors match the
+     theme tokens: INK #0B0F1E, TEXT_2 #C9D6FF, CYAN #00F0FF. No external fonts or files. -->
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #ffffff; background: #0b0f1e; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status {
+	position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+	align-items: center; visibility: hidden; z-index: 1;
+	background:
+		repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.035) 0 1px, transparent 1px 3px),
+		radial-gradient(ellipse at 50% 60%, #16224a 0%, #0b0f1e 70%);
+	font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+.frame { position: relative; padding: 56px 72px 44px; min-width: 360px; text-align: left; }
+.frame::before, .frame::after, .frame .b1, .frame .b2 {
+	content: ""; position: absolute; width: 22px; height: 22px; border-color: #00f0ff; border-style: solid;
+}
+.frame::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.frame::after { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.frame .b1 { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.frame .b2 { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+.kicker { color: #00f0ff; font-weight: 700; letter-spacing: 0.35em; font-size: 15px; }
+.title {
+	font-weight: 800; letter-spacing: 0.08em; font-size: 56px; line-height: 1.05; margin: 4px 0 18px;
+	background: linear-gradient(180deg, #ffffff 30%, #00f0ff 100%); -webkit-background-clip: text;
+	background-clip: text; color: transparent;
+}
+.track { height: 3px; background: rgba(201, 214, 255, 0.16); border-radius: 2px; overflow: hidden; }
+.fill {
+	height: 100%; width: 0%; background: #00f0ff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.8);
+	transition: width 0.2s ease-out;
+}
+.fill.indeterminate { width: 30%; animation: sweep 1.4s ease-in-out infinite; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.line { display: flex; justify-content: space-between; margin-top: 12px; color: #c9d6ff; font-size: 13px; letter-spacing: 0.2em; }
+#status-notice {
+	display: none; margin: 24px 2rem 0; padding: 1rem; max-width: 560px; color: #ffffff;
+	border: 1px solid #ff2e9a; background: rgba(255, 46, 154, 0.12); line-height: 1.4; text-align: center;
+}
+@media (prefers-reduced-motion: reduce) { .fill.indeterminate { animation: none; width: 100%; opacity: 0.4; } }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>Your browser does not support JavaScript.</noscript>
+<div id="status">
+	<div class="frame"><i class="b1"></i><i class="b2"></i>
+		<div class="kicker">IDLE</div>
+		<div class="title">SCIFANTASY</div>
+		<div class="track"><div id="status-fill" class="fill indeterminate"></div></div>
+		<div class="line"><span>OPENING THE RIFT</span><span id="status-percent"></span></div>
+	</div>
+	<div id="status-notice"></div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusFill = document.getElementById('status-fill');
+	const statusPercent = document.getElementById('status-percent');
+	const statusNotice = document.getElementById('status-notice');
+	let initializing = true;
+
+	function show() {
+		statusOverlay.style.visibility = 'visible';
+	}
+
+	function hide() {
+		statusOverlay.remove();
+		initializing = false;
+	}
+
+	function fail(err) {
+		console.error(err);
+		const text = err instanceof Error ? err.message : (typeof err === 'string' ? err : 'An unknown error occurred.');
+		statusNotice.textContent = '';
+		text.split('\n').forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+		statusNotice.style.display = 'block';
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	show();
+	if (missing.length !== 0) {
+		fail('This browser is missing features the game needs:\n' + missing.join('\n'));
+		return;
+	}
+	engine.startGame({
+		'onProgress': function (current, total) {
+			if (current > 0 && total > 0) {
+				const pct = Math.min(100, Math.round(current / total * 100));
+				statusFill.classList.remove('indeterminate');
+				statusFill.style.width = pct + '%';
+				statusPercent.textContent = pct + '%';
+			}
+		},
+	}).then(hide, fail);
+}());
+</script>
+</body>
+</html>

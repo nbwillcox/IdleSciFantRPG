@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.8. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
+**Status:** v0.9. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -198,7 +198,7 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 - Fonts (SIL OFL): Orbitron for headings and the logo, Rajdhani for UI; tracked small caps for section labels.
 
 **Holo glass UI (v0.5).** Minimal, light, and fast:
-- **Glass panels** (`src/fx/glass.gdshader`, drawn by `GlassPanel`): a frosted blur of whatever is behind (one mip-blurred screen copy per frame, four taps), tinted toward INK by the player's glass density, with a hairline accent border, corner brackets, faint screen-fixed scanlines, a soft top sheen, and a slow diagonal sweep. All panels share one material. Used by menus, the top bar, the log, and the title menu.
+- **Glass panels** (`src/fx/glass.gdshader`, drawn by `GlassPanel`): a frosted blur of whatever is behind (a 16-tap golden-angle spiral rotated per pixel, on a mip level where the platform builds one; WebGL builds none, so the spiral does the work), tinted toward INK by the player's glass density, with a hairline accent border, corner brackets, faint screen-fixed scanlines, a soft top sheen, and a slow diagonal sweep. Menus and the title menu use this frosted glass. The always-visible top bar and log use `glass_solid.gdshader` (the same look with a translucent tint and no screen read), so a battle with no menu open makes no screen copies at all, and at most one frosted panel is visible at a time (the title menu hides while Settings or Backup is open).
 - **Controls:** thin-outline buttons that fill with the accent on hover; nav buttons with an accent underline; title buttons with an accent bar; hairline sliders and accent toggles (drawn by UiTheme so they follow the scheme); slim rounded bars with a soft glow.
 - **Icons:** hand-drawn SVG line icons in `assets/ui/icons/` (no third-party assets).
 - **Field:** holographic ground rings under units (accent for the party, magenta for enemies), a top and bottom vignette, small accent skill callouts, and floating numbers that stack instead of overlapping.
@@ -251,7 +251,9 @@ Idle SciFi RPG/
 ## 14. Persistence and offline play
 
 - Player preferences (volumes, scheme, glass density, motion and feedback toggles, full screen) live in `user://settings.cfg`, separate from the run. Older saves' volumes are carried over once.
-- File: `user://save.json`. Fields: `version`, `seed`, `last_seen_unix`, `stage`, `level`, `xp`, `gold`, `ascensions`, `ascension_bonus`, `roster`, `party`, `gear`, `env`, `settings` (speed, `intro_seen`), `rng_states`, `upgrades` (level by track id), `regroup_left`. Missing fields load with defaults, so older saves keep working.
+- **Backup and restore (v0.9):** Settings → Backup and Restore shows the save as one base64 line to copy, and takes one pasted back (validated, two presses; the restored run's time away starts at the restore).
+- **Records (v0.9):** lifetime counters in `records` (kills, bosses, victories, wipes, gold earned, drops, artifacts, party skills used, ticks played), kept through ascension; the Records screen (bar-chart button in the top bar) shows them with this run's start and best stage.
+- File: `user://save.json`. Fields: `version`, `seed`, `last_seen_unix`, `stage`, `level`, `xp`, `gold`, `ascensions`, `ascension_bonus`, `roster`, `party`, `gear`, `env`, `settings` (speed, `intro_seen`), `rng_states`, `upgrades` (level by track id), `regroup_left`, `shards`, `perks`, `run_start_stage`, `run_best_stage`, `records`. Missing fields load with defaults, so older saves keep working.
 - Autosave every 30 s and on focus loss. Write to a temp file, then rename.
 - **Offline:** elapsed time is capped at 8 hours (*assumed*). The sim fast-forwards in chunks behind a progress overlay, then shows a summary: kills, gold, drops, stages cleared, and level-ups.
 
@@ -295,7 +297,8 @@ Idle SciFi RPG/
 ## 18. Build, export, deploy
 
 - **Web export preset:** Thread Support off; Compatibility renderer; output `build/web/index.html`; excludes `assets/audio/music/*`. A second preset, "Web Music", exports only the music to `build/web/music.pck` (`--export-pack "Web Music" build/web/music.pck`). Standard 4.7.2 export templates are installed at `%APPDATA%\Godot\export_templates\4.7.2.stable\`.
-- **Local check:** serve `build/web` with any static server and open it in a browser.
+- **Loading screen:** `web/shell.html` is the custom HTML shell: the logo, corner brackets, and a glowing progress bar in the theme colors (no external fonts or files).
+- **Local check:** serve `build/web` with any static server and open it in a browser. Python's `http.server` lets the browser reuse a stale `index.pck`; after re-exporting, force a fresh fetch (or use a private window) before judging a change.
 - **Deploy (M10):** GitHub Actions exports with the standard Godot 4.7.2 build and uploads `build/web` to GitHub Pages. Expected URL: `https://nbwillcox.github.io/IdleSciFantRPG/`.
 - **Visibility:** a free GitHub account can only publish Pages from a public repo, so the source is visible. LICENSE still reserves all rights.
 - **Git:** commit `project.godot`, `export_presets.cfg`, and `.import` files; ignore `.godot/` and `build/`.
@@ -388,3 +391,9 @@ Changes from v0.7 (v0.8):
 
 25. Rift Shards and six Rift Perks; ascension adds +25% XP per ascension (section 8).
 26. Upgrade and perk prices always rise by at least 1 (rounding fix).
+
+Changes from v0.8 (v0.9):
+
+27. Lifetime records and the Records screen; save backup and restore (section 14).
+28. Branded web loading screen (section 18).
+29. Frosted glass uses a spiral blur that works without mipmaps; bars use solid glass (section 12).

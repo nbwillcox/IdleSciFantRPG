@@ -6,11 +6,14 @@ extends Control
 
 ## Extra pixels drawn past each edge (for hosts whose content margins inset this control).
 @export var bleed: float = 0.0
+## Frosted panels blur what is behind them (menus). Solid ones use a translucent tint and never
+## read the screen (always-visible bars), which keeps battles cheap and WebGL-safe.
+@export var frosted: bool = true
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	material = UiTheme.glass_material
+	material = UiTheme.glass_material if frosted else UiTheme.glass_solid_material
 	resized.connect(queue_redraw)
 
 

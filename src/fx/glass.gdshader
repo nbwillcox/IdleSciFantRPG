@@ -8,7 +8,8 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform vec4 accent : source_color = vec4(0.0, 0.941, 1.0, 1.0);
 uniform vec4 tint : source_color = vec4(0.043, 0.059, 0.118, 1.0);
 uniform float density : hint_range(0.0, 1.0) = 0.6;
-uniform float blur_lod : hint_range(0.0, 6.0) = 3.2;
+uniform float blur_lod : hint_range(0.0, 6.0) = 2.0;
+uniform float blur_radius_px = 18.0;
 uniform float border_alpha : hint_range(0.0, 1.0) = 0.28;
 uniform float bracket_px = 22.0;
 uniform float bracket_width_px = 2.0;
@@ -16,20 +17,23 @@ uniform float scan_alpha : hint_range(0.0, 0.2) = 0.035;
 uniform float sheen_alpha : hint_range(0.0, 0.3) = 0.07;
 uniform float sweep : hint_range(0.0, 1.0) = 1.0;
 
-vec3 frosted(vec2 uv, vec2 texel) {
-	// Four offset taps on a high mip level smooth out the blocky mip blur.
-	vec2 o = texel * 6.0;
-	vec3 sum = textureLod(screen_tex, uv + vec2(o.x, o.y), blur_lod).rgb;
-	sum += textureLod(screen_tex, uv + vec2(-o.x, o.y), blur_lod).rgb;
-	sum += textureLod(screen_tex, uv + vec2(o.x, -o.y), blur_lod).rgb;
-	sum += textureLod(screen_tex, uv + vec2(-o.x, -o.y), blur_lod).rgb;
-	return sum * 0.25;
+// A 16-tap golden-angle spiral, rotated per pixel. Mip levels smooth it further where the
+// platform builds them (desktop); WebGL ignores the level, and the spiral alone still frosts.
+vec3 frosted(vec2 uv, vec2 texel, float spin) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < 16; i++) {
+		float r = sqrt((float(i) + 0.5) / 16.0) * blur_radius_px;
+		float a = float(i) * 2.39996 + spin;
+		sum += textureLod(screen_tex, uv + vec2(cos(a), sin(a)) * r * texel, blur_lod).rgb;
+	}
+	return sum / 16.0;
 }
 
 void fragment() {
 	vec2 px = max(fwidth(UV), vec2(1e-5));
 	vec2 dist = min(UV, 1.0 - UV) / px;
-	vec3 col = mix(frosted(SCREEN_UV, SCREEN_PIXEL_SIZE), tint.rgb, density);
+	float spin = fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+	vec3 col = mix(frosted(SCREEN_UV, SCREEN_PIXEL_SIZE, spin), tint.rgb, density);
 	// Soft light from the top edge, like light caught in the glass.
 	col += vec3(1.0) * sheen_alpha * pow(1.0 - UV.y, 3.0);
 	// Hairline scanlines, fixed to the screen so they never swim.

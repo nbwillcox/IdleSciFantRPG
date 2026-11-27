@@ -6,6 +6,7 @@ extends OverlayPanel
 
 signal main_menu_requested
 signal save_erased
+signal backup_requested
 
 const FRAME: Vector2 = Vector2(1280, 700)
 const LABEL_WIDTH: float = 230.0
@@ -94,6 +95,14 @@ func build() -> void:
 	_main_menu.focus_mode = Control.FOCUS_NONE
 	_main_menu.pressed.connect(_on_main_menu)
 	right.add_child(_main_menu)
+	var backup := Button.new()
+	backup.text = "BACKUP AND RESTORE"
+	backup.focus_mode = Control.FOCUS_NONE
+	backup.pressed.connect(func() -> void:
+		Audio.play_sfx(&"click")
+		close()
+		backup_requested.emit())
+	right.add_child(backup)
 	_reset_note = Label.new()
 	_reset_note.theme_type_variation = &"Small"
 	_reset_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

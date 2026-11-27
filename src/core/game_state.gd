@@ -21,6 +21,8 @@ var shards: int = 0 ## Rift Shards, earned by ascending, spent on Rift Perks.
 var perks: Dictionary[StringName, int] = {} ## Rift Perk levels by RiftPerkDef id.
 var run_start_stage: int = 0 ## Stage this run (since the last ascension) began at.
 var run_best_stage: int = 0 ## Deepest stage this run has reached.
+## Lifetime records (never reset): see Records.KEYS. Counted by StageLoop.
+var records: Dictionary[StringName, int] = {}
 
 
 ## A fresh run. `units` is the starting roster; the first party_size of them are active.
@@ -63,7 +65,7 @@ func to_dict() -> Dictionary:
 		"party": Array(party), "hires": hires, "gear": bag, "next_item_uid": next_item_uid,
 		"unlocked_envs": envs, "artifacts_seen": artifacts_seen, "auto_equip": auto_equip,
 		"upgrades": bought, "shards": shards, "perks": perk_levels,
-		"run_start_stage": run_start_stage, "run_best_stage": run_best_stage,
+		"run_start_stage": run_start_stage, "run_best_stage": run_best_stage, "records": _records_dict(),
 		"rng_states": rng.to_dict(),
 	}
 
@@ -97,9 +99,24 @@ static func from_dict(d: Dictionary) -> GameState:
 	var perk_levels: Dictionary = d.get("perks", {})
 	for id: Variant in perk_levels:
 		state.perks[StringName(str(id))] = int(perk_levels[id])
+	var saved_records: Dictionary = d.get("records", {})
+	for key: Variant in saved_records:
+		state.records[StringName(str(key))] = int(saved_records[key])
 	state.run_start_stage = int(d.get("run_start_stage", 1))
 	state.run_best_stage = int(d.get("run_best_stage", state.stage.stage))
 	return state
+
+
+func _records_dict() -> Dictionary:
+	var out: Dictionary = {}
+	for key: StringName in records:
+		out[String(key)] = records[key]
+	return out
+
+
+## Adds `amount` to a lifetime record.
+func count(key: StringName, amount: int = 1) -> void:
+	records[key] = records.get(key, 0) + amount
 
 
 func has_unit(def_id: StringName) -> bool:
