@@ -18,7 +18,7 @@ The engine's full license text, including its third-party components, is shown i
 | Orbitron (Reserved Font Name "Orbitron"), Copyright 2018 The Orbitron Project Authors | `src/ui/fonts/orbitron/Orbitron-Variable.ttf` | SIL Open Font License 1.1 (`src/ui/fonts/orbitron/OFL.txt`) | github.com/google/fonts, `ofl/orbitron` |
 | Rajdhani, Copyright (c) 2014 Indian Type Foundry | `src/ui/fonts/rajdhani/Rajdhani-{Medium,SemiBold,Bold}.ttf` | SIL Open Font License 1.1 (`src/ui/fonts/rajdhani/OFL.txt`) | github.com/google/fonts, `ofl/rajdhani` |
 
-The fonts are unmodified. The Orbitron file was renamed from `Orbitron[wght].ttf`.
+The fonts are unmodified. The Orbitron file was renamed from `Orbitron[wght].ttf`. The art gallery page (`/gallery/` on the live site) serves the same files with their `OFL.txt` beside them.
 
 ## Generated assets and the models behind them
 

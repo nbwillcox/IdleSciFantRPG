@@ -1,8 +1,8 @@
 extends OverlayPanel
 ## Settings (ARCHITECTURE.md section 12): audio, accent scheme and glass density, motion and
 ## feedback, full screen, and run actions. Values live in the Settings autoload; this view only
-## reads and sets them. In game it offers Main Menu and a guarded Reset Save; on the title
-## screen, a guarded Erase Save.
+## reads and sets them. In game it offers Main Menu, Art Gallery, and a guarded Reset Save; on
+## the title screen, a guarded Erase Save.
 
 signal main_menu_requested
 signal save_erased
@@ -35,6 +35,7 @@ var _checks: Dictionary[StringName, CheckButton] = {}
 var _swatches: Dictionary[StringName, Button] = {}
 var _run_header: Label
 var _main_menu: Button
+var _gallery: Button
 var _reset_note: Label
 var _reset: Button
 var _armed: bool = false
@@ -95,6 +96,14 @@ func build() -> void:
 	_main_menu.focus_mode = Control.FOCUS_NONE
 	_main_menu.pressed.connect(_on_main_menu)
 	right.add_child(_main_menu)
+	_gallery = Button.new()
+	_gallery.text = GalleryLink.BUTTON_TEXT
+	_gallery.tooltip_text = GalleryLink.BUTTON_TIP
+	_gallery.focus_mode = Control.FOCUS_NONE
+	_gallery.pressed.connect(func() -> void:
+		Audio.play_sfx(&"click")
+		GalleryLink.open())
+	right.add_child(_gallery)
 	var backup := Button.new()
 	backup.text = "BACKUP AND RESTORE"
 	backup.focus_mode = Control.FOCUS_NONE
@@ -126,6 +135,8 @@ func refresh() -> void:
 	_refresh_swatch_state()
 	_run_header.text = "RUN" if in_game else "DATA"
 	_main_menu.visible = in_game
+	# The title screen has its own Art Gallery button.
+	_gallery.visible = in_game
 	var can_erase := in_game or SaveService.has_save()
 	_reset_note.visible = can_erase
 	_reset.visible = can_erase

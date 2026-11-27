@@ -1,6 +1,7 @@
 extends Control
 ## Title screen (ARCHITECTURE.md section 12): nothing runs until the player picks. Continue
-## loads the save; New Game shows four random starters; Settings works here too; Quit on desktop.
+## loads the save; New Game shows four random starters; Settings works here too; Art Gallery
+## opens the gallery page in the browser; Quit on desktop.
 ## The backdrop is a random environment plate, and its music family plays.
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
@@ -25,6 +26,7 @@ var _backdrop: TitleBackdrop
 var _continue: Button
 var _continue_detail: Label
 var _new: Button
+var _gallery: Button
 var _quit: Button
 var _settings: OverlayPanel
 var _credits: OverlayPanel
@@ -152,6 +154,8 @@ func _build_menu(parent: Control) -> void:
 	column.add_child(detail_row)
 	_new = _menu_button(column, NEW_TEXT, _on_new_game)
 	_menu_button(column, "SETTINGS", _on_settings)
+	_gallery = _menu_button(column, GalleryLink.BUTTON_TEXT, _on_gallery)
+	_gallery.tooltip_text = GalleryLink.BUTTON_TIP
 	_menu_button(column, "CREDITS", func() -> void: _credits.open())
 	_quit = _menu_button(column, "QUIT", get_tree().quit)
 	_quit.visible = not OS.has_feature("web")
@@ -210,6 +214,10 @@ func _disarm_new() -> void:
 
 func _on_settings() -> void:
 	_settings.open()
+
+
+func _on_gallery() -> void:
+	GalleryLink.open()
 
 
 func _on_panel_visibility(panel: OverlayPanel) -> void:

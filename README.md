@@ -6,6 +6,8 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 
 **Play:** https://nbwillcox.github.io/IdleSciFantRPG/ (deployed by GitHub Actions on every push to `main`).
 
+**Art gallery:** https://nbwillcox.github.io/IdleSciFantRPG/gallery/ — every hero, enemy, boss, background, and icon in the game, in tabs. Also linked from the title menu and the in-game Settings panel.
+
 ## Stack
 
 - Godot 4.7.2 standard build, GDScript only
@@ -32,6 +34,7 @@ Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N -
 - Render one kind of job at a time: SDXL and ACE-Step do not fit in 12 GB of VRAM together, and an interleaved queue swaps models on every job.
 - Sound effects: `-s res://tools/gen_sfx.gd` (synthesized in code; `-- --only=gunshot,slash` renders a few). After `--import`, `-s res://tools/gen_sfx.gd -- --reel` writes `build/sfx_preview/sfx_preview.wav` (every sound, rapid-fire repeats, and a real fight) with cue times in `sfx_preview.txt`.
 - Theme: `python tools/gen_theme.py src/ui/theme.tres`.
+- Art gallery: `-s res://tools/gen_gallery.gd -- --out=build/web/gallery` (CI runs it on every deploy). Any image added under `assets/` joins the gallery automatically: art a unit, enemy, or environment uses takes its in-game name and text, and other images go to their folder's tab.
 
 ## License
 

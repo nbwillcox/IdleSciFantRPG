@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art Gallery · Idle SciFi RPG</title>
+<meta name="description" content="Every hero, enemy, boss, battlefield, and icon painted for Idle SciFi RPG.">
+<meta name="theme-color" content="#0b0f1e">
+<!-- Art gallery (ARCHITECTURE.md section 18). tools/gen_gallery.gd copies this page, the fonts,
+     and the art into build/web/gallery and writes art.js, the manifest this page reads. -->
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="hero">
+	<div class="hero-inner">
+		<div class="frame"><i class="b1"></i><i class="b2"></i>
+			<p class="kicker" id="game-name">IDLE SCIFI RPG</p>
+			<h1 class="title">Art Gallery</h1>
+			<p class="lede">Every hero, enemy, boss, battlefield, and icon made for the game. New art shows up here with each update.</p>
+			<p class="summary" id="summary"></p>
+		</div>
+		<a class="play" href="../">Play the game <span aria-hidden="true">→</span></a>
+	</div>
+</header>
+
+<nav class="tabs" aria-label="Gallery sections">
+	<div class="tabs-inner" role="tablist" id="tabs"></div>
+</nav>
+
+<main id="main" class="main">
+	<noscript><p class="notice">The gallery needs JavaScript to show the art.</p></noscript>
+</main>
+
+<footer class="footer">
+	<p>Sprites and battlefield plates were generated locally with Stability AI SDXL 1.0 and upscaled with Real-ESRGAN. Interface icons were drawn for the game. Type: Orbitron and Rajdhani (SIL Open Font License 1.1).</p>
+	<p><span id="footer-game">Idle SciFi RPG</span> <span id="footer-version"></span> · All rights reserved.</p>
+</footer>
+
+<dialog class="viewer" id="viewer" aria-labelledby="viewer-name">
+	<div class="viewer-inner">
+		<button class="nav prev" id="viewer-prev" type="button" aria-label="Previous image">‹</button>
+		<figure class="viewer-art" id="viewer-art">
+			<img id="viewer-img" alt="">
+		</figure>
+		<button class="nav next" id="viewer-next" type="button" aria-label="Next image">›</button>
+		<aside class="viewer-info">
+			<p class="viewer-tab" id="viewer-tab"></p>
+			<h2 class="viewer-name" id="viewer-name"></h2>
+			<ul class="tags" id="viewer-tags"></ul>
+			<p class="viewer-text" id="viewer-text"></p>
+			<div class="viewer-skills" id="viewer-skills-wrap">
+				<p class="label">Skills</p>
+				<ul class="skills" id="viewer-skills"></ul>
+			</div>
+			<p class="viewer-meta"><span id="viewer-count"></span> · <span id="viewer-size"></span></p>
+			<a class="viewer-open" id="viewer-open" target="_blank" rel="noopener">Open full size <span aria-hidden="true">↗</span></a>
+		</aside>
+		<button class="close" id="viewer-close" type="button" aria-label="Close">×</button>
+	</div>
+</dialog>
+
+<script src="art.js"></script>
+<script src="gallery.js"></script>
+</body>
+</html>
