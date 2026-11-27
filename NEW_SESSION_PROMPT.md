@@ -7,7 +7,7 @@ Read ARCHITECTURE.md (v1.0, the design source of truth), README.md, and THIRD_PA
 This is a hobby project, not a AAA studio. Prefer small, fun, visible improvements over big new systems. Keep the game light and fast.
 
 ## Where things stand (1.0 shipped 2026-11-26)
-1.0 is live on Pages, and the Windows exe is a CI artifact (IdleSciFantasy-windows). ARCHITECTURE.md section 21 logs every change since v0.2.
+1.0 is live on Pages, and the Windows exe is a CI artifact (IdleSciFiRPG-windows). ARCHITECTURE.md section 21 logs every change since v0.2.
 - Flow: title screen (Continue, New Game with a pick of 4 random starters, Settings, Credits, Quit on desktop) -> battle. Settings -> Save and Exit returns to the title.
 - Sim (src/core): FF-style ATB, 20 units (channels MELEE / RANGED / CASTER; flavors GUN_MAGIC, MAGITEK, MAGICAL_ENGINEERING, STEAMPUNK), skills, 8 stage-gated enemy types, 2 alternating bosses (Null Warden, Clockwork Colossus), regroup, loot with six rarities and junk selling, gold upgrades, ascension with Rift Shards and six Rift Perks, lifetime records, offline catch-up.
 - UI: holo glass menus, five accent schemes, hand-drawn SVG icons, branded web loader.
@@ -47,7 +47,7 @@ Music is fine. The sound effects need work: gunshots should sound like gunshots,
 - Verify: render a preview reel (all sounds back to back, one file in the project folder) for me to listen to before wiring them in. Add tests that every channel maps to an existing sound, every catalog sound loads, peaks stay under the limit, and lengths stay within bounds. Confirm the web build still plays them.
 
 ### 2. Small polish batch
-- Displayed name: the title screen and web loader show "IDLE / SCIFANTASY", the credits say "IDLE SCIFANTASY", and the Windows exe is "Idle SciFantasy". Align these to "Idle SciFi RPG", and keep or drop the tagline "An endless rift roguelite" (ask).
+- Displayed name: done 2026-11-27. The title screen, web loader, credits, and Windows exe all say "Idle SciFi RPG" (tests/test_branding.gd keeps them in step); the tagline "An endless rift roguelite" stays.
 - Hit feedback to match the new audio: per-channel hit flashes or sparks, a boss intro card, and optional light screen shake (setting, off by default).
 - Keyboard and controller navigation for menus (focus order, gamepad confirm and back).
 - Phone and tablet browsers: check touch and small-screen layout on the web build. Fix anything broken; no full mobile redesign.

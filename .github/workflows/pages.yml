@@ -55,11 +55,11 @@ jobs:
       - name: Export Windows build (workflow artifact, not published)
         run: |
           mkdir -p build/windows
-          ./godot --headless --path . --export-release "Windows Desktop" build/windows/IdleSciFantasy.exe
+          ./godot --headless --path . --export-release "Windows Desktop" build/windows/IdleSciFiRPG.exe
 
       - uses: actions/upload-artifact@v4
         with:
-          name: IdleSciFantasy-windows
+          name: IdleSciFiRPG-windows
           path: build/windows
 
       - uses: actions/configure-pages@v5

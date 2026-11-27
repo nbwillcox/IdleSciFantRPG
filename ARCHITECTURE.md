@@ -303,7 +303,7 @@ Idle SciFi RPG/
 ## 18. Build, export, deploy
 
 - **Web export preset:** Thread Support off; Compatibility renderer; output `build/web/index.html`; excludes `assets/audio/music/*`. A second preset, "Web Music", exports only the music to `build/web/music.pck` (`--export-pack "Web Music" build/web/music.pck`). Standard 4.7.2 export templates are installed at `%APPDATA%\Godot\export_templates\4.7.2.stable\`.
-- **Windows build (v1.0):** preset "Windows Desktop" exports one self-contained `build/windows/IdleSciFantasy.exe` (pck embedded, no console). CI builds it on every push as a downloadable workflow artifact; nothing is published as a release.
+- **Windows build (v1.0):** preset "Windows Desktop" exports one self-contained `build/windows/IdleSciFiRPG.exe` (pck embedded, no console). CI builds it on every push as a downloadable workflow artifact; nothing is published as a release.
 - **Credits (v1.0):** Title → Credits lists the version (`application/config/version`), the models behind the art and music, the fonts, and the Godot Engine license text from `Engine.get_license_text()`, which every exported build must carry.
 - **Art gallery:** a static page at `<site>/gallery/` shows every image under `assets/` (audio skipped) in tabs: Heroes, Enemies, Bosses, Backgrounds, Icons, and More for anything else. `tools/gallery/gallery_manifest.gd` builds the list: art a definition points at takes its tab, name, tags, skills, and flavor text from that definition; any other image takes its folder's tab and a name from its file name, so new art needs no gallery edit. `tools/gen_gallery.gd -- --out=build/web/gallery` copies the page (`web/gallery/`), the game fonts with their OFL texts, and the art, and writes `art.js`; CI runs it after the web export. The title menu and the in-game Settings panel have an Art Gallery button (`GalleryLink`): the web build opens its own `gallery/` in a new tab, desktop builds open the live site. Tests check that every asset image appears once.
 - **Loading screen:** `web/shell.html` is the custom HTML shell: the logo, corner brackets, and a glowing progress bar in the theme colors (no external fonts or files).
@@ -421,3 +421,7 @@ Changes after v1.0 (audio pass):
 Changes after v1.0 (art gallery):
 
 35. Art gallery page at `<site>/gallery/`, built from every image under `assets/` on each deploy, with an Art Gallery button on the title menu and in the in-game Settings panel (section 18).
+
+Changes after v1.0 (name):
+
+36. One name everywhere: the title logo (IDLE / SCIFI RPG), the web loader, the credits, and the Windows exe (`IdleSciFiRPG.exe`, product name "Idle SciFi RPG", CI artifact `IdleSciFiRPG-windows`) all match `application/config/name`. The tagline stays (section 18).

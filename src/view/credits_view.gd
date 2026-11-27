@@ -4,7 +4,7 @@ extends OverlayPanel
 ## build must carry. Reads Engine for the license so it always matches the build.
 
 const FRAME: Vector2 = Vector2(1240, 820)
-const CREDITS: String = """[b]IDLE SCIFANTASY[/b]  ·  version %s
+const CREDITS: String = """[b]IDLE SCIFI RPG[/b]  ·  version %s
 Design and direction: nbwillcox. Built with Claude Code.
 All rights reserved.
 
