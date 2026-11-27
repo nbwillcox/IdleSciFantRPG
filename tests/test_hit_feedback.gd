@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
-## Hit feedback (ARCHITECTURE.md section 12): sparks shaped by the attacker's channel, the
-## boss intro card, and the opt-in battlefield shake on heavy hits.
+## Hit feedback (ARCHITECTURE.md section 12): sparks shaped by the attacker's channel, falls,
+## skill and status effects, enemies warping in, popping damage numbers, the boss intro card,
+## and the opt-in battlefield shake on heavy hits.
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const LONG_DELTA: float = 1.0
@@ -56,10 +57,99 @@ func test_sparks_follow_the_attacker() -> void:
 	for _i: int in sparks.pool_size() + 5:
 		_emit(BattleEvent.HIT, 0, foe, 1, 0)
 	check_eq(sparks.active_count(), sparks.pool_size(), "a full pool reuses the oldest spark")
+	sparks._process(LONG_DELTA)
+	_emit(BattleEvent.KO, 0, foe, 0, BattleEvent.FLAG_ENEMY)
+	check_eq(sparks.last_kind(), HitSparkPool.Kind.KO, "a fall bursts")
 	_battle(10, &"null_warden", BattleEvent.FLAG_BOSS)
 	_emit(BattleEvent.HIT, foe, 1, 1, 0)
 	check_eq(sparks.last_kind(), HitSparkPool.Kind.SLAM, "a boss slams")
+	var before := sparks.active_count()
+	_emit(BattleEvent.KO, 0, foe, 0, BattleEvent.FLAG_ENEMY | BattleEvent.FLAG_BOSS)
+	check_eq(sparks.active_count(), before, "a boss's fall is the defeat sequence's, not a burst")
+	_battle(11, &"rift_hound", 0)
 	_close(view)
+
+
+func test_effects_scale_with_the_target() -> void:
+	var view := _open()
+	var foe: int = balance.party_size
+	_battle(9, &"rift_hound", 0)
+	var regular: float = view.call("_fx_size", view.call("enemy_slots")[0])
+	_battle(10, &"null_warden", BattleEvent.FLAG_BOSS)
+	var boss: float = view.call("_fx_size", view.call("enemy_slots")[0])
+	check(boss > regular, "sparks on a boss are bigger (%.2f vs %.2f)" % [boss, regular])
+	check(boss <= 1.5 and regular >= 0.7, "and stay within bounds")
+	_emit(BattleEvent.HIT, 0, foe, 1, 0)
+	_close(view)
+
+
+func test_skills_and_status_have_effects() -> void:
+	var view := _open()
+	var fx: SkillFxPool = view.get_node("SkillFx")
+	check(fx.get_index() < view.get_node("HitSparks").get_index(), "hit sparks draw over skill effects")
+	check_eq(fx.mouse_filter, Control.MOUSE_FILTER_IGNORE, "effects never block clicks")
+	var foe: int = balance.party_size
+	_battle(3, &"hex_turret", 0)
+	var cases: Array[Array] = [
+		[BattleEvent.SKILL, 1, BattleEvent.NONE, &"cleave", SkillFxPool.Kind.CAST, "a skill lights a sigil"],
+		[BattleEvent.HEAL, 2, 0, &"", SkillFxPool.Kind.HEAL, "a heal blooms"],
+		[BattleEvent.SHIELD, 1, 1, &"", SkillFxPool.Kind.SHIELD, "a shield goes up"],
+		[BattleEvent.SKILL, foe, BattleEvent.NONE, &"overclock", SkillFxPool.Kind.ENRAGE, "an enrage flares"],
+		[BattleEvent.GOLD, 0, foe, &"", SkillFxPool.Kind.COIN, "gold glints"],
+		[BattleEvent.LEVEL_UP, 0, 0, &"", SkillFxPool.Kind.LEVEL_UP, "a level-up raises a pillar"],
+	]
+	for c: Array in cases:
+		_emit(c[0], c[1], c[2], 10, 0, c[3])
+		check_eq(fx.last_kind(), c[4], c[5])
+	var summoned := BattleEvent.make(BattleEvent.SPAWN, 5, foe + 1, 1, 100, BattleEvent.FLAG_ENEMY)
+	summoned[BattleEvent.KEY_DEF] = &"scrap_drone"
+	Events.sim_event.emit(summoned)
+	check_eq(fx.last_kind(), SkillFxPool.Kind.PORTAL, "a summoned enemy steps out of a portal")
+	check_eq(fx.active_count(), cases.size() + 1, "one effect each")
+	fx._process(LONG_DELTA * 2.0)
+	check_eq(fx.active_count(), 0, "they all fade")
+	_close(view)
+
+
+func test_enemies_warp_in_and_fallen_units_fade() -> void:
+	Settings.set_value(Settings.REDUCE_MOTION, false)
+	var view := _open()
+	var foe: int = balance.party_size
+	_battle(3, &"rift_hound", 0)
+	var enemy: UnitSlotView = view.call("enemy_slots")[0]
+	var unit: UnitSlotView = view.call("party_slots")[1]
+	check(enemy.sprite.is_materializing(), "an enemy warps in")
+	check(not unit.sprite.is_materializing(), "the party is already there")
+	enemy.sprite._process(LONG_DELTA)
+	check(not enemy.sprite.is_materializing(), "the warp-in ends")
+	check(not enemy.sprite.is_processing(), "and the sprite rests")
+	_emit(BattleEvent.KO, 0, foe, 0, BattleEvent.FLAG_ENEMY)
+	check(enemy.sprite.is_fading_out(), "a fallen enemy flashes and fades")
+	enemy.sprite._process(LONG_DELTA)
+	check(not enemy.sprite.is_fading_out() and enemy.sprite.knocked_out, "then stays a ghost")
+	Settings.set_value(Settings.REDUCE_MOTION, true)
+	_battle(4, &"rift_hound", 0)
+	check(not enemy.sprite.is_materializing(), "reduce motion shows enemies at once")
+	Settings.set_value(Settings.REDUCE_MOTION, false)
+	_close(view)
+
+
+func test_damage_numbers_pop() -> void:
+	Settings.set_value(Settings.REDUCE_MOTION, false)
+	var numbers := DamageNumberPool.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(numbers)
+	numbers.setup(2, 1.0, 50.0)
+	numbers.spawn("25", Vector2(100.0, 100.0), Palette.MAGENTA)
+	var label: Label = numbers.get_child(0)
+	check(label.scale.x > 1.2, "a number pops in large")
+	numbers._process(0.3)
+	check(is_equal_approx(label.scale.x, 1.0), "then settles")
+	Settings.set_value(Settings.REDUCE_MOTION, true)
+	numbers.spawn("25", Vector2(100.0, 100.0), Palette.MAGENTA)
+	check(is_equal_approx((numbers.get_child(1) as Label).scale.x, 1.0), "reduce motion skips the pop")
+	Settings.set_value(Settings.REDUCE_MOTION, false)
+	numbers.get_parent().remove_child(numbers)
+	numbers.free()
 
 
 func test_boss_intro_card() -> void:

@@ -1,10 +1,15 @@
 class_name BossCard
 extends Control
-## The boss intro card (ARCHITECTURE.md section 12): when a boss spawns, a banner fades in over
-## the upper field with the stage, the boss's name, and its flavor line, framed by magenta
-## hairlines, then fades out. It never blocks input and never pauses the fight.
+## The boss cards (ARCHITECTURE.md section 12). When a boss spawns, a banner fades in over the
+## upper field with the stage, the boss's name, and its flavor line, framed by magenta
+## hairlines, then fades out. When a boss's fall ends, the victory card does the same in amber
+## while the fanfare plays: "STAGE n // BOSS DEFEATED", VICTORY, and who fell. Cards never block
+## input and never pause the fight.
 
 const WARNING_TEXT: String = "WARNING  //  STAGE %d BOSS"
+const VICTORY_TAG_TEXT: String = "STAGE %d  //  BOSS DEFEATED"
+const VICTORY_TEXT: String = "VICTORY"
+const FALLEN_TEXT: String = "%s has fallen."
 const NAME_FONT_SIZE: int = 72
 const TOP_SHARE: float = 0.36 ## Banner top, as a share of the control's height.
 const WIDTH: float = 1100.0
@@ -16,6 +21,12 @@ const BAND_ALPHA: float = 0.7
 const IN_SECONDS: float = 0.25
 const OUT_SECONDS: float = 0.45
 const SLIDE_PX: float = 60.0
+const VICTORY_HOLD_S: float = 2.6
+const VICTORY_IN_S: float = 0.4
+const VICTORY_GROW: float = 1.18 ## The victory text settles from this scale.
+const CHIP_BG_ALPHA: float = 0.16
+const CHIP_BORDER_ALPHA: float = 0.8
+const CHIP_MARGIN: Vector2 = Vector2(12.0, 2.0)
 
 var _box: VBoxContainer
 var _warning: Label
@@ -23,6 +34,8 @@ var _name: Label
 var _flavor: Label
 var _tween: Tween
 var _hold_seconds: float = 1.6
+var _rule_token: StringName = Palette.MAGENTA
+var _victory: bool = false
 
 
 func _ready() -> void:
@@ -50,12 +63,19 @@ func is_showing() -> bool:
 	return visible
 
 
+## True while the card on screen is the victory card.
+func is_victory() -> bool:
+	return visible and _victory
+
+
 func boss_name() -> String:
 	return _name.text
 
 
 ## Shows the card for `def` on `stage`, replacing any card still on screen.
 func show_boss(def: EnemyDef, stage: int) -> void:
+	_victory = false
+	_restyle(Palette.MAGENTA, false)
 	_warning.text = WARNING_TEXT % stage
 	_name.text = def.display_name.to_upper()
 	_flavor.text = def.flavor_text
@@ -65,6 +85,7 @@ func show_boss(def: EnemyDef, stage: int) -> void:
 		_tween.kill()
 	visible = true
 	modulate.a = 0.0
+	_name.scale = Vector2.ONE
 	var still := Settings.get_bool(Settings.REDUCE_MOTION)
 	var home := _box.position
 	if not still:
@@ -79,11 +100,61 @@ func show_boss(def: EnemyDef, stage: int) -> void:
 	_tween.chain().tween_callback(hide)
 
 
+## Shows the victory card for the fallen boss `def` on `stage`: amber, with VICTORY settling
+## from slightly larger (held still under reduce motion).
+func show_victory(def: EnemyDef, stage: int) -> void:
+	_victory = true
+	_restyle(Palette.AMBER, true)
+	_warning.text = VICTORY_TAG_TEXT % stage
+	_name.text = VICTORY_TEXT
+	_flavor.text = FALLEN_TEXT % def.display_name
+	_flavor.visible = true
+	_layout()
+	if _tween != null:
+		_tween.kill()
+	visible = true
+	modulate.a = 0.0
+	var still := Settings.get_bool(Settings.REDUCE_MOTION)
+	_name.pivot_offset = Vector2(WIDTH, _name.get_combined_minimum_size().y) * 0.5
+	_name.scale = Vector2.ONE * (1.0 if still else VICTORY_GROW)
+	_tween = create_tween()
+	_tween.set_parallel(true)
+	_tween.tween_property(self, "modulate:a", 1.0, VICTORY_IN_S)
+	if not still:
+		_tween.tween_property(_name, "scale", Vector2.ONE, VICTORY_IN_S * 1.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_tween.chain().tween_interval(VICTORY_HOLD_S)
+	_tween.chain().tween_property(self, "modulate:a", 0.0, OUT_SECONDS)
+	_tween.chain().tween_callback(hide)
+
+
 ## Hides the card at once (a new battle started).
 func dismiss() -> void:
 	if _tween != null:
 		_tween.kill()
 	visible = false
+
+
+## Colors the rules, the tag chip, and (for the victory card) the big text from `token`.
+func _restyle(token: StringName, victory: bool) -> void:
+	_rule_token = token
+	if not victory:
+		_warning.remove_theme_color_override(&"font_color")
+		_warning.remove_theme_stylebox_override(&"normal")
+		_name.remove_theme_color_override(&"font_color")
+		return
+	var color := Palette.color(token)
+	_warning.add_theme_color_override(&"font_color", color)
+	_name.add_theme_color_override(&"font_color", color)
+	var chip := StyleBoxFlat.new()
+	chip.bg_color = Color(color, CHIP_BG_ALPHA)
+	chip.border_color = Color(color, CHIP_BORDER_ALPHA)
+	chip.set_border_width_all(1)
+	chip.set_corner_radius_all(2)
+	chip.content_margin_left = CHIP_MARGIN.x
+	chip.content_margin_right = CHIP_MARGIN.x
+	chip.content_margin_top = CHIP_MARGIN.y
+	chip.content_margin_bottom = CHIP_MARGIN.y
+	_warning.add_theme_stylebox_override(&"normal", chip)
 
 
 ## Centers the text block inside the band (sized to its content, so it never drifts).
@@ -99,7 +170,7 @@ func _draw() -> void:
 	var band := Palette.color(Palette.INK)
 	band.a = BAND_ALPHA
 	draw_rect(Rect2(0.0, top, size.x, HEIGHT), band)
-	var rule := Palette.color(Palette.MAGENTA)
+	var rule := Palette.color(_rule_token)
 	for y: float in [top, top + HEIGHT]:
 		draw_line(Vector2(RULE_INSET, y), Vector2(size.x - RULE_INSET, y), rule, RULE_WIDTH)
 

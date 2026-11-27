@@ -2,12 +2,14 @@ class_name UnitSprite
 extends Control
 ## A unit or enemy on the field. Draws its painted sprite (enemies mirrored to face left), or
 ## a labeled palette shape when no art exists. Hit feedback is an 80 ms white flash (shader)
-## and a 2 px jiggle (ARCHITECTURE.md section 12).
+## and a 2 px jiggle (ARCHITECTURE.md section 12). A fallen unit flashes and fades to a ghost
+## over KO_FADE_S. Enemies warp in (materialize): drawn up from the ground behind a scanline
+## band in their side's color.
 ##
 ## Bosses loom: drawn BOSS_SCALE times larger over a wide shadow, with a pulsing red aura and
 ## a slow breath (under reduce motion the aura holds still and the breath stops). A defeated
-## boss burns red and dissolves top-down through the same shader (set_death), driven by
-## BossDefeatFx.
+## boss trembles, burns red, and dissolves top-down through the same shader (set_death),
+## driven by BossDefeatFx.
 
 const FLASH_SHADER: Shader = preload("res://src/fx/flash.gdshader")
 const PARTY_SHAPE: PackedVector2Array = [
@@ -30,7 +32,12 @@ const AURA_SIZE: Vector2 = Vector2(1.5, 1.15) ## Of the art's size.
 const BREATH_SHARE: float = 0.018
 const BREATH_PERIOD_S: float = 2.9
 const DEATH_CUT_BELOW_PX: float = 10.0 ## The dissolve ends this far below the control (ring included).
+const DEATH_BAND_PX: float = 36.0 ## The shader's scanline band under the cut (flash.gdshader BAND_PX).
+const DEATH_EDGE: Color = Color(1.0, 0.78, 0.45) ## The band's color as a boss burns away.
+const REVEAL_EDGE_WHITE: float = 0.45 ## A warp-in band mixes the side color this far to white.
 const KO_ALPHA: float = 0.25
+const KO_FADE_S: float = 0.45 ## A fallen unit fades to KO_ALPHA over this long...
+const KO_FLASH_S: float = 0.12 ## ...after a white flash this long.
 const LABEL_FONT_SIZE: int = 20
 const LABEL_BASELINE: float = 0.35
 ## Holographic ground ring under each unit: a soft shadow, a glow band, and a hairline.
@@ -59,6 +66,10 @@ var _material: ShaderMaterial
 var _time: float = 0.0
 var _burn: float = 0.0
 var _dissolve: float = 0.0
+var _ko_left: float = 0.0
+var _reveal_total: float = 1.0
+var _reveal_left: float = 0.0
+var _tremble_px: float = 0.0
 static var _aura_texture: GradientTexture2D
 
 
@@ -78,6 +89,9 @@ func setup(token: StringName, tag_text: String, enemy: bool, boss: bool, art: Te
 	knocked_out = false
 	dying = false
 	_flash_left = 0.0
+	_ko_left = 0.0
+	_reveal_left = 0.0
+	_tremble_px = 0.0
 	_time = 0.0
 	_set_flash(0.0)
 	set_death(0.0, 0.0)
@@ -85,10 +99,44 @@ func setup(token: StringName, tag_text: String, enemy: bool, boss: bool, art: Te
 	queue_redraw()
 
 
+## A fall: the unit flashes white, then fades to a ghost over KO_FADE_S.
 func set_knocked_out(value: bool) -> void:
+	if value and not knocked_out:
+		_ko_left = KO_FADE_S + KO_FLASH_S
 	knocked_out = value
+	if not value:
+		_ko_left = 0.0
 	_update_processing()
 	queue_redraw()
+
+
+## True while a fall's flash and fade still run.
+func is_fading_out() -> bool:
+	return _ko_left > 0.0
+
+
+## Warps the unit in over `seconds`: drawn up from the ground behind a scanline band in
+## `edge` (mixed toward white).
+func materialize(seconds: float, edge: Color) -> void:
+	if seconds <= 0.0 or _material == null:
+		return
+	_reveal_total = seconds
+	_reveal_left = seconds
+	_material.set_shader_parameter(&"cut_top", _art_rect().position.y)
+	_material.set_shader_parameter(&"cut_bottom", size.y + DEATH_CUT_BELOW_PX)
+	_material.set_shader_parameter(&"edge_color", edge.lerp(Color.WHITE, REVEAL_EDGE_WHITE))
+	_apply_cut()
+	_update_processing()
+	queue_redraw()
+
+
+func is_materializing() -> bool:
+	return _reveal_left > 0.0
+
+
+## A dying boss trembles up to `px` (0 = still).
+func set_tremble(px: float) -> void:
+	_tremble_px = maxf(0.0, px)
 
 
 func flash(seconds: float, shake_px: float) -> void:
@@ -102,9 +150,12 @@ func flash(seconds: float, shake_px: float) -> void:
 ## Starts the boss defeat look: full alpha until dissolved, the cut spanning the drawn art.
 func begin_death() -> void:
 	dying = true
+	_reveal_left = 0.0
+	_ko_left = 0.0
 	if _material != null:
 		_material.set_shader_parameter(&"cut_top", _art_rect().position.y)
 		_material.set_shader_parameter(&"cut_bottom", size.y + DEATH_CUT_BELOW_PX)
+		_material.set_shader_parameter(&"edge_color", DEATH_EDGE)
 	_update_processing()
 	queue_redraw()
 
@@ -115,8 +166,26 @@ func set_death(burn: float, dissolve: float) -> void:
 	_dissolve = clampf(dissolve, 0.0, 1.0)
 	if _material != null:
 		_material.set_shader_parameter(&"burn", _burn)
-		_material.set_shader_parameter(&"dissolve", _dissolve)
+	_apply_cut()
 	queue_redraw()
+
+
+## The shader's cut: the death dissolve, or a warp-in running backward (bottom up).
+func _apply_cut() -> void:
+	if _material == null:
+		return
+	var reveal := 0.0
+	if _reveal_left > 0.0 and not dying:
+		var t := 1.0 - _reveal_left / _reveal_total
+		reveal = 1.0 - t * t * (3.0 - 2.0 * t)
+	_material.set_shader_parameter(&"dissolve", _dissolve if dying else reveal)
+
+
+## The global y of the death cut (the hot scanline band's top edge).
+func cut_line_global_y() -> float:
+	var top := _art_rect().position.y - DEATH_BAND_PX
+	var local_y := lerpf(top, size.y + DEATH_CUT_BELOW_PX, _dissolve)
+	return (get_global_transform() * Vector2(0.0, local_y)).y
 
 
 ## Holds the white flash at `amount` (0..1); the boss crashes use it.
@@ -153,18 +222,29 @@ func art_center_global() -> Vector2:
 	return get_global_transform() * _art_rect().get_center()
 
 
+## Where the drawn art stands (bottom center) in global coordinates (for ground effects).
+func art_bottom_global() -> Vector2:
+	var rect := _art_rect()
+	return get_global_transform() * Vector2(rect.get_center().x, rect.end.y)
+
+
 func _process(delta: float) -> void:
 	_time += delta
-	if _flash_left > 0.0:
+	if _flash_left > 0.0 or _ko_left > 0.0:
 		_flash_left = maxf(0.0, _flash_left - delta)
-		_set_flash(_flash_left / _flash_total)
+		_ko_left = maxf(0.0, _ko_left - delta)
+		_set_flash(maxf(_flash_left / _flash_total, clampf((_ko_left - KO_FADE_S) / KO_FLASH_S, 0.0, 1.0)))
+	if _reveal_left > 0.0:
+		_reveal_left = maxf(0.0, _reveal_left - delta)
+		_apply_cut()
 	_update_processing()
 	queue_redraw()
 
 
-## Bosses keep processing for the aura and breath; others only while a flash runs.
+## Bosses keep processing for the aura and breath; others only while a flash, fall, or
+## warp-in runs.
 func _update_processing() -> void:
-	set_process(_flash_left > 0.0 or (is_boss and (not knocked_out or dying)))
+	set_process(_flash_left > 0.0 or _ko_left > 0.0 or _reveal_left > 0.0 or (is_boss and (not knocked_out or dying)))
 
 
 func _draw() -> void:
@@ -173,7 +253,12 @@ func _draw() -> void:
 	var offset := Vector2.ZERO
 	if _flash_left > 0.0:
 		offset = Vector2(randf_range(-_shake_px, _shake_px), randf_range(-_shake_px, _shake_px))
-	var tint := Color(1, 1, 1, KO_ALPHA if knocked_out and not dying else 1.0)
+	if dying and _tremble_px > 0.0:
+		offset = Vector2(randf_range(-_tremble_px, _tremble_px), randf_range(-_tremble_px, _tremble_px) * 0.5)
+	var alpha := 1.0
+	if knocked_out and not dying:
+		alpha = lerpf(KO_ALPHA, 1.0, clampf(_ko_left / KO_FADE_S, 0.0, 1.0))
+	var tint := Color(1, 1, 1, alpha)
 	_draw_ring(tint.a)
 	if texture == null and tag.is_empty():
 		return

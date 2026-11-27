@@ -1,7 +1,8 @@
 extends "res://tests/test_case.gd"
 ## Bosses (ARCHITECTURE.md section 12): they loom larger than regular enemies, and a boss's
-## fall plays the defeat sequence (crashes, red burn, top-down dissolve, explosions, final
-## blast), then the fanfare, while Game holds the next stage.
+## fall plays the defeat sequence (crashes, red burn under god rays, top-down dissolve shedding
+## embers, explosions, a gathering charge, the final blast with its bending shockwave), then
+## the fanfare and the victory card, while Game holds the next stage.
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const STEP: float = 0.05
@@ -69,7 +70,8 @@ func test_bosses_loom_larger() -> void:
 	check(slot.sprite.is_processing(), "a boss keeps animating (aura and breath)")
 	_battle(11, &"rift_hound", 0)
 	check_eq(slot.position, home, "the next battle puts the slot back")
-	check(not slot.sprite.is_processing(), "regular enemies stay idle")
+	slot.sprite._process(LONG_DELTA)
+	check(not slot.sprite.is_processing(), "regular enemies rest once they have warped in")
 	_close(view)
 
 
@@ -81,9 +83,14 @@ func test_boss_fall_plays_the_defeat_sequence() -> void:
 	check(fx.get_index() < view.get_node("DamageNumbers").get_index(), "numbers draw over it")
 	check(fx.get_index() < view.get_node("Overlays").get_index(), "menus draw over it")
 	var slot: UnitSlotView = view.call("enemy_slots")[0]
+	var cues: Array[StringName] = []
+	var record := func(sfx_name: StringName) -> void: cues.append(sfx_name)
+	fx.cue.connect(record)
 	_battle(10, &"null_warden", BattleEvent.FLAG_BOSS)
 	_emit(BattleEvent.KO, 0, balance.party_size, 0, BattleEvent.FLAG_ENEMY | BattleEvent.FLAG_BOSS)
 	check(view.call("is_boss_defeat_playing"), "the boss's fall starts the sequence")
+	check_eq(fx.ray_level(), 0.0, "no rays before the burn")
+	check(fx.active_particles() > 0, "the crash throws sparks")
 	check(slot.sprite.dying, "the boss sprite is dying, not faded like a KO")
 	check(fx.flash_level() > 0.0, "the first crash flashes the screen")
 	_run(fx, 0.5)
@@ -96,13 +103,25 @@ func test_boss_fall_plays_the_defeat_sequence() -> void:
 	var dissolve := slot.sprite.dissolve_amount()
 	check(dissolve > 0.0 and dissolve < 1.0, "the boss dissolves from the top down (%.2f)" % dissolve)
 	check(fx.active_explosions() > 2, "explosions roll over the boss")
+	check(fx.ray_level() > 0.0, "god rays wheel out as it burns")
+	check(fx.active_particles() > 10, "embers lift off the cut")
 	_run(fx, 1.2)
 	check(fx.active_explosions() >= BossDefeatFx.FINAL_BLASTS, "a final blast")
+	check(fx.is_bending(), "its shockwave bends the picture")
 	check(slot.sprite.is_dissolved(), "the boss is gone")
 	_run(fx, 0.5)
 	check(not fx.is_playing(), "the sequence ends")
 	check_eq(fx.wash_level(), 0.0, "the red wash fades out")
 	check_eq(BossDefeatFx.duration(), BossDefeatFx.END_S, "duration is the timeline's end")
+	check(cues.size() > 6, "the sequence sounds its beats (%d)" % cues.size())
+	if cues.size() > 6:
+		check_eq(cues.slice(0, 3), [&"boss_crash", &"boss_crash", &"boss_rumble"] as Array[StringName], "two crashes, then the rumble under the burn")
+		check(cues.has(&"boss_burst"), "the rolling explosions sound")
+		check_eq(cues.slice(cues.size() - 2), [&"boss_charge", &"boss_explode"] as Array[StringName], "the charge leads into the final blast")
+	fx._process(LONG_DELTA * 2.0)
+	check(not fx.is_bending(), "the shockwave has passed")
+	check_eq(fx.active_particles(), 0, "the sparks and embers settle")
+	check(not fx.is_processing(), "and the sequence rests")
 	_close(view)
 
 
@@ -121,8 +140,12 @@ func test_boss_victory_holds_the_stage_and_plays_the_fanfare() -> void:
 	check(wait >= expected, "the next battle waits out the sequence and the fanfare (%.1f s)" % wait)
 	check(wait < expected + 1.0, "and not much more")
 	check(Game.hold_left() >= fx.time_left(), "the sequence always finishes first")
+	var card: BossCard = view.get_node("BossCard")
+	check(not card.is_victory(), "no victory card before the boss is gone")
 	_run(fx, BossDefeatFx.duration() + STEP)
 	check(not fx.is_playing(), "sequence done")
+	check(card.is_victory(), "the victory card shows with the fanfare")
+	check_eq(card.boss_name(), BossCard.VICTORY_TEXT, "it reads VICTORY")
 	check(Audio.is_music_held(), "the fanfare holds the music")
 	Audio._on_fanfare_finished()
 	check(not Audio.is_music_held(), "after the fanfare the music returns")
@@ -177,10 +200,13 @@ func test_reduce_motion_keeps_the_fall_without_flashes() -> void:
 	_battle(20, &"clockwork_colossus", BattleEvent.FLAG_BOSS)
 	_emit(BattleEvent.KO, 0, balance.party_size, 0, BattleEvent.FLAG_ENEMY | BattleEvent.FLAG_BOSS)
 	var flashed := fx.flash_level() > 0.0
+	var bent := fx.is_bending()
 	for _i: int in int(BossDefeatFx.duration() / STEP):
 		fx._process(STEP)
 		flashed = flashed or fx.flash_level() > 0.0
+		bent = bent or fx.is_bending()
 	check(not flashed, "no screen flashes under reduce motion")
+	check(not bent, "no bending shockwave under reduce motion")
 	check(slot.sprite.is_dissolved(), "the boss still burns away")
 	Settings.set_value(Settings.REDUCE_MOTION, false)
 	_close(view)
@@ -210,8 +236,11 @@ func test_boss_sounds_and_fanfare() -> void:
 	check_eq(router.route(boss_win), &"", "the fanfare replaces the victory jingle")
 	var win := BattleEvent.make(BattleEvent.VICTORY, 0, BattleEvent.NONE, BattleEvent.NONE, 9, 0)
 	check_eq(router.route(win), &"victory", "regular wins keep the jingle")
-	for sfx_name: StringName in [&"boss_crash", &"boss_burst", &"boss_explode"]:
+	for sfx_name: StringName in [&"boss_crash", &"boss_rumble", &"boss_burst", &"boss_charge", &"boss_explode"]:
 		check(Audio.catalog.sfx.get(sfx_name) != null, "%s exists" % sfx_name)
+	var charge: AudioStream = Audio.catalog.sfx.get(&"boss_charge")
+	if charge != null:
+		check(absf(charge.get_length() - BossDefeatFx.CHARGE_S) < 0.05, "the charge swells right up to the final blast (%.2f s)" % charge.get_length())
 	var fanfare := Audio.catalog.boss_fanfare
 	check(fanfare is AudioStreamWAV, "the fanfare is a WAV in the main pack")
 	if fanfare == null:

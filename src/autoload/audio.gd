@@ -82,6 +82,27 @@ func _ready() -> void:
 	Settings.changed.connect(_on_settings_changed)
 	if OS.has_feature("web") and not music_available():
 		_fetch_music_pack()
+	if OS.has_feature("web"):
+		_register_samples()
+
+
+## Web sample playback decodes a sound the first time it plays, which can hitch a frame (the
+## stereo effects are large, and a boss's fall plays five new ones in four seconds). Decode
+## every effect and the fanfare at boot instead.
+func _register_samples() -> void:
+	var streams: Array[AudioStream] = [catalog.boss_fanfare]
+	for stream: AudioStream in catalog.sfx.values():
+		if stream is AudioStreamRandomizer:
+			var variants := stream as AudioStreamRandomizer
+			for i: int in variants.streams_count:
+				streams.append(variants.get_stream(i))
+		else:
+			streams.append(stream)
+	var started := Time.get_ticks_msec()
+	for stream: AudioStream in streams:
+		if stream != null and not AudioServer.is_stream_registered_as_sample(stream):
+			AudioServer.register_stream_as_sample(stream)
+	print("Audio: %d effects decoded in %d ms" % [streams.size(), Time.get_ticks_msec() - started])
 
 
 ## True when every track's file can be loaded.

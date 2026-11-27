@@ -5,6 +5,9 @@ extends "res://tests/test_case.gd"
 const PEAK_LIMIT: float = 0.72 ## tools/gen_sfx.gd caps peaks at -3 dBFS (0.708).
 const ATTACK_MAX_S: float = 1.1 ## Attack sounds repeat fast; long tails would pile up.
 const ANY_MAX_S: float = 2.5
+const CINEMATIC_MAX_S: float = 4.0 ## Rare, big moments may ring out longer.
+const CINEMATIC: Array[StringName] = [&"boss", &"boss_rumble", &"boss_explode", &"artifact", &"ascend"]
+const RATE: int = 44100
 const MIN_S: float = 0.02
 const PITCH_SPREAD_MAX: float = 1.1
 const VOLUME_SPREAD_MAX_DB: float = 3.0
@@ -119,10 +122,19 @@ func test_peaks_stay_under_the_limit() -> void:
 func test_lengths_stay_within_bounds() -> void:
 	var attacks := _attack_names()
 	for sfx_name: StringName in Audio.catalog.sfx:
-		var cap := ATTACK_MAX_S if sfx_name in attacks else ANY_MAX_S
+		var cap := ATTACK_MAX_S if sfx_name in attacks else (CINEMATIC_MAX_S if sfx_name in CINEMATIC else ANY_MAX_S)
 		for path: String in _files(sfx_name):
 			var length: float = (load(path) as AudioStream).get_length()
 			check(length >= MIN_S and length <= cap, "%s is %.2f s (%.2f-%.2f)" % [path, length, MIN_S, cap])
+
+
+func test_every_sound_is_stereo_at_full_rate() -> void:
+	var paths := PackedStringArray([Audio.catalog.boss_fanfare.resource_path])
+	for sfx_name: StringName in Audio.catalog.sfx:
+		paths.append_array(_files(sfx_name))
+	for path: String in paths:
+		var wav := AudioStreamWAV.load_from_file(path)
+		check(wav != null and wav.stereo and wav.mix_rate == RATE, "%s is stereo at %d Hz" % [path, RATE])
 
 
 func test_router_follows_the_attacker() -> void:

@@ -43,6 +43,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_burst_2.wav" id="s_boss_burst_2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_burst_3.wav" id="s_boss_burst_3"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_explode.wav" id="s_boss_explode"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_rumble.wav" id="s_boss_rumble"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_charge.wav" id="s_boss_charge"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_fanfare.wav" id="s_boss_fanfare"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/victory.wav" id="s_victory"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/wipe.wav" id="s_wipe"]
@@ -226,6 +228,8 @@ sfx = Dictionary[StringName, AudioStream]({
 &"boss_crash": SubResource("Set_boss_crash"),
 &"boss_burst": SubResource("Set_boss_burst"),
 &"boss_explode": ExtResource("s_boss_explode"),
+&"boss_rumble": ExtResource("s_boss_rumble"),
+&"boss_charge": ExtResource("s_boss_charge"),
 &"victory": ExtResource("s_victory"),
 &"wipe": ExtResource("s_wipe"),
 &"drop": ExtResource("s_drop"),

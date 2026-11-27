@@ -1,6 +1,8 @@
 class_name DamageNumberPool
 extends Control
 ## A fixed pool of floating labels, reused round-robin. Nothing is allocated after setup().
+## Each label pops in (from POP_SCALE down to full size) before it rises and fades; reduce
+## motion drops the pop.
 
 const LABEL_VARIATION: StringName = &"DamageLabel"
 const FONT_COLOR: StringName = &"font_color"
@@ -9,10 +11,13 @@ const STACK_RADIUS_PX: float = 70.0 ## Labels this close and this young push the
 const STACK_WINDOW: float = 0.6 ## Of a label's life.
 const STACK_STEP_PX: float = 44.0
 const FONT_SIZE: StringName = &"font_size"
+const POP_SCALE: float = 1.45
+const POP_SHARE: float = 0.16 ## Of a label's life spent settling from the pop.
 
 var _labels: Array[Label] = []
 var _ages: PackedFloat32Array = PackedFloat32Array()
 var _origins: PackedVector2Array = PackedVector2Array()
+var _pops: PackedFloat32Array = PackedFloat32Array()
 var _next: int = 0
 var _life: float = 1.0
 var _rise: float = 0.0
@@ -34,6 +39,7 @@ func setup(pool_size: int, life_seconds: float, rise_px: float) -> void:
 		_labels.append(label)
 	_ages.resize(pool_size)
 	_origins.resize(pool_size)
+	_pops.resize(pool_size)
 	set_process(false)
 
 
@@ -71,6 +77,9 @@ func spawn(text: String, at: Vector2, token: StringName, font_size: int = 0) -> 
 	origin.y = maxf(origin.y, min_y + _rise)
 	_origins[index] = origin
 	label.position = _origins[index]
+	label.pivot_offset = label.size * 0.5
+	_pops[index] = 1.0 if Settings.get_bool(Settings.REDUCE_MOTION) else POP_SCALE
+	label.scale = Vector2.ONE * _pops[index]
 	set_process(true)
 
 
@@ -99,6 +108,8 @@ func _process(delta: float) -> void:
 			continue
 		label.position = _origins[index] + Vector2(0.0, -_rise * t)
 		label.modulate.a = 1.0 - t * t
+		var settle := 1.0 - minf(1.0, t / POP_SHARE)
+		label.scale = Vector2.ONE * lerpf(1.0, _pops[index], settle * settle * settle)
 	if _active <= 0:
 		_active = 0
 		set_process(false)

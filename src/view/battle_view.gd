@@ -18,6 +18,14 @@ const CHANNEL_SPARKS: Array[HitSparkPool.Kind] = [HitSparkPool.Kind.SLASH, HitSp
 const BOSS_SLOT_POSITION: Vector2 = Vector2(1150.0, 620.0)
 const BOSS_INFO_FADE_S: float = 1.2 ## A defeated boss's name and bars fade over this long.
 const HOLD_PAD_S: float = 0.3 ## Extra quiet after the fanfare before the next stage.
+## Effects scale with the art they land on: a regular unit's art box is FX_REFERENCE_PX tall.
+const FX_REFERENCE_PX: float = 190.0
+const FX_SIZE_MIN: float = 0.7
+const FX_SIZE_MAX: float = 1.5
+## Enemies warp in over this long (bosses slower, summoned adds out of a portal).
+const ENEMY_WARP_S: float = 0.35
+const BOSS_WARP_S: float = 1.1
+const SUMMON_WARP_S: float = 0.5
 
 @onready var _party_root: Control = $Field/Party
 @onready var _enemy_root: Control = $Field/Enemies
@@ -56,6 +64,8 @@ var _flash_seconds: float = 0.0
 var _shake_px: float = 0.0
 var _stage: int = 0
 var _sparks: HitSparkPool
+var _skill_fx: SkillFxPool
+var _boss_def: EnemyDef
 var _boss_card: BossCard
 var _boss_intro_pending: bool = false
 var _defeat_fx: BossDefeatFx
@@ -100,6 +110,12 @@ func _ready() -> void:
 	move_child(_sparks, _numbers.get_index())
 	_sparks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_sparks.setup(b.hit_spark_pool)
+	_skill_fx = SkillFxPool.new()
+	_skill_fx.name = "SkillFx"
+	_numbers.add_sibling(_skill_fx)
+	move_child(_skill_fx, _sparks.get_index())
+	_skill_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_skill_fx.setup(SkillFxPool.POOL)
 	_defeat_fx = BossDefeatFx.new()
 	_defeat_fx.name = "BossDefeatFx"
 	_numbers.add_sibling(_defeat_fx)
@@ -295,9 +311,9 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_spawn(ev, src, dst, value)
 			if _boss_intro_pending and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
 				_boss_intro_pending = false
-				var boss_def := Data.catalog.find_enemy(ev.get(BattleEvent.KEY_DEF, &""))
-				if boss_def != null:
-					_boss_card.show_boss(boss_def, _stage)
+				_boss_def = Data.catalog.find_enemy(ev.get(BattleEvent.KEY_DEF, &""))
+				if _boss_def != null:
+					_boss_card.show_boss(_boss_def, _stage)
 			if int(ev[BattleEvent.KEY_TICK]) > 0:
 				_log.push_line("%s joins the fight." % _name(src))
 		BattleEvent.HIT:
@@ -305,7 +321,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			if target != null:
 				target.apply_damage(value)
 				target.sprite.flash(_flash_seconds, 0.0 if Settings.get_bool(Settings.REDUCE_MOTION) else _shake_px)
-				_sparks.spawn(_spark_by_id.get(src, HitSparkPool.Kind.SHOT), target.spark_anchor() - _sparks.global_position, _enemy_ids.has(src))
+				_sparks.spawn(_spark_by_id.get(src, HitSparkPool.Kind.SHOT), target.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(target))
 				if _boss_ids.has(src):
 					shake_field()
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
@@ -317,24 +333,27 @@ func _on_sim_event(ev: Dictionary) -> void:
 			var skill_name := skill.display_name if skill != null else "a skill"
 			if user != null:
 				_float_text(user, skill_name.to_upper(), Palette.CYAN, CALLOUT_FONT_SIZE)
+				_skill_effect(SkillFxPool.Kind.ENRAGE if _is_enrage(skill) else SkillFxPool.Kind.CAST, user)
 			_log.push_line("%s uses %s." % [_name(src), UiFormat.colored(skill_name, Palette.color(Palette.CYAN))])
 		BattleEvent.HEAL:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:
 				target.apply_heal(value)
 				_float_text(target, "+%d" % value, Palette.LIME)
+				_skill_effect(SkillFxPool.Kind.HEAL, target)
 			_log.push_line("%s mends %s for %d." % [_name(src), _name(dst), value])
 		BattleEvent.SHIELD:
 			var shielded: UnitSlotView = _slots_by_id.get(dst)
 			if shielded != null:
 				shielded.add_shield(value)
 				_float_text(shielded, "+%d SHIELD" % value, Palette.TEXT, CALLOUT_FONT_SIZE)
+				_skill_effect(SkillFxPool.Kind.SHIELD, shielded)
 			_log.push_line("%s raises a shield of %d." % [_name(dst), value])
 		BattleEvent.ABSORB:
 			var guard: UnitSlotView = _slots_by_id.get(dst)
 			if guard != null:
 				guard.absorb(value)
-				_sparks.spawn(HitSparkPool.Kind.GUARD, guard.spark_anchor() - _sparks.global_position, _enemy_ids.has(src))
+				_sparks.spawn(HitSparkPool.Kind.GUARD, guard.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(guard))
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
 					_float_text(guard, str(value), Palette.TEXT_2, DODGE_FONT_SIZE)
 		BattleEvent.DODGE:
@@ -348,6 +367,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 				target.knock_out()
 				if _boss_ids.has(dst):
 					_begin_boss_defeat(target)
+				else:
+					_sparks.spawn(HitSparkPool.Kind.KO, target.spark_anchor() - _sparks.global_position, _enemy_ids.has(dst), _fx_size(target))
 			_log.push_line("%s is down." % _name(dst))
 		BattleEvent.VICTORY:
 			_log.push_line("Victory. Stage %d cleared." % value)
@@ -366,8 +387,10 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_on_level_up(dst, value)
 		BattleEvent.GOLD:
 			var enemy: UnitSlotView = _slots_by_id.get(dst)
-			if enemy != null and Settings.get_bool(Settings.DAMAGE_NUMBERS):
-				_float_text(enemy, "+%d" % value, Palette.AMBER)
+			if enemy != null:
+				_skill_fx.spawn(SkillFxPool.Kind.COIN, enemy.number_anchor() - _skill_fx.global_position, enemy.feet_anchor() - _skill_fx.global_position, true, _fx_size(enemy))
+				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
+					_float_text(enemy, "+%d" % value, Palette.AMBER)
 		BattleEvent.DROP:
 			_on_drop(ev, value)
 		BattleEvent.DISCARD:
@@ -437,6 +460,40 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 	slot.occupy(id, name_text, tag, enemy, boss, max_hp, art)
 	slot.tooltip_text = _slot_tooltip(def_id, enemy, boss, slot_index)
 	_slots_by_id[id] = slot
+	if enemy:
+		_warp_in(slot, boss, int(ev[BattleEvent.KEY_TICK]) > 0)
+
+
+## Enemies warp in: drawn up from the ground behind a magenta scanline band (bosses slowly); an
+## enemy summoned mid-fight steps out of a rift portal. Reduce motion shows them at once.
+func _warp_in(slot: UnitSlotView, boss: bool, summoned: bool) -> void:
+	if summoned:
+		_skill_effect(SkillFxPool.Kind.PORTAL, slot)
+	if Settings.get_bool(Settings.REDUCE_MOTION):
+		return
+	var seconds := BOSS_WARP_S if boss else (SUMMON_WARP_S if summoned else ENEMY_WARP_S)
+	slot.sprite.materialize(seconds, Palette.color(Palette.MAGENTA))
+
+
+## Effect scale for a slot: its drawn art's height against a regular unit's.
+func _fx_size(slot: UnitSlotView) -> float:
+	return clampf(slot.sprite.art_rect().size.y / FX_REFERENCE_PX, FX_SIZE_MIN, FX_SIZE_MAX)
+
+
+## A skill or status effect on `slot` (its art's middle and its feet).
+func _skill_effect(kind: SkillFxPool.Kind, slot: UnitSlotView) -> void:
+	var origin := _skill_fx.global_position
+	_skill_fx.spawn(kind, slot.spark_anchor() - origin, slot.feet_anchor() - origin, slot.is_enemy, _fx_size(slot))
+
+
+## True when `skill` enrages its user (raises its own damage for the fight).
+static func _is_enrage(skill: SkillDef) -> bool:
+	if skill == null:
+		return false
+	for effect: SkillEffect in skill.effects:
+		if effect.kind == SkillEffect.Kind.SELF_DAMAGE_PCT:
+			return true
+	return false
 
 
 func _slot_tooltip(def_id: StringName, enemy: bool, boss: bool, slot_index: int) -> String:
@@ -468,6 +525,8 @@ func _on_level_up(party_slot: int, level: int) -> void:
 		return
 	var slot := _party_slots[party_slot]
 	_float_text(slot, "LEVEL %d" % level, Palette.CYAN)
+	if slot.combatant_id != BattleEvent.NONE:
+		_skill_effect(SkillFxPool.Kind.LEVEL_UP, slot)
 	_log.push_line("%s reaches level %d." % [slot.display_name, level])
 
 
@@ -506,6 +565,8 @@ func _on_boss_defeat_finished() -> void:
 		return
 	_boss_victory_pending = false
 	Audio.play_fanfare()
+	if _boss_def != null:
+		_boss_card.show_victory(_boss_def, _stage)
 
 
 func is_boss_defeat_playing() -> bool:
@@ -546,6 +607,7 @@ func _clear_field() -> void:
 		_info_tween.kill()
 		_info_tween = null
 	_boss_victory_pending = false
+	_boss_def = null
 	for slot: UnitSlotView in _slot_home:
 		slot.position = _slot_home[slot]
 	_slots_by_id.clear()
@@ -564,6 +626,7 @@ func _collect_slots(root: Control) -> Array[UnitSlotView]:
 		if child is UnitSlotView:
 			out.append(child)
 	return out
+
 
 # --- Top bar fit ---------------------------------------------------------------------------
 
