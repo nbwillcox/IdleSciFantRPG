@@ -4,7 +4,9 @@ extends Control
 ## frame with a title, an accent rule, and a close button. Subclasses fill `body` in build()
 ## and update it in refresh(). On Events.state_changed while open, the panel rebuilds only
 ## when content_key() changes (so hovered rows and their tooltips survive the constant gold
-## ticks); otherwise it calls the cheap refresh_light().
+## ticks); otherwise it calls the cheap refresh_light(). Each open panel is a UiNav scope: in key
+## mode it focuses default_focus() on open, keeps focus on the same row across rebuilds, and
+## hands focus back to its opener on close.
 
 signal closed
 
@@ -19,6 +21,7 @@ const OPEN_SCALE: float = 0.985
 var body: VBoxContainer
 var _title: Label
 var _frame: Control
+var _close_button: Button
 var _last_key: String = ""
 
 
@@ -50,14 +53,13 @@ func _ready() -> void:
 	_title.theme_type_variation = &"HeaderLabel"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	var close_button := Button.new()
-	close_button.theme_type_variation = &"NavButton"
-	close_button.icon = CLOSE_ICON
-	close_button.tooltip_text = CLOSE_TIP
-	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.pressed.connect(close)
-	close_button.pressed.connect(Audio.play_sfx.bind(&"click"))
-	header.add_child(close_button)
+	_close_button = Button.new()
+	_close_button.theme_type_variation = &"NavButton"
+	_close_button.icon = CLOSE_ICON
+	_close_button.tooltip_text = CLOSE_TIP
+	_close_button.pressed.connect(close)
+	_close_button.pressed.connect(Audio.play_sfx.bind(&"click"))
+	header.add_child(_close_button)
 	column.add_child(HoloRule.new())
 	body = VBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -70,9 +72,12 @@ func _ready() -> void:
 
 
 func open() -> void:
+	# Showing a panel can hide its opener (the title menu hides), so note the opener first.
+	var opener := get_viewport().gui_get_focus_owner()
 	visible = true
 	_last_key = content_key()
 	refresh()
+	UiNav.enter(self, opener)
 	if Settings.get_bool(Settings.REDUCE_MOTION):
 		return
 	_frame.pivot_offset = _frame.custom_minimum_size * 0.5
@@ -85,7 +90,27 @@ func open() -> void:
 
 func close() -> void:
 	visible = false
+	UiNav.leave(self)
 	closed.emit()
+
+
+## The control key-mode focus starts on: the first focusable control in the body, or Close.
+## Override to pick another.
+func default_focus() -> Control:
+	var list := UiNav.focusables(body)
+	return list[0] if not list.is_empty() else _close_button
+
+
+## The header's close button.
+func close_button() -> Button:
+	return _close_button
+
+
+## refresh(), keeping key-mode focus on the same row (nav_key metadata) or in the same place.
+func rebuild() -> void:
+	var held := UiNav.hold_focus(self)
+	refresh()
+	UiNav.restore_focus(self, held)
 
 
 ## Override: the glass frame's size.
@@ -125,7 +150,7 @@ func _on_state_changed() -> void:
 	var key := content_key()
 	if key.is_empty() or key != _last_key:
 		_last_key = key
-		refresh()
+		rebuild()
 	else:
 		refresh_light()
 

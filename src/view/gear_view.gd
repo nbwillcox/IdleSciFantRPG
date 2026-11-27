@@ -1,6 +1,8 @@
 extends OverlayPanel
 ## Gear screen: pick a roster unit, see what it wears, and equip pieces from the bag.
 ## Scores come from Game (core rules); this view only lists and sends equip commands.
+## Keys: the unit bar is a row; worn pieces are focusable so their tooltips show; the bag
+## scrolls to the focused piece.
 
 const UNIT_BUTTON_SIZE: Vector2 = Vector2(0, 52)
 const EQUIPPED_WIDTH: float = 600.0
@@ -9,6 +11,7 @@ const EQUIP_TEXT: String = "EQUIP"
 const PULSE_SPEED: float = 3.0
 const PULSE_DEPTH: float = 0.3
 const PORTRAIT_HEIGHT: float = 230.0
+const EQUIP_META: StringName = &"equip_button"
 
 var _selected: int = 0
 var _unit_bar: HBoxContainer
@@ -49,6 +52,7 @@ func build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	right.add_child(scroll)
 	_bag_list = VBoxContainer.new()
 	_bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -57,12 +61,10 @@ func build() -> void:
 	body.add_child(bottom)
 	_auto = CheckButton.new()
 	_auto.text = "Auto-equip upgrades"
-	_auto.focus_mode = Control.FOCUS_NONE
 	_auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_auto.toggled.connect(Game.set_auto_equip)
 	bottom.add_child(_auto)
 	_sell = Button.new()
-	_sell.focus_mode = Control.FOCUS_NONE
 	_sell.tooltip_text = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
 	_sell.pressed.connect(Game.sell_junk)
 	bottom.add_child(_sell)
@@ -81,6 +83,10 @@ func refresh() -> void:
 	var junk_count := Selling.junk(state, Data.catalog, Data.balance).size()
 	_sell.disabled = junk_count == 0
 	_sell.text = "SELL ALL JUNK  (%d  ·  +%s GOLD)" % [junk_count, UiFormat.int_text(Selling.junk_value(state, Data.catalog, Data.balance))] if junk_count > 0 else "NO JUNK TO SELL"
+
+
+func default_focus() -> Control:
+	return _unit_bar.get_child(_selected) as Control if _selected < _unit_bar.get_child_count() else null
 
 
 func content_key() -> String:
@@ -111,12 +117,15 @@ func _fill_unit_bar(state: GameState) -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.button_pressed = index == _selected
-		button.focus_mode = Control.FOCUS_NONE
+		button.set_meta(UiNav.KEY_META, "unit:%d" % index)
 		button.custom_minimum_size = UNIT_BUTTON_SIZE
 		button.text = "%s  Lv %d" % [Data.catalog.find_unit(unit.def_id).display_name, unit.level]
 		button.pressed.connect(_select.bind(index))
 		button.tooltip_text = UnitText.unit_tooltip(Data.catalog.find_unit(unit.def_id), unit.level, Data.balance)
 		_unit_bar.add_child(button)
+	var row: Array[Control] = []
+	row.assign(_unit_bar.get_children())
+	UiNav.link_row(row)
 
 
 func _fill_equipped(unit: Unit) -> void:
@@ -124,6 +133,9 @@ func _fill_equipped(unit: Unit) -> void:
 	for slot: int in DefEnums.GearSlot.size():
 		var card := PanelContainer.new()
 		card.theme_type_variation = &"CardPanel"
+		# Focusable so keys can show the worn piece's tooltip.
+		card.focus_mode = Control.FOCUS_ALL
+		card.set_meta(UiNav.KEY_META, "worn:%d" % slot)
 		var column := VBoxContainer.new()
 		card.add_child(column)
 		column.add_child(_small(UiFormat.slot_name(slot).to_upper()))
@@ -143,6 +155,7 @@ func _fill_bag(state: GameState) -> void:
 	for item: GearItem in state.inventory.items:
 		scored.append([Game.item_score(_selected, item), item])
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var buttons: Array[Control] = []
 	for entry: Array in scored:
 		var item: GearItem = entry[1]
 		var worn: GearItem = unit.gear[item.slot]
@@ -152,6 +165,8 @@ func _fill_bag(state: GameState) -> void:
 		if Selling.is_junk(state, item, Data.catalog, Data.balance):
 			row.tooltip_text += "\nJunk: no unit would use it. Sells for %s gold." % UiFormat.int_text(Selling.value(item, Data.catalog, Data.balance))
 		_bag_list.add_child(row)
+		buttons.append(row.get_meta(EQUIP_META) as Control)
+	UiNav.link_column(buttons, false)
 
 
 func _bag_row(item: GearItem, delta: int) -> Control:
@@ -171,9 +186,10 @@ func _bag_row(item: GearItem, delta: int) -> Control:
 	row.add_child(change)
 	var equip := Button.new()
 	equip.text = EQUIP_TEXT
-	equip.focus_mode = Control.FOCUS_NONE
+	equip.set_meta(UiNav.KEY_META, "bag:%d" % item.uid)
 	equip.pressed.connect(Game.equip.bind(_selected, item.uid))
 	row.add_child(equip)
+	card.set_meta(EQUIP_META, equip)
 	return card
 
 
@@ -194,7 +210,7 @@ func _item_name_label(item: GearItem) -> Label:
 func _select(index: int) -> void:
 	_selected = index
 	_last_key = content_key()
-	refresh()
+	rebuild()
 
 
 func _sub_header(text: String) -> Label:

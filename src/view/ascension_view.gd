@@ -1,7 +1,7 @@
 extends OverlayPanel
 ## Ascension screen: requirement and bonus, the Rift Shards an ascension would pay, the Rift
 ## Perk shop, and a two-step confirm. Rules come from core (AscensionRules, RiftPerks); this
-## view sends Game.ascend() and Game.buy_perk().
+## view sends Game.ascend() and Game.buy_perk(). Keys start on the first perk, not on Ascend.
 
 const CONFIRM_TEXT: String = "CONFIRM: ASCEND NOW"
 const ASCEND_TEXT: String = "ASCEND"
@@ -68,12 +68,12 @@ func build() -> void:
 	body.add_child(perks)
 	for def: RiftPerkDef in Data.catalog.perks:
 		perks.add_child(_perk_card(def))
+	UiNav.link_row(UiNav.focusables(perks))
 	_progress = StatBar.new()
 	_progress.fill_token = Palette.CYAN
 	_progress.custom_minimum_size = Vector2(0, PROGRESS_HEIGHT)
 	body.add_child(_progress)
 	_button = Button.new()
-	_button.focus_mode = Control.FOCUS_NONE
 	_button.custom_minimum_size = Vector2(0, 64)
 	_button.pressed.connect(_on_pressed)
 	body.add_child(_button)
@@ -128,7 +128,6 @@ func _perk_card(def: RiftPerkDef) -> Control:
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(text)
 	var buy := Button.new()
-	buy.focus_mode = Control.FOCUS_NONE
 	buy.pressed.connect(Game.buy_perk.bind(def.id))
 	buy.pressed.connect(Audio.play_sfx.bind(&"click"))
 	column.add_child(buy)

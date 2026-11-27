@@ -38,6 +38,8 @@ func build() -> void:
 	_text.fit_content = false
 	_text.scroll_active = true
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Focusable so arrows and the d-pad scroll it.
+	_text.focus_mode = Control.FOCUS_ALL
 	body.add_child(_text)
 
 

@@ -2,7 +2,8 @@ extends OverlayPanel
 ## Settings (ARCHITECTURE.md section 12): audio, accent scheme and glass density, motion and
 ## feedback, full screen, and run actions. Values live in the Settings autoload; this view only
 ## reads and sets them. In game it offers Main Menu, Art Gallery, and a guarded Reset Save; on
-## the title screen, a guarded Erase Save.
+## the title screen, a guarded Erase Save. Keys: sliders step with left and right; each column
+## is linked top to bottom; the swatch grid uses Godot's spatial focus search.
 
 signal main_menu_requested
 signal save_erased
@@ -38,6 +39,8 @@ var _main_menu: Button
 var _gallery: Button
 var _reset_note: Label
 var _reset: Button
+var _left_controls: Array[Control] = []
+var _right_controls: Array[Control] = []
 var _armed: bool = false
 var _arm_serial: int = 0
 
@@ -60,14 +63,15 @@ func build() -> void:
 	left.add_child(_header("AUDIO"))
 	_slider_row(left, Settings.MUSIC_PCT, "Music")
 	_slider_row(left, Settings.SFX_PCT, "Effects")
+	_left_controls.assign([_sliders[Settings.MUSIC_PCT], _sliders[Settings.SFX_PCT]])
 	left.add_child(_header("MOTION AND FEEDBACK"))
 	for entry: Array in TOGGLES:
 		var check := CheckButton.new()
 		check.text = entry[1]
-		check.focus_mode = Control.FOCUS_NONE
 		check.toggled.connect(_on_toggled.bind(entry[0]))
 		left.add_child(check)
 		_checks[entry[0]] = check
+		_left_controls.append(check)
 	right.add_child(_header("ACCENT COLOR"))
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -79,7 +83,6 @@ func build() -> void:
 		swatch.button_group = group
 		swatch.text = String(id)
 		swatch.icon = _dot(UiTheme.scheme_color(id))
-		swatch.focus_mode = Control.FOCUS_NONE
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		swatch.pressed.connect(Settings.set_value.bind(Settings.SCHEME, id))
 		swatch.pressed.connect(Audio.play_sfx.bind(&"click"))
@@ -93,20 +96,17 @@ func build() -> void:
 	right.add_child(_run_header)
 	_main_menu = Button.new()
 	_main_menu.text = MAIN_MENU_TEXT
-	_main_menu.focus_mode = Control.FOCUS_NONE
 	_main_menu.pressed.connect(_on_main_menu)
 	right.add_child(_main_menu)
 	_gallery = Button.new()
 	_gallery.text = GalleryLink.BUTTON_TEXT
 	_gallery.tooltip_text = GalleryLink.BUTTON_TIP
-	_gallery.focus_mode = Control.FOCUS_NONE
 	_gallery.pressed.connect(func() -> void:
 		Audio.play_sfx(&"click")
 		GalleryLink.open())
 	right.add_child(_gallery)
 	var backup := Button.new()
 	backup.text = "BACKUP AND RESTORE"
-	backup.focus_mode = Control.FOCUS_NONE
 	backup.pressed.connect(func() -> void:
 		Audio.play_sfx(&"click")
 		close()
@@ -118,9 +118,9 @@ func build() -> void:
 	_reset_note.text = "Erasing removes your roster, gold, gear, and upgrades. Settings are kept."
 	right.add_child(_reset_note)
 	_reset = Button.new()
-	_reset.focus_mode = Control.FOCUS_NONE
 	_reset.pressed.connect(_on_reset_pressed)
 	right.add_child(_reset)
+	_right_controls.assign([_sliders[Settings.GLASS_PCT], _main_menu, _gallery, backup, _reset])
 	closed.connect(_disarm)
 	UiTheme.applied.connect(_refresh_swatch_state)
 
@@ -140,6 +140,8 @@ func refresh() -> void:
 	var can_erase := in_game or SaveService.has_save()
 	_reset_note.visible = can_erase
 	_reset.visible = can_erase
+	UiNav.link_column(_left_controls, false)
+	UiNav.link_column(_right_controls, false)
 	_disarm()
 
 
@@ -230,7 +232,6 @@ func _slider_row(parent: Control, key: StringName, label_text: String) -> void:
 	slider.step = SLIDER_STEP
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.focus_mode = Control.FOCUS_NONE
 	slider.value_changed.connect(_on_slider.bind(key))
 	row.add_child(slider)
 	var value := Label.new()

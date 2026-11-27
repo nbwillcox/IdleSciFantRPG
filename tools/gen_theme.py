@@ -77,6 +77,10 @@ out.append(box("StyleBoxFlat_btn_hover", A, 0.12, A, 1.0, 1, margin=bm))
 out.append(box("StyleBoxFlat_btn_pressed", A, 0.26, A, 1.0, 1, margin=bm))
 out.append(box("StyleBoxFlat_btn_disabled", P["INK"], 0.2, P["TEXT_2"], 0.12, 1, margin=bm))
 out.append(empty("StyleBoxEmpty_focus", 0))
+# Key-mode focus ring (drawn by FocusRing around any focused control, only after keys or a pad).
+RING_GLOW = "\n".join(["expand_margin_%s = 5.0" % side for side in ("left", "top", "right", "bottom")]
+                      + ["shadow_color = %s" % c(A, 0.4), "shadow_size = 10", "anti_aliasing_size"])
+out.append(box("StyleBoxFlat_focus_ring", A, 0.05, A, 1.0, 2, radius=4).replace("anti_aliasing_size", RING_GLOW))
 # Nav buttons (top bar, title menu): no box until hovered; an accent bar marks hover/press.
 nm = {"l": 16, "t": 6, "r": 16, "b": 6}
 out.append(box("StyleBoxFlat_nav_normal", P["INK"], 0.0, margin=nm))
@@ -155,6 +159,7 @@ res += [
     "Button/colors/icon_hover_color = " + c(A),
     "Button/colors/icon_pressed_color = " + c(P["TEXT"]),
     "Button/colors/icon_hover_pressed_color = " + c(P["TEXT"]),
+    "Button/colors/icon_focus_color = " + c(P["TEXT"]),
     "Button/colors/icon_disabled_color = " + c(P["TEXT_2"], 0.3),
     "Button/constants/h_separation = 10",
     "Button/fonts/font = " + BTN,
@@ -186,6 +191,7 @@ res += [
     "CheckButton/colors/font_hover_color = " + c(P["TEXT"]),
     "CheckButton/colors/font_pressed_color = " + c(P["TEXT"]),
     "CheckButton/colors/font_hover_pressed_color = " + c(P["TEXT"]),
+    "CheckButton/colors/font_focus_color = " + c(P["TEXT"]),
     'CheckButton/fonts/font = ExtResource("f_semibold")',
     "CheckButton/font_sizes/font_size = 24",
     'CheckButton/styles/hover = SubResource("StyleBoxFlat_item_hover")',
@@ -210,6 +216,7 @@ res += [
     "TextEdit/colors/caret_color = " + c(A),
     "TextEdit/font_sizes/font_size = 18",
     'TooltipPanel/styles/panel = SubResource("StyleBoxFlat_tooltip")',
+    'FocusRing/styles/panel = SubResource("StyleBoxFlat_focus_ring")',
     "TooltipLabel/colors/font_color = " + c(P["TEXT"]),
     'TooltipLabel/fonts/font = ExtResource("f_medium")',
     "TooltipLabel/font_sizes/font_size = 22",

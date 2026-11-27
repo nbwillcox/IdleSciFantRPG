@@ -2,6 +2,7 @@ extends Control
 ## Title screen (ARCHITECTURE.md section 12): nothing runs until the player picks. Continue
 ## loads the save; New Game shows four random starters; Settings works here too; Art Gallery
 ## opens the gallery page in the browser; Quit on desktop.
+## The menu is a UiNav scope: keys start on Continue (or New Game) and wrap top to bottom.
 ## The backdrop is a random environment plate, and its music family plays.
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
@@ -32,6 +33,7 @@ var _settings: OverlayPanel
 var _credits: OverlayPanel
 var _starters: StarterSelect
 var _menu: Control
+var _menu_buttons: Array[Control] = []
 var _logo: Control
 var _footer: Label
 var _new_armed: bool = false
@@ -85,6 +87,7 @@ func _ready() -> void:
 	for panel: OverlayPanel in [_settings, backup, _credits]:
 		panel.visibility_changed.connect(_on_panel_visibility.bind(panel))
 	_refresh_menu()
+	UiNav.enter(_menu)
 	_fade_in()
 	# Dev-only previews: --title=starters or --title=settings.
 	match Game.dev_arg("--title="):
@@ -166,10 +169,10 @@ func _menu_button(parent: Control, text: String, action: Callable) -> Button:
 	button.theme_type_variation = &"TitleButton"
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(Audio.play_sfx.bind(&"click"))
 	button.pressed.connect(action)
 	parent.add_child(button)
+	_menu_buttons.append(button)
 	return button
 
 
@@ -182,6 +185,7 @@ func _refresh_menu() -> void:
 		_continue_detail.text = "Stage %d  ·  Level %d  ·  %d operative%s%s" % [
 			int(data.get("stage", 1)), int(data.get("level", 1)), roster.size(), "" if roster.size() == 1 else "s",
 			("  ·  Ascension %d" % int(data["ascensions"])) if int(data.get("ascensions", 0)) > 0 else ""]
+	UiNav.link_column(_menu_buttons)
 	_disarm_new()
 
 
@@ -202,8 +206,9 @@ func _on_new_game() -> void:
 		return
 	_disarm_new()
 	_seed = randi()
-	_set_title_visible(false)
+	# Starters first: they note New Game as their opener before the menu hides.
 	_starters.show_choices(Game.starter_choices(_seed))
+	_set_title_visible(false)
 
 
 func _disarm_new() -> void:

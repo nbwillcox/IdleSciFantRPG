@@ -216,6 +216,12 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 - **Layout:** the battlefield is a fixed 1920x1080 box centered in the window, so 4:3, 16:10, and ultrawide windows keep the formation; the top bar and log stretch to the edges. Floating numbers never rise into the top bar.
 - **Help:** hovering a unit (in battle or in menus) or a gear piece shows a tooltip with its stats and skills. New runs open a short welcome panel once. The web build shows "click anywhere to turn on sound" until the first input, because browsers keep audio locked until then.
 - **Menus** rebuild only when the content they show changes, so tooltips survive the constant gold ticks.
+- **Keyboard and gamepad:** every menu works with only keys (arrows, Tab, Enter or Space, Esc) or only a gamepad (d-pad or left stick, A to confirm, B to go back). `UiNav` builds on Godot's `ui_*` actions and adds gamepad A and B to `ui_accept` and `ui_cancel`, which Godot leaves keyboard-only.
+  - Two modes. With the mouse (or touch) nothing holds focus, so clicks leave no focus look and mouse play looks as before. The first navigation or confirm press only wakes focus; an accent ring (theme type `FocusRing`) marks it, and after the hover delay the focused control's tooltip, or its card's, shows beside it. The next mouse move or click hides the ring and drops focus; the next press resumes there. Esc alone never shows the ring.
+  - Each screen and panel is a focus scope: only the top one can take focus, Esc or B closes it (or steps back from the starter pick), and focus returns to the control that opened it.
+  - First controls: title Continue (or New Game); starter pick the first card (confirm picks it, confirm again begins); Gear the selected unit; Upgrades the first upgrade; Ascension the first perk, not Ascend; Settings Music; Backup Copy; the welcome panel Start; Records and the offline summary Close; Credits the scrolling text.
+  - Rows and columns wrap where it helps. Sliders step with left and right. Lists scroll to the focused row, and rebuilt lists keep focus on the same row. Worn gear pieces take focus so their tooltips show.
+  - In battle, any arrow or d-pad press wakes the top bar on Gear.
 - Reduce motion turns off the glass sweep, the title drift, portrait bobbing, panel open animations, the hit jiggle, the screen shake, and the boss card's slide.
 
 ## 13. Architecture
@@ -225,7 +231,7 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 2. **Services** (autoloads): own state, the tick driver, saves, and timers. They call Core and publish events.
 3. **Views** (`scenes`, `view`, `fx`, `ui`): draw state and send commands. Views never compute damage, gold, drops, or XP.
 
-**Autoloads.** `Events` (signal hub), `Data` (loads definitions), `Settings` (player preferences in `user://settings.cfg`), `UiTheme` (accent scheme, glass density, full screen; owns the shared glass material), `Game` (state, tick driver, stage and wipe logic, new runs and leaving to the title), `SaveService` (versioned saves, offline catch-up), `EnvDirector` (environments, weather, timers), `Audio` (music crossfades and SFX).
+**Autoloads.** `Events` (signal hub), `Data` (loads definitions), `Settings` (player preferences in `user://settings.cfg`), `UiTheme` (accent scheme, glass density, full screen; owns the shared glass material), `UiNav` (keyboard and gamepad menu focus, focus scopes, the focus ring), `Game` (state, tick driver, stage and wipe logic, new runs and leaving to the title), `SaveService` (versioned saves, offline catch-up), `EnvDirector` (environments, weather, timers), `Audio` (music crossfades and SFX).
 
 **Scene flow.** Boot → Title → (Continue or New Game with a starter pick) → Battle. Settings → Main Menu saves, drops the run, and returns to the title; Continue reloads it and catches up the time away. Dev run arguments (`--party`, `--stage`, ...) skip the title.
 
@@ -297,7 +303,7 @@ Idle SciFi RPG/
 ## 17. Testing
 
 - Headless: `K:\Godot\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe --headless --path "K:\Idle SciFi RPG" -s res://tests/run_all.gd`
-- Required tests: hit feedback (sparks by attacker, boss card, opt-in shake); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
+- Required tests: keyboard and gamepad navigation (first press wakes focus, every screen and panel starts on its first control, back closes and returns focus, settings change from keys, rebuilt lists keep focus, focus tooltips, mouse input hides the ring); hit feedback (sparks by attacker, boss card, opt-in shake); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
 - Balance report: `tools/balance_report.gd` simulates an idle player at 1x; print drop rates by tier, gold per hour, and time per stage. `--set=field=value` tries a tuning without editing data. Check five seeds.
 
 ## 18. Build, export, deploy
@@ -341,7 +347,7 @@ M0-M10 are done and deployed (2026-11-26).
 
 These are my defaults. Anything you don't correct stays as written.
 
-1. Platforms: Windows desktop and web browsers, mouse first. No mobile in v0.1.
+1. Platforms: Windows desktop and web browsers, mouse first (menus also work with keys or a gamepad). No mobile in v0.1.
 2. The starting unit counts toward the 10.
 3. Gold carries through ascension.
 4. Offline cap: 8 hours.
@@ -425,3 +431,7 @@ Changes after v1.0 (art gallery):
 Changes after v1.0 (name):
 
 36. One name everywhere: the title logo (IDLE / SCIFI RPG), the web loader, the credits, and the Windows exe (`IdleSciFiRPG.exe`, product name "Idle SciFi RPG", CI artifact `IdleSciFiRPG-windows`) all match `application/config/name`. The tagline stays (section 18).
+
+Changes after v1.0 (keyboard and gamepad):
+
+37. Keyboard and gamepad menu navigation: the `UiNav` autoload (pointer and key modes, focus scopes, gamepad A and B added to `ui_accept` and `ui_cancel`), `FocusRing` (accent ring and focus tooltips), and a `FocusRing` style in theme.tres. Menu controls are focusable again (they were `FOCUS_NONE` so clicks left no focus look); pointer mode now holds no focus instead. Dev argument `--nav=wake,down,accept,...` sends key presses for movie checks (sections 12, 13, and 17).

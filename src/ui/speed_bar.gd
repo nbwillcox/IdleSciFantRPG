@@ -20,7 +20,6 @@ func setup(multipliers: PackedInt32Array) -> void:
 		button.theme_type_variation = &"NavButton"
 		button.button_group = group
 		button.custom_minimum_size = BUTTON_SIZE
-		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(speed_selected.emit.bind(index))
 		add_child(button)
 		_buttons.append(button)

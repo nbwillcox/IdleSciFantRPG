@@ -225,21 +225,18 @@ theme_override_constants/separation = 6
 
 [node name="GearButton" type="Button" parent="TopBar/MenuBar"]
 layout_mode = 2
-focus_mode = 0
 theme_type_variation = &"NavButton"
 text = "GEAR"
 icon = ExtResource("i_gear")
 
 [node name="UpgradesButton" type="Button" parent="TopBar/MenuBar"]
 layout_mode = 2
-focus_mode = 0
 theme_type_variation = &"NavButton"
 text = "UPGRADES"
 icon = ExtResource("i_upgrades")
 
 [node name="AscendButton" type="Button" parent="TopBar/MenuBar"]
 layout_mode = 2
-focus_mode = 0
 theme_type_variation = &"NavButton"
 text = "ASCEND"
 icon = ExtResource("i_ascend")
@@ -260,14 +257,12 @@ layout_mode = 2
 [node name="RecordsButton" type="Button" parent="TopBar/MenuBar"]
 layout_mode = 2
 tooltip_text = "Records"
-focus_mode = 0
 theme_type_variation = &"NavButton"
 icon = ExtResource("i_records")
 
 [node name="SettingsButton" type="Button" parent="TopBar/MenuBar"]
 layout_mode = 2
 tooltip_text = "Settings"
-focus_mode = 0
 theme_type_variation = &"NavButton"
 icon = ExtResource("i_settings")
 

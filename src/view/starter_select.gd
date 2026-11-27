@@ -2,7 +2,8 @@ class_name StarterSelect
 extends Control
 ## New game: pick one of starter_choices random units (ARCHITECTURE.md section 7). Each card
 ## shows the unit as a hologram with its look, scores, and skills. The others stay in the
-## recruit pool. Emits `chosen` with the def id, or `back`.
+## recruit pool. Emits `chosen` with the def id, or `back`. Keys: arrows move between cards,
+## confirm picks a card and confirms again to begin (like a double click), and back returns.
 
 signal chosen(def_id: StringName)
 signal back
@@ -22,6 +23,7 @@ var _cards: Array[PanelContainer] = []
 var _portraits: Array[HoloPortrait] = []
 var _selected: int = -1
 var _begin: Button
+var _back: Button
 var _row: HBoxContainer
 
 
@@ -56,20 +58,18 @@ func _ready() -> void:
 	column.add_child(_row)
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
-	var back_button := Button.new()
-	back_button.theme_type_variation = &"NavButton"
-	back_button.text = "BACK"
-	back_button.icon = BACK_ICON
-	back_button.focus_mode = Control.FOCUS_NONE
-	back_button.pressed.connect(_on_back)
-	buttons.add_child(back_button)
+	_back = Button.new()
+	_back.theme_type_variation = &"NavButton"
+	_back.text = "BACK"
+	_back.icon = BACK_ICON
+	_back.pressed.connect(_on_back)
+	buttons.add_child(_back)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(spacer)
 	_begin = Button.new()
 	_begin.text = "BEGIN"
 	_begin.custom_minimum_size = BEGIN_SIZE
-	_begin.focus_mode = Control.FOCUS_NONE
 	_begin.pressed.connect(_on_begin)
 	buttons.add_child(_begin)
 	visible = false
@@ -77,6 +77,7 @@ func _ready() -> void:
 
 ## Shows the choices for a new game.
 func show_choices(ids: Array[StringName]) -> void:
+	var opener := get_viewport().gui_get_focus_owner()
 	_ids = ids
 	_selected = -1
 	OverlayPanel.clear_children(_row)
@@ -88,7 +89,21 @@ func show_choices(ids: Array[StringName]) -> void:
 		_cards.append(card)
 	_begin.disabled = true
 	_begin.text = "BEGIN"
+	var cards: Array[Control] = []
+	cards.assign(_cards)
+	UiNav.link_row(cards)
+	UiNav.link_row([_back, _begin] as Array[Control], false)
+	for card: Control in cards:
+		card.focus_neighbor_bottom = card.get_path_to(_begin)
+	_back.focus_neighbor_top = _back.get_path_to(_cards[0])
+	_begin.focus_neighbor_top = _begin.get_path_to(_cards[0])
 	visible = true
+	UiNav.enter(self, opener)
+
+
+## Key-mode focus starts on the picked card, or the first.
+func default_focus() -> Control:
+	return _cards[maxi(_selected, 0)] if not _cards.is_empty() else null
 
 
 func selected_id() -> StringName:
@@ -105,6 +120,7 @@ func select(index: int) -> void:
 	var def := Data.catalog.find_unit(_ids[index])
 	_begin.disabled = false
 	_begin.text = "BEGIN WITH %s" % def.display_name.get_slice(" ", 0).to_upper()
+	_begin.focus_neighbor_top = _begin.get_path_to(_cards[index])
 	Audio.play_sfx(&"click")
 
 
@@ -119,6 +135,13 @@ func _on_back() -> void:
 	Audio.play_sfx(&"click")
 	visible = false
 	back.emit()
+	UiNav.leave(self)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel"):
+		_on_back()
+		get_viewport().set_input_as_handled()
 
 
 func _card(def: UnitDef, index: int) -> PanelContainer:
@@ -127,6 +150,7 @@ func _card(def: UnitDef, index: int) -> PanelContainer:
 	card.custom_minimum_size = CARD_SIZE
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	card.focus_mode = Control.FOCUS_ALL
 	card.gui_input.connect(_on_card_input.bind(index))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 8)
@@ -197,6 +221,13 @@ func _best_scores() -> AbilityBlock:
 
 
 func _on_card_input(event: InputEvent, index: int) -> void:
+	if event.is_action_pressed(&"ui_accept"):
+		_cards[index].accept_event()
+		if index == _selected:
+			_on_begin()
+		else:
+			select(index)
+		return
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return

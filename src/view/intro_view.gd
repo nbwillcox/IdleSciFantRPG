@@ -33,7 +33,6 @@ func build() -> void:
 		body.add_child(label)
 	var start := Button.new()
 	start.text = START_TEXT
-	start.focus_mode = Control.FOCUS_NONE
 	start.size_flags_horizontal = Control.SIZE_SHRINK_END
 	start.pressed.connect(close)
 	body.add_child(start)

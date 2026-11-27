@@ -37,6 +37,7 @@ func build() -> void:
 func _on_progress(done: int, total: int) -> void:
 	if not visible and done < total:
 		visible = true
+		UiNav.enter(self)
 		clear_children(_lines)
 	_bar.set_values(done, total)
 	_status.text = "Catching up on offline time...  %d%%" % (done * IntMath.PERCENT / maxi(1, total))
@@ -44,6 +45,7 @@ func _on_progress(done: int, total: int) -> void:
 
 func _on_finished(summary: Dictionary) -> void:
 	visible = true
+	UiNav.enter(self)
 	_bar.set_values(1, 1)
 	_status.text = "Away for %s. Your party kept fighting." % _duration(int(summary["seconds"]))
 	clear_children(_lines)

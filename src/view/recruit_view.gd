@@ -1,6 +1,7 @@
 extends OverlayPanel
 ## Permanent upgrades: gold-bought upgrade tracks, the recruit section (hire from the 20-unit
 ## pool), and the active party. Costs and checks come from core rules; this view sends commands only.
+## Keys: the upgrade cards are a row; each list is a column that scrolls to the focused card.
 
 const ROSTER_WIDTH: float = 680.0
 const THUMB_SIZE: Vector2 = Vector2(52, 64)
@@ -64,6 +65,9 @@ func refresh() -> void:
 	for def: UnitDef in Data.catalog.units:
 		if not state.has_unit(def.id):
 			_recruit_list.add_child(_recruit_card(state, def))
+	UiNav.link_row(UiNav.focusables(_upgrade_row))
+	UiNav.link_column(UiNav.focusables(_roster_list), false)
+	UiNav.link_column(UiNav.focusables(_recruit_list), false)
 
 
 func _refresh_summary() -> void:
@@ -87,7 +91,7 @@ func _roster_card(state: GameState, index: int) -> Control:
 	toggle.toggle_mode = true
 	toggle.button_pressed = active
 	toggle.text = ACTIVE_TEXT if active else RESERVE_TEXT
-	toggle.focus_mode = Control.FOCUS_NONE
+	toggle.set_meta(UiNav.KEY_META, "party:%d" % index)
 	toggle.pressed.connect(Game.set_active.bind(index, not active))
 	row.add_child(toggle)
 	(row.get_parent() as Control).tooltip_text = UnitText.unit_tooltip(def, unit.level, Data.balance)
@@ -104,7 +108,7 @@ func _upgrade_card(state: GameState, def: UpgradeDef) -> Control:
 	text.add_child(_label(def.display_name, &"NameLabel"))
 	text.add_child(_label("Lv %d  ·  +%d%% %s" % [level, level * def.pct_per_level, UiFormat.upgrade_effect_name(def.effect)], &"Small"))
 	var buy := Button.new()
-	buy.focus_mode = Control.FOCUS_NONE
+	buy.set_meta(UiNav.KEY_META, "buy:%s" % def.id)
 	var check := Upgrades.check_buy(state, def.id, Data.catalog)
 	buy.disabled = check != Upgrades.Result.OK
 	buy.text = "MAX" if check == Upgrades.Result.MAXED else "BUY  %s" % UiFormat.int_text(Upgrades.next_cost(state, def))
@@ -125,7 +129,7 @@ func _recruit_card(state: GameState, def: UnitDef) -> Control:
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(blurb)
 	var hire := Button.new()
-	hire.focus_mode = Control.FOCUS_NONE
+	hire.set_meta(UiNav.KEY_META, "hire:%s" % def.id)
 	var check := Recruiting.check_hire(state, def.id, Data.catalog, Data.balance)
 	hire.disabled = check != Recruiting.Result.OK
 	hire.text = "HIRE  %s" % UiFormat.int_text(Recruiting.next_cost(state, Data.balance))
@@ -146,6 +150,7 @@ func _column(parent: Control, heading: String, width: float) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	column.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

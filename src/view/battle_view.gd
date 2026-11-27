@@ -98,6 +98,10 @@ func _ready() -> void:
 	for child: Node in $TopBar/MenuBar.get_children():
 		if child is Button:
 			(child as Button).pressed.connect(Audio.play_sfx.bind(&"click"))
+	# Keys: the top bar is the battle's base scope (any arrow or d-pad press wakes it on Gear).
+	var menu_bar: Control = $TopBar/MenuBar
+	UiNav.link_row(UiNav.focusables(menu_bar))
+	UiNav.enter(menu_bar)
 	_clear_field()
 	Game.start()
 	_refresh_gold()
