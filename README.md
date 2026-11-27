@@ -30,7 +30,7 @@ Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N -
 - Art: `python tools/comfy/gen_art.py generate|process|sheet` (SDXL 1.0 base + RealESRGAN through the local ComfyUI; prompts and seeds in `tools/comfy/art_jobs.json`). Re-roll a plate with `plates <env id> --seeds=1,2,3`, which renders candidates and a review sheet into `build/raw_art`.
 - Music: `python tools/comfy/gen_music.py generate`, then `encode` with ComfyUI's Python (ACE-Step 1.5; `tools/comfy/music_jobs.json`). Re-roll a track with `candidates <track id> --seeds=1,2,3`.
 - Render one kind of job at a time: SDXL and ACE-Step do not fit in 12 GB of VRAM together, and an interleaved queue swaps models on every job.
-- Sound effects: `-s res://tools/gen_sfx.gd` (synthesized in code).
+- Sound effects: `-s res://tools/gen_sfx.gd` (synthesized in code; `-- --only=gunshot,slash` renders a few). After `--import`, `-s res://tools/gen_sfx.gd -- --reel` writes `build/sfx_preview/sfx_preview.wav` (every sound, rapid-fire repeats, and a real fight) with cue times in `sfx_preview.txt`.
 - Theme: `python tools/gen_theme.py src/ui/theme.tres`.
 
 ## License

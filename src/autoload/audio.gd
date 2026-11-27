@@ -1,7 +1,9 @@
 extends Node
 ## Music and sound effects (ARCHITECTURE.md section 11). Music follows the environment's
 ## family and switches to the boss theme on boss stages, crossfading between two players.
-## Effects play from a small voice pool, keyed by sim events. Reads events only.
+## Effects play from a small voice pool, keyed by sim events through SfxRouter (attacks sound
+## by attacker channel). Effects with variants rotate them with a small pitch and volume
+## spread so rapid combat does not repeat. Reads events only.
 ##
 ## On the web build the music lives in music.pck, fetched after boot so the first load stays
 ## small. Until it arrives, music calls only remember the family; the track starts once the
@@ -17,6 +19,7 @@ const MUSIC_PACK_FILE: String = "music.pck"
 const MUSIC_PACK_PATH: String = "user://music.pck"
 
 var catalog: AudioCatalog
+var router: SfxRouter
 var current_family: StringName = &""
 var current_track: StringName = &""
 var music_volume_pct: int = 0
@@ -31,12 +34,18 @@ var _fade_s: float = 1.0
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
 var _last_played_ms: Dictionary[StringName, int] = {}
+var _last_variant: Dictionary[StringName, int] = {}
+var _stack_frame: int = -1
+var _stack_count: int = 0 ## Effects started so far in _stack_frame.
+var _rng := RandomNumberGenerator.new() ## Cosmetic only; never the sim's RNG.
 var _pack_request: HTTPRequest
 
 
 func _ready() -> void:
 	catalog = load(CATALOG_PATH) as AudioCatalog
 	var b := Data.balance
+	router = SfxRouter.new(catalog, Data.catalog, b.rare_drop_tier)
+	_rng.randomize()
 	_fade_s = b.music_crossfade_ms / MS_PER_SECOND
 	music_volume_pct = Settings.get_int(Settings.MUSIC_PCT)
 	sfx_volume_pct = Settings.get_int(Settings.SFX_PCT)
@@ -121,6 +130,9 @@ func stop_all() -> void:
 
 
 ## Plays a sound effect by name unless the same one played within sfx_min_gap_ms.
+## An AudioStreamRandomizer entry is picked here (a different variant than last time, pitch
+## within random_pitch, volume up to random_volume_offset_db quieter), so the web build's
+## sample playback only ever sees plain WAVs.
 func play_sfx(sfx_name: StringName) -> void:
 	var stream: AudioStream = catalog.sfx.get(sfx_name)
 	if stream == null or _voices.is_empty() or not playback_enabled:
@@ -131,8 +143,37 @@ func play_sfx(sfx_name: StringName) -> void:
 	_last_played_ms[sfx_name] = now
 	var voice := _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % _voices.size()
+	voice.pitch_scale = 1.0
+	voice.volume_db = -stack_duck_db()
+	if stream is AudioStreamRandomizer:
+		var variants := stream as AudioStreamRandomizer
+		var pick := pick_variant(sfx_name, variants.streams_count)
+		stream = variants.get_stream(pick)
+		voice.pitch_scale = pow(variants.random_pitch, _rng.randf_range(-1.0, 1.0))
+		voice.volume_db -= _rng.randf_range(0.0, variants.random_volume_offset_db)
 	voice.stream = stream
 	voice.play()
+
+
+## How much quieter the next effect plays: sfx_stack_db per effect already started this
+## frame, capped at sfx_stack_max_db. Counts the effect as started.
+func stack_duck_db() -> float:
+	var frame := Engine.get_process_frames()
+	if frame != _stack_frame:
+		_stack_frame = frame
+		_stack_count = 0
+	var duck := mini(Data.balance.sfx_stack_db * _stack_count, Data.balance.sfx_stack_max_db)
+	_stack_count += 1
+	return float(duck)
+
+
+## A variant index for `sfx_name` out of `count`, never the one it played last.
+func pick_variant(sfx_name: StringName, count: int) -> int:
+	var pick := _rng.randi_range(0, count - 1)
+	if count > 1 and pick == _last_variant.get(sfx_name, -1):
+		pick = (pick + 1 + _rng.randi_range(0, count - 2)) % count
+	_last_variant[sfx_name] = pick
+	return pick
 
 
 ## Starts a track from `family` (a different one than now playing when possible).
@@ -187,44 +228,18 @@ func _on_env_changed(env_id: StringName, _time_of_day: int, _weather: int) -> vo
 
 
 func _on_sim_event(ev: Dictionary) -> void:
-	match ev[BattleEvent.KEY_KIND]:
-		BattleEvent.BATTLE_START:
-			var boss := BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS)
-			if boss:
-				play_sfx(&"boss")
-				if current_family != BOSS_FAMILY:
-					play_family(BOSS_FAMILY)
-			elif current_family == BOSS_FAMILY and _env_family != &"":
-				play_family(_env_family)
-		BattleEvent.HIT:
-			play_sfx(&"hit")
-		BattleEvent.DODGE:
-			play_sfx(&"dodge")
-		BattleEvent.SKILL:
-			play_sfx(&"skill")
-		BattleEvent.HEAL, BattleEvent.SHIELD:
-			play_sfx(&"heal")
-		BattleEvent.KO:
-			play_sfx(&"ko")
-		BattleEvent.VICTORY:
-			play_sfx(&"victory")
-		BattleEvent.WIPE:
-			play_sfx(&"wipe")
-		BattleEvent.GOLD, BattleEvent.SELL:
-			play_sfx(&"gold")
-		BattleEvent.LEVEL_UP:
-			play_sfx(&"level_up")
-		BattleEvent.RECRUIT:
-			play_sfx(&"recruit")
-		BattleEvent.ASCEND:
-			play_sfx(&"ascend")
-		BattleEvent.DROP:
-			if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT):
-				play_sfx(&"artifact")
-			elif int(ev[BattleEvent.KEY_VALUE]) >= Data.balance.rare_drop_tier:
-				play_sfx(&"drop_rare")
-			else:
-				play_sfx(&"drop")
+	var kind: StringName = ev[BattleEvent.KEY_KIND]
+	if kind == BattleEvent.BATTLE_START:
+		if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
+			if current_family != BOSS_FAMILY:
+				play_family(BOSS_FAMILY)
+		elif current_family == BOSS_FAMILY and _env_family != &"":
+			play_family(_env_family)
+	var sfx_name := router.route(ev)
+	if sfx_name != &"":
+		play_sfx(sfx_name)
+	if kind == BattleEvent.DODGE:
+		play_sfx(router.attack_sfx(int(ev[BattleEvent.KEY_SRC])))
 
 
 func _apply_volumes() -> void:

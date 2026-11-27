@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## Music follows the environment family, switches to the boss theme on boss stages, and
 ## every sim sound effect exists.
 
-const SFX_NAMES: Array[StringName] = [&"hit", &"dodge", &"ko", &"victory", &"wipe", &"drop", &"drop_rare",
+const SFX_NAMES: Array[StringName] = [&"hit", &"dodge", &"ko_enemy", &"ko_party", &"victory", &"wipe", &"drop", &"drop_rare",
 	&"artifact", &"gold", &"level_up", &"click", &"recruit", &"ascend", &"boss"]
 
 

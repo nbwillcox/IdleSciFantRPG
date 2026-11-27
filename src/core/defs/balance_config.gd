@@ -131,6 +131,8 @@ extends Resource
 @export var sfx_volume_pct: int = 0
 @export var sfx_voices: int = 0
 @export var sfx_min_gap_ms: int = 0 ## The same effect never restarts faster than this.
+@export var sfx_stack_db: int = 0 ## Each extra effect started in the same frame plays this much quieter...
+@export var sfx_stack_max_db: int = 0 ## ...down to at most this much (battle-end bursts stay under full scale).
 @export var rare_drop_tier: int = 0 ## Drops at or above this tier use the rare chime.
 
 @export_group("Party")

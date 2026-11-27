@@ -175,7 +175,10 @@ Light lore. Short flavor text on units, environments, and ascensions. No cutscen
 - Music is generated locally with ACE-Step 1.5 in ComfyUI. Sound effects are synthesized in code by `tools/gen_sfx.gd`.
 - One boss battle track plus two tracks per environment family (city, wilds, forge, arcane). Track list in `data/audio.tres`.
 - No third-party music or sound packs.
-- Format: music 96 kbps MP3 (no Vorbis encoder is available locally); SFX 16-bit WAV.
+- Format: music 96 kbps MP3 (no Vorbis encoder is available locally); SFX 16-bit WAV (imported as QOA).
+- **Sound effects (post-1.0 audio pass).** `gen_sfx.gd` layers noise, sine, saw, square, FM, inharmonic partials, and grain sparkle, each with exponential pitch and amp envelopes and a swept state-variable filter (low, high, band pass), then saturation, a short Schroeder room reverb, and loudness matching (loudest 50 ms, bass-weighted) with peaks capped at -3 dBFS. Combat sounds render at 44.1 kHz; menu jingles keep their v0.1 note lists at 22.05 kHz.
+- **Attacks sound by attacker.** `SfxRouter` (`src/fx/`) learns who each combatant id is from the battle's spawn events. Party units: melee `slash` (whoosh into an impact and a metal ring), ranged `gunshot` (crack, thump, short tail), caster `spell` (rising FM sweep, bell, sparkle). Regular enemies: melee `enemy_strike`, ranged `enemy_zap`, caster `enemy_hex`; bosses `boss_slam`. A dodge plays the attacker's sound plus a whiff. Skill cues follow the skill's first effect kind: area `skill_sweep`, multi-hit `skill`, heal `heal`, shield `shield`, summon `summon`, enrage `enrage`. Shields soaking a hit play `absorb`; KOs play `ko_enemy` or `ko_party`. The maps live in `data/audio.tres`.
+- **Variety and mix.** Attack, dodge, absorb, and enemy-KO sounds have 2-3 variants, grouped in an `AudioStreamRandomizer`; Audio picks a variant itself (never the last one), with up to 4-8% pitch and 1-2 dB volume spread, so web sample playback only sees plain WAVs. The same effect never restarts within 70 ms, ten voices are shared, and each extra effect started in the same frame plays 2 dB quieter (at most 8 dB), so battle-end bursts stay under full scale. The Master bus ends in a hard limiter on desktop (web sample playback skips bus effects). `gen_sfx.gd -- --reel` renders `build/sfx_preview/sfx_preview.wav`: every sound, rapid-fire repeats, and a real fight routed and mixed the way Audio does it.
 - Tracks are referenced by path (`MusicTrackDef.stream_path`), not embedded. The web build ships music as a second pack, `music.pck` (export preset "Web Music"), which Audio downloads after boot and mounts with `ProjectSettings.load_resource_pack`; music starts as soon as it arrives. The desktop game reads the files directly.
 
 ## 12. Visual language
@@ -237,7 +240,7 @@ Idle SciFi RPG/
 │  ├─ autoload/    (Events, Data, Game, SaveService, EnvDirector, Audio)
 │  ├─ scenes/      (boot, title, battle, settings, recruit, gear, ascension, intro, offline)
 │  ├─ view/        (scene scripts)
-│  ├─ fx/          (weather, flashes, damage-number pool)
+│  ├─ fx/          (weather, flashes, damage-number pool, sound-effect router)
 │  └─ ui/          (theme.tres, fonts, controls)
 ├─ data/           (units/, enemies/, gear/, rarities/, environments/, skills/,
 │                   upgrades/, balance.tres, catalog.tres, audio.tres)
@@ -291,7 +294,7 @@ Idle SciFi RPG/
 ## 17. Testing
 
 - Headless: `K:\Godot\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe --headless --path "K:\Idle SciFi RPG" -s res://tests/run_all.gd`
-- Required tests: ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
+- Required tests: sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
 - Balance report: `tools/balance_report.gd` simulates an idle player at 1x; print drop rates by tier, gold per hour, and time per stage. `--set=field=value` tries a tuning without editing data. Check five seeds.
 
 ## 18. Build, export, deploy
@@ -405,3 +408,7 @@ Changes from v0.9 (v1.0):
 30. Credits screen with the engine license; version 1.0.0 (sections 18 and 19).
 31. Windows export preset and CI artifact (section 18).
 32. `tools/perf_report.gd` and the measured tick cost (section 16).
+
+Changes after v1.0 (audio pass):
+
+33. Sound effects rebuilt: layered synthesis at 44.1 kHz, attack sounds by attacker channel (gunshot, slash, spell, enemy and boss sounds), skill, shield, absorb, summon, and enrage cues, variants with pitch and volume spread, same-frame stacking duck (`sfx_stack_db`, `sfx_stack_max_db`), a Master-bus limiter, and a preview reel (section 11). `ko` split into `ko_enemy` and `ko_party`. The web game pack grows by about 0.4 MB.

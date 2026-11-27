@@ -2,22 +2,127 @@
 
 [ext_resource type="Script" path="res://src/core/defs/audio_catalog.gd" id="1_audio"]
 [ext_resource type="Script" path="res://src/core/defs/music_track_def.gd" id="2_track"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/artifact.wav" id="s_artifact"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/ascend.wav" id="s_ascend"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss.wav" id="s_boss"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/click.wav" id="s_click"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/dodge.wav" id="s_dodge"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/drop.wav" id="s_drop"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/drop_rare.wav" id="s_drop_rare"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/gold.wav" id="s_gold"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gunshot_1.wav" id="s_gunshot_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gunshot_2.wav" id="s_gunshot_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gunshot_3.wav" id="s_gunshot_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/slash_1.wav" id="s_slash_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/slash_2.wav" id="s_slash_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/slash_3.wav" id="s_slash_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spell_1.wav" id="s_spell_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spell_2.wav" id="s_spell_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spell_3.wav" id="s_spell_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_strike_1.wav" id="s_enemy_strike_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_strike_2.wav" id="s_enemy_strike_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_strike_3.wav" id="s_enemy_strike_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_zap_1.wav" id="s_enemy_zap_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_zap_2.wav" id="s_enemy_zap_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_zap_3.wav" id="s_enemy_zap_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_hex_1.wav" id="s_enemy_hex_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_hex_2.wav" id="s_enemy_hex_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_hex_3.wav" id="s_enemy_hex_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_slam_1.wav" id="s_boss_slam_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_slam_2.wav" id="s_boss_slam_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/dodge_1.wav" id="s_dodge_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/dodge_2.wav" id="s_dodge_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/absorb_1.wav" id="s_absorb_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/absorb_2.wav" id="s_absorb_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ko_enemy_1.wav" id="s_ko_enemy_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ko_enemy_2.wav" id="s_ko_enemy_2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/hit.wav" id="s_hit"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/ko.wav" id="s_ko"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/level_up.wav" id="s_level_up"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/recruit.wav" id="s_recruit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ko_party.wav" id="s_ko_party"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/skill.wav" id="s_skill"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/skill_sweep.wav" id="s_skill_sweep"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/shield.wav" id="s_shield"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/heal.wav" id="s_heal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/summon.wav" id="s_summon"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enrage.wav" id="s_enrage"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss.wav" id="s_boss"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/victory.wav" id="s_victory"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/wipe.wav" id="s_wipe"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/skill.wav" id="s_skill"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/heal.wav" id="s_heal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/drop.wav" id="s_drop"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/drop_rare.wav" id="s_drop_rare"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/artifact.wav" id="s_artifact"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gold.wav" id="s_gold"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/level_up.wav" id="s_level_up"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/click.wav" id="s_click"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/recruit.wav" id="s_recruit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ascend.wav" id="s_ascend"]
+
+[sub_resource type="AudioStreamRandomizer" id="Set_gunshot"]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("s_gunshot_1")
+stream_1/stream = ExtResource("s_gunshot_2")
+stream_2/stream = ExtResource("s_gunshot_3")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_slash"]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("s_slash_1")
+stream_1/stream = ExtResource("s_slash_2")
+stream_2/stream = ExtResource("s_slash_3")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_spell"]
+random_pitch = 1.04
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("s_spell_1")
+stream_1/stream = ExtResource("s_spell_2")
+stream_2/stream = ExtResource("s_spell_3")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_enemy_strike"]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("s_enemy_strike_1")
+stream_1/stream = ExtResource("s_enemy_strike_2")
+stream_2/stream = ExtResource("s_enemy_strike_3")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_enemy_zap"]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("s_enemy_zap_1")
+stream_1/stream = ExtResource("s_enemy_zap_2")
+stream_2/stream = ExtResource("s_enemy_zap_3")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_enemy_hex"]
+random_pitch = 1.04
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("s_enemy_hex_1")
+stream_1/stream = ExtResource("s_enemy_hex_2")
+stream_2/stream = ExtResource("s_enemy_hex_3")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_boss_slam"]
+random_pitch = 1.04
+random_volume_offset_db = 1.0
+streams_count = 2
+stream_0/stream = ExtResource("s_boss_slam_1")
+stream_1/stream = ExtResource("s_boss_slam_2")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_dodge"]
+random_pitch = 1.08
+random_volume_offset_db = 2.0
+streams_count = 2
+stream_0/stream = ExtResource("s_dodge_1")
+stream_1/stream = ExtResource("s_dodge_2")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_absorb"]
+random_pitch = 1.05
+random_volume_offset_db = 1.5
+streams_count = 2
+stream_0/stream = ExtResource("s_absorb_1")
+stream_1/stream = ExtResource("s_absorb_2")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_ko_enemy"]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 2
+stream_0/stream = ExtResource("s_ko_enemy_1")
+stream_1/stream = ExtResource("s_ko_enemy_2")
 
 [sub_resource type="Resource" id="Track_battle_boss"]
 script = ExtResource("2_track")
@@ -77,20 +182,39 @@ stream_path = "res://assets/audio/music/arcane_2.mp3"
 script = ExtResource("1_audio")
 tracks = Array[ExtResource("2_track")]([SubResource("Track_battle_boss"), SubResource("Track_city_1"), SubResource("Track_city_2"), SubResource("Track_wilds_1"), SubResource("Track_wilds_2"), SubResource("Track_forge_1"), SubResource("Track_forge_2"), SubResource("Track_arcane_1"), SubResource("Track_arcane_2")])
 sfx = Dictionary[StringName, AudioStream]({
-&"artifact": ExtResource("s_artifact"),
-&"ascend": ExtResource("s_ascend"),
-&"boss": ExtResource("s_boss"),
-&"click": ExtResource("s_click"),
-&"dodge": ExtResource("s_dodge"),
-&"drop": ExtResource("s_drop"),
-&"drop_rare": ExtResource("s_drop_rare"),
-&"gold": ExtResource("s_gold"),
+&"gunshot": SubResource("Set_gunshot"),
+&"slash": SubResource("Set_slash"),
+&"spell": SubResource("Set_spell"),
+&"enemy_strike": SubResource("Set_enemy_strike"),
+&"enemy_zap": SubResource("Set_enemy_zap"),
+&"enemy_hex": SubResource("Set_enemy_hex"),
+&"boss_slam": SubResource("Set_boss_slam"),
+&"dodge": SubResource("Set_dodge"),
+&"absorb": SubResource("Set_absorb"),
+&"ko_enemy": SubResource("Set_ko_enemy"),
 &"hit": ExtResource("s_hit"),
-&"ko": ExtResource("s_ko"),
-&"level_up": ExtResource("s_level_up"),
-&"recruit": ExtResource("s_recruit"),
+&"ko_party": ExtResource("s_ko_party"),
+&"skill": ExtResource("s_skill"),
+&"skill_sweep": ExtResource("s_skill_sweep"),
+&"shield": ExtResource("s_shield"),
+&"heal": ExtResource("s_heal"),
+&"summon": ExtResource("s_summon"),
+&"enrage": ExtResource("s_enrage"),
+&"boss": ExtResource("s_boss"),
 &"victory": ExtResource("s_victory"),
 &"wipe": ExtResource("s_wipe"),
-&"skill": ExtResource("s_skill"),
-&"heal": ExtResource("s_heal")
+&"drop": ExtResource("s_drop"),
+&"drop_rare": ExtResource("s_drop_rare"),
+&"artifact": ExtResource("s_artifact"),
+&"gold": ExtResource("s_gold"),
+&"level_up": ExtResource("s_level_up"),
+&"click": ExtResource("s_click"),
+&"recruit": ExtResource("s_recruit"),
+&"ascend": ExtResource("s_ascend")
 })
+party_attack_sfx = Array[StringName]([&"slash", &"gunshot", &"spell"])
+enemy_attack_sfx = Array[StringName]([&"enemy_strike", &"enemy_zap", &"enemy_hex"])
+boss_attack_sfx = &"boss_slam"
+fallback_attack_sfx = &"hit"
+skill_sfx = Array[StringName]([&"skill_sweep", &"skill", &"heal", &"", &"", &"", &"enrage", &"summon", &"shield"])
+skill_fallback_sfx = &"skill"
