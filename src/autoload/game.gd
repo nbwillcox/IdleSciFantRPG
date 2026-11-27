@@ -95,14 +95,19 @@ func finish_catch_up_now() -> Dictionary:
 	return _last_summary
 
 
+## Per-run settings saved with the run. Player preferences live in the Settings autoload.
 func settings_to_dict() -> Dictionary:
-	return {"speed_index": speed_index, "audio": Audio.settings_to_dict(), "intro_seen": intro_seen}
+	return {"speed_index": speed_index, "intro_seen": intro_seen}
 
 
 func settings_from_dict(d: Dictionary) -> void:
 	speed_index = clampi(int(d.get("speed_index", 0)), 0, Data.balance.speed_options.size() - 1)
 	intro_seen = bool(d.get("intro_seen", true))
-	Audio.settings_from_dict(d.get("audio", {}))
+	# Saves from before the settings file kept the volumes here; carry them over once.
+	var audio: Dictionary = d.get("audio", {})
+	if not audio.is_empty() and not Settings.had_file():
+		Settings.set_value(Settings.MUSIC_PCT, int(audio.get("music_pct", Settings.get_int(Settings.MUSIC_PCT))))
+		Settings.set_value(Settings.SFX_PCT, int(audio.get("sfx_pct", Settings.get_int(Settings.SFX_PCT))))
 
 
 func set_speed(index: int) -> void:
@@ -153,6 +158,43 @@ func buy_upgrade(id: StringName) -> void:
 	if Upgrades.buy(state, id, Data.catalog) != Upgrades.Result.OK:
 		return
 	Events.state_changed.emit()
+
+
+## Starts a brand-new run with the unit the player picked on the title screen, replacing any
+## save. The battle scene picks it up through start().
+func begin_new_run(starter_id: StringName, seed_number: int) -> void:
+	SaveService.delete_save()
+	var b := Data.balance
+	var ids: Array[StringName] = [starter_id]
+	state = GameState.create(b, seed_number, ids)
+	loop = StageLoop.new(b, Data.catalog, state)
+	speed_index = 0
+	intro_seen = false
+	_catchup_left = 0
+	EnvDirector.reset()
+	SaveService.save_now()
+
+
+## Saves and drops the run so the title screen can show. Continue reloads it from the save,
+## and the time spent away is caught up like any other absence.
+func leave_run() -> void:
+	if state != null:
+		SaveService.save_now()
+	running = false
+	state = null
+	loop = null
+	_catchup_left = 0
+	EnvDirector.reset()
+
+
+## The units a new game offers for `seed_number`.
+func starter_choices(seed_number: int) -> Array[StringName]:
+	return Recruiting.starter_choices(Data.catalog, seed_number, Data.balance)
+
+
+## True when dev arguments ask for a direct jump into a battle (skips the title screen).
+func has_dev_run_args() -> bool:
+	return _has_dev_args()
 
 
 ## Erases the save and starts a brand-new run. Sound and speed settings are kept.

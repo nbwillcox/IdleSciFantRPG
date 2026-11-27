@@ -17,4 +17,4 @@ kind = 1
 channel = 0
 every_turns = 0
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
-description = "Passive: +15% max HP."
+description = "+15% max HP."

@@ -17,4 +17,4 @@ kind = 0
 channel = 2
 every_turns = 4
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
-description = "Every fourth turn, if an ally is hurt: heals the most-hurt ally for 200% of this unit's attack."
+description = "Every 4th turn, heals the most-hurt ally for 200% of attack."

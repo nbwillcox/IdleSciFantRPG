@@ -6,6 +6,7 @@ extends SceneTree
 ## time per stage.
 ## Usage: <godot_console> --headless --path . -s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250
 ## Try a tuning without editing data: --set=gold_base=6,enemy_count_step_stages=8 (integer fields).
+## Pick the first unit with --start=<unit id> (new games let the player choose).
 
 const DEFAULTS: Dictionary[String, int] = {"hours": 10, "seed": 1, "target": 250, "ascend": 0}
 const SECONDS_PER_HOUR: int = 3600
@@ -19,7 +20,11 @@ func _initialize() -> void:
 	_apply_overrides(b)
 	var catalog: Catalog = load("res://data/catalog.tres")
 	var opts := _options()
-	var ids: Array[StringName] = [b.starting_unit_id]
+	var start_id := b.starting_unit_id
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--start="):
+			start_id = StringName(arg.trim_prefix("--start="))
+	var ids: Array[StringName] = [start_id]
 	var state := GameState.create(b, opts["seed"], ids)
 	var loop := StageLoop.new(b, catalog, state)
 	var ticks_per_report: int = b.ticks_per_second * SECONDS_PER_HOUR / REPORTS_PER_HOUR

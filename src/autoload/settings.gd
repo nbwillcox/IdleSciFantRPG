@@ -1,0 +1,93 @@
+extends Node
+## Player preferences, kept apart from the run save (user://settings.cfg) so the title screen,
+## a fresh install, and a reset run all keep them. Views read values here and call set_value();
+## `changed` tells Audio, UiTheme, and the window to apply them.
+
+signal changed(key: StringName)
+
+const PATH: String = "user://settings.cfg"
+const SECTION: String = "settings"
+
+const MUSIC_PCT: StringName = &"music_pct"
+const SFX_PCT: StringName = &"sfx_pct"
+const SCHEME: StringName = &"scheme"
+const GLASS_PCT: StringName = &"glass_pct"
+const FULLSCREEN: StringName = &"fullscreen"
+const SCREEN_SHAKE: StringName = &"screen_shake"
+const DAMAGE_NUMBERS: StringName = &"damage_numbers"
+const REDUCE_MOTION: StringName = &"reduce_motion"
+
+## Off in tests: values still change in memory, but nothing is read from or written to disk.
+var persist: bool = true
+
+var _values: Dictionary[StringName, Variant] = {}
+var _had_file: bool = false
+
+
+func _ready() -> void:
+	reset_to_defaults()
+	load_file()
+	# Dev-only preview of a scheme (--scheme=VIOLET): applied in memory, never saved.
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--scheme="):
+			persist = false
+			_values[SCHEME] = StringName(arg.trim_prefix("--scheme="))
+
+
+func defaults() -> Dictionary[StringName, Variant]:
+	var b := Data.balance
+	return {
+		MUSIC_PCT: b.music_volume_pct, SFX_PCT: b.sfx_volume_pct, SCHEME: b.default_scheme,
+		GLASS_PCT: b.default_glass_pct, FULLSCREEN: false, SCREEN_SHAKE: true,
+		DAMAGE_NUMBERS: true, REDUCE_MOTION: false,
+	}
+
+
+func get_value(key: StringName) -> Variant:
+	return _values.get(key, defaults().get(key))
+
+
+func get_int(key: StringName) -> int:
+	return int(get_value(key))
+
+
+func get_bool(key: StringName) -> bool:
+	return bool(get_value(key))
+
+
+func set_value(key: StringName, value: Variant) -> void:
+	if _values.get(key) == value:
+		return
+	_values[key] = value
+	save_file()
+	changed.emit(key)
+
+
+## True when settings came from an earlier settings file (not first launch).
+func had_file() -> bool:
+	return _had_file
+
+
+func reset_to_defaults() -> void:
+	_values = defaults()
+
+
+func load_file() -> void:
+	if not persist:
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) != OK:
+		return
+	_had_file = true
+	for key: StringName in defaults():
+		if cfg.has_section_key(SECTION, key):
+			_values[key] = cfg.get_value(SECTION, key)
+
+
+func save_file() -> void:
+	if not persist:
+		return
+	var cfg := ConfigFile.new()
+	for key: StringName in _values:
+		cfg.set_value(SECTION, key, _values[key])
+	cfg.save(PATH)

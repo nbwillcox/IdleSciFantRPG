@@ -17,4 +17,4 @@ kind = 0
 channel = 0
 every_turns = 3
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
-description = "Every third turn: a sweeping strike that hits every foe for 60%."
+description = "Every 3rd turn, strikes every foe for 60%."

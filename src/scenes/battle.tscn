@@ -10,8 +10,14 @@
 [ext_resource type="PackedScene" path="res://src/scenes/ascension.tscn" id="8_ascension"]
 [ext_resource type="Script" path="res://src/fx/env_backdrop.gd" id="9_backdrop"]
 [ext_resource type="PackedScene" path="res://src/scenes/offline.tscn" id="10_offline"]
-[ext_resource type="PackedScene" path="res://src/scenes/sound.tscn" id="11_sound"]
+[ext_resource type="PackedScene" path="res://src/scenes/settings.tscn" id="11_settings"]
 [ext_resource type="PackedScene" path="res://src/scenes/intro.tscn" id="12_intro"]
+[ext_resource type="Script" path="res://src/ui/glass_panel.gd" id="13_glass"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/gear.svg" id="i_gear"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/upgrades.svg" id="i_upgrades"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/ascend.svg" id="i_ascend"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/settings.svg" id="i_settings"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/coin.svg" id="i_coin"]
 
 [node name="Battle" type="Control"]
 layout_mode = 3
@@ -41,88 +47,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_backdrop")
-
-[node name="TopBar" type="Panel" parent="."]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 100.0
-grow_horizontal = 2
-
-[node name="StageLabel" type="Label" parent="TopBar"]
-layout_mode = 0
-offset_left = 40.0
-offset_top = 18.0
-offset_right = 400.0
-offset_bottom = 84.0
-theme_type_variation = &"HeaderLabel"
-text = "STAGE 1"
-vertical_alignment = 1
-
-[node name="BossLabel" type="Label" parent="TopBar"]
-visible = false
-layout_mode = 0
-offset_left = 380.0
-offset_top = 22.0
-offset_right = 560.0
-offset_bottom = 80.0
-theme_type_variation = &"BossLabel"
-text = "BOSS"
-vertical_alignment = 1
-
-[node name="GoldLabel" type="Label" parent="TopBar"]
-layout_mode = 0
-offset_left = 560.0
-offset_top = 22.0
-offset_right = 880.0
-offset_bottom = 80.0
-theme_type_variation = &"GoldLabel"
-text = "0 GOLD"
-vertical_alignment = 1
-
-[node name="MenuBar" type="HBoxContainer" parent="TopBar"]
-layout_mode = 0
-offset_left = 870.0
-offset_top = 22.0
-offset_right = 1540.0
-offset_bottom = 78.0
-
-[node name="GearButton" type="Button" parent="TopBar/MenuBar"]
-custom_minimum_size = Vector2(130, 56)
-layout_mode = 2
-focus_mode = 0
-text = "GEAR"
-
-[node name="UpgradesButton" type="Button" parent="TopBar/MenuBar"]
-custom_minimum_size = Vector2(190, 56)
-layout_mode = 2
-focus_mode = 0
-text = "UPGRADES"
-
-[node name="AscendButton" type="Button" parent="TopBar/MenuBar"]
-custom_minimum_size = Vector2(160, 56)
-layout_mode = 2
-focus_mode = 0
-text = "ASCEND"
-
-[node name="SoundButton" type="Button" parent="TopBar/MenuBar"]
-custom_minimum_size = Vector2(140, 56)
-layout_mode = 2
-focus_mode = 0
-text = "SOUND"
-
-[node name="SpeedBar" type="HBoxContainer" parent="TopBar"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -360.0
-offset_top = 22.0
-offset_right = -40.0
-offset_bottom = 78.0
-grow_horizontal = 0
-alignment = 2
-script = ExtResource("3_speed")
 
 [node name="Field" type="Control" parent="."]
 layout_mode = 1
@@ -223,25 +147,150 @@ offset_top = 640.0
 offset_right = 1420.0
 offset_bottom = 896.0
 
-[node name="LogPanel" type="Panel" parent="."]
+[node name="TopBar" type="Panel" parent="."]
 layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 84.0
+grow_horizontal = 2
+
+[node name="Glass" type="Control" parent="TopBar"]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -180.0
 grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_glass")
+
+[node name="StageLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 14.0
+offset_right = 330.0
+offset_bottom = 70.0
+theme_type_variation = &"StageLabel"
+text = "STAGE 1"
+vertical_alignment = 1
+
+[node name="BossLabel" type="Label" parent="TopBar"]
+visible = false
+layout_mode = 0
+offset_left = 336.0
+offset_top = 26.0
+offset_right = 420.0
+offset_bottom = 58.0
+theme_type_variation = &"BossLabel"
+text = "BOSS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CoinIcon" type="TextureRect" parent="TopBar"]
+layout_mode = 0
+offset_left = 460.0
+offset_top = 26.0
+offset_right = 492.0
+offset_bottom = 58.0
+mouse_filter = 2
+texture = ExtResource("i_coin")
+stretch_mode = 5
+
+[node name="GoldLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 502.0
+offset_top = 16.0
+offset_right = 820.0
+offset_bottom = 68.0
+theme_type_variation = &"GoldLabel"
+text = "0"
+vertical_alignment = 1
+
+[node name="MenuBar" type="HBoxContainer" parent="TopBar"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -1100.0
+offset_top = 14.0
+offset_right = -40.0
+offset_bottom = 70.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="GearButton" type="Button" parent="TopBar/MenuBar"]
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NavButton"
+text = "GEAR"
+icon = ExtResource("i_gear")
+
+[node name="UpgradesButton" type="Button" parent="TopBar/MenuBar"]
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NavButton"
+text = "UPGRADES"
+icon = ExtResource("i_upgrades")
+
+[node name="AscendButton" type="Button" parent="TopBar/MenuBar"]
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NavButton"
+text = "ASCEND"
+icon = ExtResource("i_ascend")
+
+[node name="Divider" type="VSeparator" parent="TopBar/MenuBar"]
+modulate = Color(1, 1, 1, 0.25)
+layout_mode = 2
+
+[node name="SpeedBar" type="HBoxContainer" parent="TopBar/MenuBar"]
+layout_mode = 2
+theme_override_constants/separation = 2
+script = ExtResource("3_speed")
+
+[node name="Divider2" type="VSeparator" parent="TopBar/MenuBar"]
+modulate = Color(1, 1, 1, 0.25)
+layout_mode = 2
+
+[node name="SettingsButton" type="Button" parent="TopBar/MenuBar"]
+layout_mode = 2
+tooltip_text = "Settings"
+focus_mode = 0
+theme_type_variation = &"NavButton"
+icon = ExtResource("i_settings")
+
+[node name="LogPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -170.0
+offset_right = 940.0
+offset_bottom = -24.0
 grow_vertical = 0
+mouse_filter = 2
+
+[node name="Glass" type="Control" parent="LogPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_glass")
 
 [node name="BattleLog" type="RichTextLabel" parent="LogPanel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 40.0
+offset_left = 22.0
 offset_top = 14.0
-offset_right = -40.0
-offset_bottom = -14.0
+offset_right = -22.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -250,7 +299,7 @@ bbcode_enabled = true
 scroll_active = false
 script = ExtResource("4_log")
 
-[node name="SoundHint" type="Label" parent="LogPanel"]
+[node name="SoundHint" type="Label" parent="."]
 visible = false
 layout_mode = 1
 anchors_preset = 3
@@ -258,10 +307,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -640.0
-offset_top = -60.0
+offset_left = -700.0
+offset_top = -66.0
 offset_right = -40.0
-offset_bottom = -14.0
+offset_bottom = -30.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_type_variation = &"HintLabel"
@@ -297,7 +346,7 @@ layout_mode = 1
 [node name="Ascension" parent="Overlays" instance=ExtResource("8_ascension")]
 layout_mode = 1
 
-[node name="Sound" parent="Overlays" instance=ExtResource("11_sound")]
+[node name="Settings" parent="Overlays" instance=ExtResource("11_settings")]
 layout_mode = 1
 
 [node name="Offline" parent="Overlays" instance=ExtResource("10_offline")]

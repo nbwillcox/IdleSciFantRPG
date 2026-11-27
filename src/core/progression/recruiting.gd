@@ -6,6 +6,22 @@ extends RefCounted
 enum Result { OK, UNKNOWN_UNIT, ALREADY_HIRED, ROSTER_FULL, NOT_ENOUGH_GOLD }
 
 
+## The units a new game offers (ARCHITECTURE.md section 7): starter_choices distinct ids,
+## shuffled by `seed_number`. The ones not picked stay in the recruit pool.
+static func starter_choices(catalog: Catalog, seed_number: int, b: BalanceConfig) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for def: UnitDef in catalog.units:
+		ids.append(def.id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_number
+	for i: int in range(ids.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap := ids[i]
+		ids[i] = ids[j]
+		ids[j] = swap
+	return ids.slice(0, mini(b.starter_choices, ids.size()))
+
+
 static func next_cost(state: GameState, b: BalanceConfig) -> int:
 	return Economy.recruit_cost(state.hires + 1, b)
 

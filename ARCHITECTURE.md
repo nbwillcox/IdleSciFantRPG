@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.4. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
+**Status:** v0.5. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -28,6 +28,7 @@ An endless idle roguelite with no finish line. Battles run on their own in an FF
 - **Gold.** The only currency. Each kill pays a few gold. The amount rises linearly with stage and with each ascension. Gold buys recruits and permanent upgrades; unwanted gear sells for a little.
 - **Loot.** Equipment with slots and rarity tiers. Loot is the main source of stats, power, and damage.
 - **Ascension.** Optional from level 50. It resets levels, XP, gear, and the stage counter to 1. It keeps recruited units, unlocked environments, and gold. Each ascension adds a permanent percentage bonus to all stats.
+- **Start.** The game opens on a title screen; nothing runs until the player picks Continue or New Game. A new game offers four random units; the player keeps one and the other three stay in the recruit pool.
 - **Recruiting.** The permanent upgrades menu has a recruit section with 20 unique units. You start with one and can hire up to 10 in total.
 - **Permanent upgrades.** The same menu sells four upgrade tracks (max HP, damage, gold, XP). They never reset, so they absorb late-game gold.
 - **Skills.** Every unit has its channel's active skill, which replaces a basic attack every few turns, and its channel's passive.
@@ -119,7 +120,7 @@ Enemies use basic attacks only. Enemy and boss skills come later.
 ## 7. Units and roster
 
 - **Pool:** 20 unique units, all listed in the recruit section.
-- **Roster:** up to 10. You start with one. Hires are permanent.
+- **Roster:** up to 10. You start with one, picked from `starter_choices` (4) random units on the title screen (`Recruiting.starter_choices`, seeded by the new run's seed). The rest stay hireable. Hires are permanent. Every starter reaches level 250 in roughly 6.5-8.5 hours at 1x, so the pick changes the pace, not the outcome.
 - **Identity:** each unit has a fixed stat spread that leans toward one channel (melee, ranged, or caster), plus a flavor look from one of four flavors: gun magic, magitek, magical engineering, or steampunk. Each unit carries its channel's active and passive skill (section 6).
 - **Party:** up to 4 fight at once. The rest are reserves.
 
@@ -165,13 +166,22 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 
 - Rarity colors are in section 3.
 - Body text: at least 7:1 contrast against INK. Accent colors are for graphics and large labels.
-- Fonts (SIL OFL): Orbitron for headings, Rajdhani for UI.
+- Fonts (SIL OFL): Orbitron for headings and the logo, Rajdhani for UI; tracked small caps for section labels.
+
+**Holo glass UI (v0.5).** Minimal, light, and fast:
+- **Glass panels** (`src/fx/glass.gdshader`, drawn by `GlassPanel`): a frosted blur of whatever is behind (one mip-blurred screen copy per frame, four taps), tinted toward INK by the player's glass density, with a hairline accent border, corner brackets, faint screen-fixed scanlines, a soft top sheen, and a slow diagonal sweep. All panels share one material. Used by menus, the top bar, the log, and the title menu.
+- **Controls:** thin-outline buttons that fill with the accent on hover; nav buttons with an accent underline; title buttons with an accent bar; hairline sliders and accent toggles (drawn by UiTheme so they follow the scheme); slim rounded bars with a soft glow.
+- **Icons:** hand-drawn SVG line icons in `assets/ui/icons/` (no third-party assets).
+- **Field:** holographic ground rings under units (accent for the party, magenta for enemies), a top and bottom vignette, small accent skill callouts, and floating numbers that stack instead of overlapping.
+- **Accent schemes:** CYAN (default), AZURE, VIOLET, EMERALD, ICE, stored as `Scheme` colors in theme.tres. Picking one recolors every theme color and style box that uses the current accent (alpha kept), plus the glass shader and the toggle and slider icons. Magenta (enemies), amber (gold), lime (healing), and rarity colors never change.
+- **Title screen:** a random environment plate drifting slowly, holo dust, the holographic logo (`holo_text.gdshader`), and a glass menu: Continue (with stage, level, and roster), New Game (two presses when a save exists), Settings, Quit (desktop only).
+- **Settings** (title and in game): music and effects volume; accent scheme and glass density; screen shake, damage numbers, reduce motion, full screen (desktop). In game it also offers Save and Exit to Main Menu and a two-press Reset Save; on the title screen, a two-press Erase Save.
 - Feedback: 80 ms white flash on hit, 2 px shake, pooled damage numbers (pool of 64). Red artifacts get a subtle glow.
 - HP bar: lime; amber below 50%; magenta below 25%.
 - **Layout:** the battlefield is a fixed 1920x1080 box centered in the window, so 4:3, 16:10, and ultrawide windows keep the formation; the top bar and log stretch to the edges. Floating numbers never rise into the top bar.
 - **Help:** hovering a unit (in battle or in menus) or a gear piece shows a tooltip with its stats and skills. New runs open a short welcome panel once. The web build shows "click anywhere to turn on sound" until the first input, because browsers keep audio locked until then.
 - **Menus** rebuild only when the content they show changes, so tooltips survive the constant gold ticks.
-- The Sound panel holds a reset-save button that needs two presses.
+- Reduce motion turns off the glass sweep, the title drift, portrait bobbing, and panel open animations.
 
 ## 13. Architecture
 
@@ -180,7 +190,9 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 2. **Services** (autoloads): own state, the tick driver, saves, and timers. They call Core and publish events.
 3. **Views** (`scenes`, `view`, `fx`, `ui`): draw state and send commands. Views never compute damage, gold, drops, or XP.
 
-**Autoloads.** `Events` (signal hub), `Data` (loads definitions), `Game` (state, tick driver, stage and wipe logic), `SaveService` (versioned saves, offline catch-up), `EnvDirector` (environments, weather, timers), `Audio` (music crossfades and SFX).
+**Autoloads.** `Events` (signal hub), `Data` (loads definitions), `Settings` (player preferences in `user://settings.cfg`), `UiTheme` (accent scheme, glass density, full screen; owns the shared glass material), `Game` (state, tick driver, stage and wipe logic, new runs and leaving to the title), `SaveService` (versioned saves, offline catch-up), `EnvDirector` (environments, weather, timers), `Audio` (music crossfades and SFX).
+
+**Scene flow.** Boot → Title → (Continue or New Game with a starter pick) → Battle. Settings → Main Menu saves, drops the run, and returns to the title; Continue reloads it and catches up the time away. Dev run arguments (`--party`, `--stage`, ...) skip the title.
 
 **Data (`data/`).** Resources: `AbilityBlock`, `UnitDef` (20 entries), `EnemyDef` (with a boss flag), `GearDef` (slot and base stat), `RarityDef` (six tiers), `AffixDef` (later), `SkillDef` and `SkillEffect` (`data/skills/`), `UpgradeDef` (`data/upgrades/`), `EnvironmentDef`, `BalanceConfig`. `data/catalog.tres` indexes every definition; `data/audio.tres` holds the track list and SFX.
 
@@ -194,13 +206,13 @@ Idle SciFi RPG/
 ├─ src/
 │  ├─ core/        (stats, progression, combat, loot, stages, rng)
 │  ├─ autoload/    (Events, Data, Game, SaveService, EnvDirector, Audio)
-│  ├─ scenes/      (boot, battle, recruit, gear, ascension)
+│  ├─ scenes/      (boot, title, battle, settings, recruit, gear, ascension, intro, offline)
 │  ├─ view/        (scene scripts)
 │  ├─ fx/          (weather, flashes, damage-number pool)
 │  └─ ui/          (theme.tres, fonts, controls)
 ├─ data/           (units/, enemies/, gear/, rarities/, environments/, skills/,
 │                   upgrades/, balance.tres, catalog.tres, audio.tres)
-├─ assets/         (bg/, sprites/, ui/, audio/)
+├─ assets/         (bg/, sprites/, ui/icons/, audio/)
 ├─ tests/
 ├─ tools/comfy/    (workflow JSON, prompts, seeds)
 ├─ LICENSE  README.md  ARCHITECTURE.md  THIRD_PARTY.md  NEW_SESSION_PROMPT.md
@@ -209,7 +221,8 @@ Idle SciFi RPG/
 
 ## 14. Persistence and offline play
 
-- File: `user://save.json`. Fields: `version`, `seed`, `last_seen_unix`, `stage`, `level`, `xp`, `gold`, `ascensions`, `ascension_bonus`, `roster`, `party`, `gear`, `env`, `settings` (volumes, speed, `intro_seen`), `rng_states`, `upgrades` (level by track id), `regroup_left`. Missing fields load with defaults, so older saves keep working.
+- Player preferences (volumes, scheme, glass density, motion and feedback toggles, full screen) live in `user://settings.cfg`, separate from the run. Older saves' volumes are carried over once.
+- File: `user://save.json`. Fields: `version`, `seed`, `last_seen_unix`, `stage`, `level`, `xp`, `gold`, `ascensions`, `ascension_bonus`, `roster`, `party`, `gear`, `env`, `settings` (speed, `intro_seen`), `rng_states`, `upgrades` (level by track id), `regroup_left`. Missing fields load with defaults, so older saves keep working.
 - Autosave every 30 s and on focus loss. Write to a temp file, then rename.
 - **Offline:** elapsed time is capped at 8 hours (*assumed*). The sim fast-forwards in chunks behind a progress overlay, then shows a summary: kills, gold, drops, stages cleared, and level-ups.
 
@@ -241,6 +254,7 @@ Idle SciFi RPG/
 - CPUParticles2D only; cap particles per weather preset.
 - Update bars on events, not every frame.
 - One background plate in memory at a time.
+- Glass costs one screen copy with mipmaps per frame, shared by every panel; panels share one material.
 - Targets: 60 FPS on a mid-range laptop in Chrome or Edge; one tick under 1 ms for a 4-vs-5 battle.
 
 ## 17. Testing
@@ -275,7 +289,7 @@ M0-M10 are done and deployed (2026-11-26).
 | M9 Art pass | ComfyUI backgrounds and sprites replace placeholders | Art pass approved |
 | M10 Web deploy | GitHub Pages via Actions | Public URL plays |
 | M11 Post-launch pass | Regroup, upgrades, skills, UX, art re-rolls, junk selling | Tests pass; level 250 near 8 h |
-| M12 UI art pass | Painted UI frames, buttons, icons, and panel art to match the plates | Art pass approved |
+| M12 UI art pass | Holo glass UI, title screen, starter pick, settings, accent schemes | Art pass approved |
 
 ## 20. Assumptions to confirm
 
@@ -316,3 +330,11 @@ Changes from v0.3 (v0.4):
 12. Centered battlefield, tooltips, welcome panel, sound hint, reset save (section 12).
 13. Save fields `upgrades`, `regroup_left`, `settings.intro_seen` (section 14).
 14. Background negative prompt and candidate-seed re-rolls for plates and music (section 15).
+
+Changes from v0.4 (v0.5):
+
+15. Title screen before play; Continue, New Game, Settings, Quit (sections 2, 12, 13).
+16. New games offer four random starters; the player keeps one (sections 2 and 7).
+17. Holo glass UI with shared glass shader, hand-drawn icons, and accent schemes (section 12).
+18. Settings menu and a separate settings file (sections 12 and 14).
+19. New autoloads `Settings` and `UiTheme` (section 13).

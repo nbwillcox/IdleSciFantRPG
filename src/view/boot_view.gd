@@ -1,9 +1,11 @@
 extends Control
-## Boot scene: hands off to the battle scene once autoloads are ready.
+## Boot scene: hands off to the title screen once autoloads are ready. Dev run arguments
+## (--party, --stage, ...) skip straight to a battle for visual checks.
 
+const TITLE_SCENE: String = "res://src/scenes/title.tscn"
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 
 
 func _ready() -> void:
-	if ResourceLoader.exists(BATTLE_SCENE):
-		get_tree().change_scene_to_file.call_deferred(BATTLE_SCENE)
+	var target := BATTLE_SCENE if Game.has_dev_run_args() or not Game.dev_arg("--open=").is_empty() else TITLE_SCENE
+	get_tree().change_scene_to_file.call_deferred(target)

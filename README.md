@@ -2,7 +2,7 @@
 
 An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active time battle system: up to 4 active units on the left, enemies on the right, and rotating sci-fi environments that fade in and out.
 
-**Status:** playable v0.1 (milestones M0-M10). See [ARCHITECTURE.md](ARCHITECTURE.md).
+**Status:** playable v0.5 (milestones M0-M12): title screen, starter pick, holo glass UI with accent schemes, settings. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Play:** https://nbwillcox.github.io/IdleSciFantRPG/ (deployed by GitHub Actions on every push to `main`).
 
@@ -21,7 +21,7 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 - Web export: `--headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` with any static server.
 - Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`; try a tuning without editing data with `--set=gold_base=6,regroup_victories=5` (integer fields of `data/balance.tres`).
 
-Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --offline=SECONDS --open=Gear|Recruit|Ascension|Sound --env=<id> --weather=N --tod=N`. Any run-setup argument starts a fresh run with saving turned off.
+Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --offline=SECONDS --open=Gear|Recruit|Ascension|Settings --env=<id> --weather=N --tod=N`. Any run-setup argument (or `--open=`) skips the title and starts a fresh run with saving turned off. `--title=starters|settings` opens that title-screen view; `--scheme=VIOLET` previews an accent scheme without saving it. Balance report: `--start=<unit id>` picks the first unit.
 
 ## Content pipeline
 

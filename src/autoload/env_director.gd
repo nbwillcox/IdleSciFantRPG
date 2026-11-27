@@ -31,6 +31,13 @@ func _apply_dev_args() -> void:
 		time_of_day = t.to_int() as DefEnums.TimeOfDay
 
 
+## Forgets the current environment (a new run or leaving to the title screen).
+func reset() -> void:
+	current = &""
+	hold_left = 0.0
+	recent.clear()
+
+
 ## Picks the next environment now.
 func advance() -> void:
 	var b := Data.balance

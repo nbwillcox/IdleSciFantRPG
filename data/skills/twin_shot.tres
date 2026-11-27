@@ -17,4 +17,4 @@ kind = 0
 channel = 1
 every_turns = 3
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
-description = "Every third turn: two quick shots at random foes, 80% each."
+description = "Every 3rd turn, two shots at random foes for 80% each."

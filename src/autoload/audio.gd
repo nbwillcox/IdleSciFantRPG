@@ -31,8 +31,8 @@ func _ready() -> void:
 	catalog = load(CATALOG_PATH) as AudioCatalog
 	var b := Data.balance
 	_fade_s = b.music_crossfade_ms / MS_PER_SECOND
-	music_volume_pct = b.music_volume_pct
-	sfx_volume_pct = b.sfx_volume_pct
+	music_volume_pct = Settings.get_int(Settings.MUSIC_PCT)
+	sfx_volume_pct = Settings.get_int(Settings.SFX_PCT)
 	for _i: int in 2:
 		var player := AudioStreamPlayer.new()
 		player.bus = MUSIC_BUS
@@ -47,6 +47,7 @@ func _ready() -> void:
 	_apply_volumes()
 	Events.env_changed.connect(_on_env_changed)
 	Events.sim_event.connect(_on_sim_event)
+	Settings.changed.connect(_on_settings_changed)
 
 
 func _exit_tree() -> void:
@@ -59,12 +60,9 @@ func set_volumes(music_pct: int, sfx_pct: int) -> void:
 	_apply_volumes()
 
 
-func settings_to_dict() -> Dictionary:
-	return {"music_pct": music_volume_pct, "sfx_pct": sfx_volume_pct}
-
-
-func settings_from_dict(d: Dictionary) -> void:
-	set_volumes(int(d.get("music_pct", music_volume_pct)), int(d.get("sfx_pct", sfx_volume_pct)))
+func _on_settings_changed(key: StringName) -> void:
+	if key == Settings.MUSIC_PCT or key == Settings.SFX_PCT:
+		set_volumes(Settings.get_int(Settings.MUSIC_PCT), Settings.get_int(Settings.SFX_PCT))
 
 
 ## Stops all music and effects (used on shutdown and by tests).

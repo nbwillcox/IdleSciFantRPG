@@ -17,4 +17,4 @@ kind = 1
 channel = 1
 every_turns = 0
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
-description = "Passive: starts every battle with the ATB gauge half full."
+description = "Starts each battle with the ATB gauge half full."

@@ -123,6 +123,8 @@ extends Resource
 
 @export_group("Audio")
 @export var music_crossfade_ms: int = 0
+@export var default_scheme: StringName = &"" ## UI accent scheme id (Scheme colors in theme.tres) for new installs.
+@export var default_glass_pct: int = 0 ## Glass panel density for new installs: 0 clear, 100 solid.
 @export var music_volume_pct: int = 0 ## Defaults; players change them in the sound panel.
 @export var sfx_volume_pct: int = 0
 @export var sfx_voices: int = 0
@@ -132,7 +134,8 @@ extends Resource
 @export_group("Party")
 @export var party_size: int = 0
 @export var roster_max: int = 0
-@export var starting_unit_id: StringName = &""
+@export var starting_unit_id: StringName = &"" ## Used by dev runs, tests, and the balance report.
+@export var starter_choices: int = 0 ## A new game offers this many random units; the player keeps one.
 
 @export_group("Presentation")
 @export var damage_number_pool: int = 0
@@ -174,6 +177,8 @@ func validate() -> PackedStringArray:
 		problems.append("xp curve must be positive")
 	if enemy_count_min <= 0 or enemy_count_min > enemy_count_max:
 		problems.append("enemy count range is invalid")
+	if starter_choices <= 0:
+		problems.append("starter_choices must be > 0")
 	if party_size <= 0 or roster_max < party_size:
 		problems.append("party_size / roster_max invalid")
 	if sell_base < 0 or sell_per_item_level_x100 < 0:

@@ -19,6 +19,15 @@ const BOSS_SCALE: float = 1.3
 const KO_ALPHA: float = 0.25
 const LABEL_FONT_SIZE: int = 20
 const LABEL_BASELINE: float = 0.35
+## Holographic ground ring under each unit: a soft shadow, a glow band, and a hairline.
+const RING_WIDTH: float = 0.4 ## Of the control width.
+const RING_FLAT: float = 0.2 ## Ellipse height over width.
+const RING_POINTS: int = 48
+const SHADOW_ALPHA: float = 0.45
+const RING_ALPHA: float = 0.75
+const GLOW_ALPHA: float = 0.18
+const EMPTY_RING_ALPHA: float = 0.35
+const BOSS_RING_SCALE: float = 1.35
 
 var fill_token: StringName = Palette.CYAN
 var tag: String = ""
@@ -85,6 +94,9 @@ func _draw() -> void:
 	if _flash_left > 0.0:
 		offset = Vector2(randf_range(-_shake_px, _shake_px), randf_range(-_shake_px, _shake_px))
 	var tint := Color(1, 1, 1, KO_ALPHA if knocked_out else 1.0)
+	_draw_ring(tint.a)
+	if texture == null and tag.is_empty():
+		return
 	if texture != null:
 		var rect := _art_rect()
 		rect.position += offset
@@ -105,6 +117,34 @@ func _art_rect() -> Rect2:
 	var fit := minf(size.x / tex_size.x, size.y / tex_size.y) * scale_factor
 	var draw_size := tex_size * fit
 	return Rect2(Vector2((size.x - draw_size.x) * 0.5, size.y - draw_size.y), draw_size)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		queue_redraw()
+
+
+func _draw_ring(alpha: float) -> void:
+	var empty := texture == null and tag.is_empty()
+	var rx := size.x * RING_WIDTH * (BOSS_RING_SCALE if is_boss else 1.0)
+	var ry := rx * RING_FLAT
+	var center := Vector2(size.x * 0.5, size.y - ry * 0.6)
+	var points := PackedVector2Array()
+	for i: int in RING_POINTS:
+		var a := TAU * float(i) / RING_POINTS
+		points.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	var shadow := Palette.color(Palette.INK)
+	shadow.a = SHADOW_ALPHA * alpha * (0.0 if empty else 1.0)
+	if shadow.a > 0.0:
+		draw_colored_polygon(points, shadow)
+	var ring := Palette.color(Palette.MAGENTA if is_enemy else Palette.CYAN)
+	var glow := ring
+	glow.a = GLOW_ALPHA * alpha
+	ring.a = (EMPTY_RING_ALPHA if empty else RING_ALPHA) * alpha
+	var closed := points.duplicate()
+	closed.append(points[0])
+	draw_polyline(closed, glow, 7.0, true)
+	draw_polyline(closed, ring, 1.6, true)
 
 
 func _draw_placeholder(offset: Vector2, alpha: float) -> void:

@@ -4,7 +4,7 @@ extends HBoxContainer
 
 signal speed_selected(index: int)
 
-const BUTTON_SIZE: Vector2 = Vector2(96, 56)
+const BUTTON_SIZE: Vector2 = Vector2(64, 48)
 
 var _buttons: Array[Button] = []
 var _multipliers: PackedInt32Array = PackedInt32Array()
@@ -17,6 +17,7 @@ func setup(multipliers: PackedInt32Array) -> void:
 		var button := Button.new()
 		button.text = "%dx" % multipliers[index]
 		button.toggle_mode = true
+		button.theme_type_variation = &"NavButton"
 		button.button_group = group
 		button.custom_minimum_size = BUTTON_SIZE
 		button.focus_mode = Control.FOCUS_NONE

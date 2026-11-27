@@ -31,7 +31,7 @@ func test_layout_has_four_party_and_five_enemy_slots() -> void:
 	check_eq(view.call("enemy_slots").size(), balance.enemy_count_max, "enemy slots")
 	var numbers: DamageNumberPool = view.get_node("DamageNumbers")
 	check_eq(numbers.pool_size(), balance.damage_number_pool, "damage number pool")
-	var speed: SpeedBar = view.get_node("TopBar/SpeedBar")
+	var speed: SpeedBar = view.get_node("TopBar/MenuBar/SpeedBar")
 	check_eq(speed.get_child_count(), balance.speed_options.size(), "speed buttons")
 	_close(view)
 
@@ -107,5 +107,5 @@ func test_field_is_centered_and_numbers_stay_below_top_bar() -> void:
 		for label: Node in numbers.get_children():
 			if (label as Label).visible:
 				check((label as Label).position.y >= numbers.min_y, "number stays below the top bar")
-	check(not (view.get_node("LogPanel/SoundHint") as Label).visible, "no sound hint off the web")
+	check(not (view.get_node("SoundHint") as Label).visible, "no sound hint off the web")
 	_close(view)

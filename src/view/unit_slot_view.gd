@@ -3,8 +3,8 @@ extends Control
 ## One battle slot: sprite, name, HP bar, ATB gauge.
 ## Holds display state only; every change comes from a sim event via BattleView.
 
-const EMPTY_TEXT: String = "EMPTY"
-const EMPTY_ALPHA: float = 0.35
+const EMPTY_TEXT: String = ""
+const EMPTY_ALPHA: float = 1.0
 
 @onready var sprite: UnitSprite = $Sprite
 @onready var _name_label: Label = $NameLabel
@@ -18,13 +18,15 @@ var hp: int = 0
 var is_enemy: bool = false
 
 
-## Party slots show a dim "EMPTY" marker; enemy slots hide.
+## Party slots show a faint ground ring; enemy slots hide.
 func show_empty(enemy: bool) -> void:
 	combatant_id = BattleEvent.NONE
 	is_enemy = enemy
 	visible = not enemy
 	modulate.a = EMPTY_ALPHA
 	tooltip_text = ""
+	_hp_bar.visible = false
+	_atb_bar.visible = false
 	sprite.setup(Palette.PANEL, "", enemy, false)
 	_name_label.text = EMPTY_TEXT
 	_hp_bar.set_values(0, 1)
@@ -39,6 +41,8 @@ func occupy(id: int, name_text: String, tag: String, enemy: bool, boss: bool, ma
 	hp = max_hp
 	visible = true
 	modulate.a = 1.0
+	_hp_bar.visible = true
+	_atb_bar.visible = true
 	sprite.setup(Palette.MAGENTA if enemy else Palette.CYAN, tag, enemy, boss, art)
 	_name_label.text = name_text
 	_atb_bar.set_values(0, 1)

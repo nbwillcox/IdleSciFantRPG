@@ -2,17 +2,17 @@ PROJECT: Idle SciFi RPG (working title "Idle SciFantasy 2026")
 
 You are continuing an endless idle roguelite built in Godot 4.7.2 with GDScript. Project folder: K:\Idle SciFi RPG. Repo: https://github.com/nbwillcox/IdleSciFantRPG (public, branch `main`). Live build: https://nbwillcox.github.io/IdleSciFantRPG/ (GitHub Actions tests, exports, and deploys on every push to `main`).
 
-Read ARCHITECTURE.md (v0.4, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
+Read ARCHITECTURE.md (v0.5, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
 
 ## Where things stand
-Milestones M0-M11 are built and deployed:
+Milestones M0-M12 are built (M12 not yet committed unless git log says otherwise):
 - Core sim (src/core, RefCounted, integer math, no Nodes or I/O): ability scores and mods, linear growth, linear XP curve, ATB (base fill 40, ZEAL-scaled), hit resolution (AGI dodge, 90-110% variance, RES reduction, min 1), stage loop (victory +1, wipe -3 floor 1, boss every 10th), gold per kill, gear (weapon/armor/accessory, item level = stage), six rarity tiers with the +25-per-20-stages ramp, red artifacts from the third ascension (first one unannounced), recruiting (1000 x 2^(n-1), 10-unit roster including the starter), ascension (from level 50, +10% all stats per ascension, additive), environments (8 plates, weighted rotation skipping the last 3, 10-20 min holds, 2.5 s crossfade, cosmetic time of day and weather), saves (user://save.json, temp-then-rename, autosave 30 s and on focus loss), offline catch-up (8 h cap, chunked, summary panel), named RNG streams saved as strings.
 - Autoloads: Events, Data, Game, SaveService, EnvDirector, Audio.
 - Views: battle scene plus overlay panels (Gear, Upgrades/Recruit, Ascension, Sound, Offline summary). Views read events and query Game; they never compute damage, gold, drops, or XP.
 - Content: 20 units, 5 enemies (Null Warden boss), 14 gear bases, 8 environments, all in data/*.tres and indexed by data/catalog.tres. Every tunable number is in data/balance.tres.
 - Assets: SDXL sprites and plates (tools/comfy/gen_art.py, art_jobs.json), ACE-Step 1.5 music (tools/comfy/gen_music.py, music_jobs.json), synth SFX (tools/gen_sfx.gd), Orbitron and Rajdhani fonts (OFL), theme from tools/gen_theme.py.
 - Balance: an idle player who hires as gold allows (and buys the cheapest upgrade once the roster is full) reaches level 250 in about 7h38m-8h12m at 1x over seeds 1-5 (tools/balance_report.gd; try tunings with --set=field=value). Enemy ability scores grow per stage so party speed and mods cannot run away.
-- Tests: 115 headless tests, all passing. First load is about 20.5 MB compressed (wasm 10.2 MB, pck 10.2 MB, of which about 7 MB is music).
+- Tests: 121 headless tests, all passing. First load is about 20.5 MB compressed (wasm 10.2 MB, pck 10.2 MB, of which about 7 MB is music).
 
 M11 post-launch pass (2026-11-26; see ARCHITECTURE.md v0.4 and its section 21 log):
 - Layout: the battlefield is a centered 1920x1080 box (fine at 4:3 and ultrawide); floating numbers stay below the top bar; the web build shows "click anywhere to turn on sound" until the first input; the offline panel is sized to its content.
@@ -22,6 +22,12 @@ M11 post-launch pass (2026-11-26; see ARCHITECTURE.md v0.4 and its section 21 lo
 - UX: themed tooltips on gear (bag, equipped) and units (roster, recruit, battle slots); a two-press reset-save button in the Sound panel; a one-time welcome panel for new runs (older saves skip it). Menus rebuild only when their content key changes, so tooltips survive gold ticks.
 - Junk selling: a Gear-panel button sells every bag piece no roster unit would use (artifacts kept). Price = (sell_base + sell_per_item_level x iL) x rarity sell_pct.
 - Play.bat in the project root runs the game from source (double-click).
+
+M12 UI art pass (2026-11-26):
+- Title screen first (Continue / New Game / Settings / Quit); nothing runs until the player picks. New Game offers four random starters (Recruiting.starter_choices); the rest stay in the pool. Every starter reaches level 250 in about 6.5-8.5 h.
+- Holo glass UI: shared frosted-glass shader (src/fx/glass.gdshader via GlassPanel), corner brackets, scanlines, sweep; hand-drawn SVG icons (assets/ui/icons/); glass top bar and log; ground rings under units; holographic portraits; holographic logo shader.
+- Accent schemes (CYAN, AZURE, VIOLET, EMERALD, ICE) recolor the whole theme at runtime (UiTheme); glass density slider; reduce motion; full screen; screen shake and damage-number toggles. Preferences live in user://settings.cfg (Settings autoload).
+- Settings replaces the Sound panel; in game it adds Save and Exit to Main Menu.
 - Content: all 8 plates re-rolled without people (art_jobs.json now has background_negative; seeds pinned; clockwork_canyon prompt rewritten). wilds_1 and arcane_1 music re-rolled (seeds 4311, 4511) after an objective pass (quiet intros); nobody has listened to them yet. Tools gained `gen_art.py plates`, `gen_art.py process <id>`, and `gen_music.py candidates`.
 
 ## Hard constraints (unchanged)
@@ -42,7 +48,7 @@ M11 post-launch pass (2026-11-26; see ARCHITECTURE.md v0.4 and its section 21 lo
 
 ## Next work (confirm priorities with me first)
 1. Live-test feedback on the post-launch pass, including a listening pass on wilds_1 and arcane_1.
-2. UI art improvement pass (roadmap M12): painted or textured panel frames, buttons, icons, and HP/ATB bars that match the plates, still drawn from the theme tokens. Propose a direction (with a mock-up) before generating anything.
+2. UI art pass follow-ups from my feedback (glass density defaults, scheme set, title copy and game name).
 3. First load: optionally move music into a second pack downloaded after boot (would cut about 7 MB of the ~20.5 MB first load). Propose before building.
 4. Enemy and boss skills (SkillDef works for enemies too); boss mechanics beyond bigger stats.
 5. Floating text still stacks when several hits land on one slot at once; consider staggering.

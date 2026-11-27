@@ -8,6 +8,7 @@ const EMPTY_TEXT: String = "Empty"
 const EQUIP_TEXT: String = "EQUIP"
 const PULSE_SPEED: float = 3.0
 const PULSE_DEPTH: float = 0.3
+const PORTRAIT_HEIGHT: float = 230.0
 
 var _selected: int = 0
 var _unit_bar: HBoxContainer
@@ -15,6 +16,7 @@ var _equipped: VBoxContainer
 var _bag_title: Label
 var _bag_list: VBoxContainer
 var _auto: CheckButton
+var _portrait: HoloPortrait
 var _sell: Button
 var _glowing: Array[CanvasItem] = []
 var _time: float = 0.0
@@ -33,6 +35,9 @@ func build() -> void:
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(EQUIPPED_WIDTH, 0)
 	columns.add_child(left)
+	_portrait = HoloPortrait.new()
+	_portrait.custom_minimum_size = Vector2(0, PORTRAIT_HEIGHT)
+	left.add_child(_portrait)
 	left.add_child(_sub_header("EQUIPPED"))
 	_equipped = VBoxContainer.new()
 	left.add_child(_equipped)
@@ -69,6 +74,8 @@ func refresh() -> void:
 	_glowing.clear()
 	_fill_unit_bar(state)
 	_fill_equipped(state.roster[_selected])
+	_portrait.texture = Data.catalog.find_unit(state.roster[_selected].def_id).sprite
+	_portrait.queue_redraw()
 	_fill_bag(state)
 	_auto.set_pressed_no_signal(state.auto_equip)
 	var junk_count := Selling.junk(state, Data.catalog, Data.balance).size()

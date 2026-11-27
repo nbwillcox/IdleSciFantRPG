@@ -3,14 +3,17 @@ extends Control
 ## Never computes damage, gold, drops, or XP: every number shown arrives in an event.
 
 const MS_PER_SECOND: float = 1000.0
+const TITLE_SCENE: String = "res://src/scenes/title.tscn"
 const BOSS_TAG: String = "BOSS"
 const DODGE_TEXT: String = "DODGE"
+const CALLOUT_FONT_SIZE: int = 26
+const DODGE_FONT_SIZE: int = 28
 
 @onready var _party_root: Control = $Field/Party
 @onready var _enemy_root: Control = $Field/Enemies
 @onready var _stage_label: Label = $TopBar/StageLabel
 @onready var _boss_label: Label = $TopBar/BossLabel
-@onready var _speed_bar: SpeedBar = $TopBar/SpeedBar
+@onready var _speed_bar: SpeedBar = $TopBar/MenuBar/SpeedBar
 @onready var _log: BattleLog = $LogPanel/BattleLog
 @onready var _numbers: DamageNumberPool = $DamageNumbers
 @onready var _gold_label: Label = $TopBar/GoldLabel
@@ -20,11 +23,12 @@ const DODGE_TEXT: String = "DODGE"
 @onready var _recruit_panel: OverlayPanel = $Overlays/Recruit
 @onready var _ascend_button: Button = $TopBar/MenuBar/AscendButton
 @onready var _ascension_panel: OverlayPanel = $Overlays/Ascension
-@onready var _sound_button: Button = $TopBar/MenuBar/SoundButton
-@onready var _sound_panel: OverlayPanel = $Overlays/Sound
+@onready var _settings_button: Button = $TopBar/MenuBar/SettingsButton
+@onready var _settings_panel: OverlayPanel = $Overlays/Settings
+@onready var _coin: TextureRect = $TopBar/CoinIcon
 @onready var _intro_panel: OverlayPanel = $Overlays/Intro
 @onready var _top_bar: Control = $TopBar
-@onready var _sound_hint: Label = $LogPanel/SoundHint
+@onready var _sound_hint: Label = $SoundHint
 
 var _party_slots: Array[UnitSlotView] = []
 var _enemy_slots: Array[UnitSlotView] = []
@@ -48,6 +52,9 @@ func _ready() -> void:
 	# Browsers keep audio locked until the first click or key press; say so on the web build.
 	_sound_hint.visible = OS.has_feature("web") and Audio.playback_enabled
 	_speed_bar.setup(b.speed_options)
+	_coin.self_modulate = Palette.color(Palette.AMBER)
+	_settings_panel.set(&"in_game", true)
+	_settings_panel.connect(&"main_menu_requested", _go_to_title)
 	_speed_bar.speed_selected.connect(Game.set_speed)
 	Events.speed_changed.connect(_speed_bar.show_multiplier)
 	Events.sim_event.connect(_on_sim_event)
@@ -56,9 +63,10 @@ func _ready() -> void:
 	_gear_button.pressed.connect(_gear_panel.open)
 	_upgrades_button.pressed.connect(_recruit_panel.open)
 	_ascend_button.pressed.connect(_ascension_panel.open)
-	_sound_button.pressed.connect(_sound_panel.open)
-	for button: Node in $TopBar/MenuBar.get_children():
-		(button as Button).pressed.connect(Audio.play_sfx.bind(&"click"))
+	_settings_button.pressed.connect(_settings_panel.open)
+	for child: Node in $TopBar/MenuBar.get_children():
+		if child is Button:
+			(child as Button).pressed.connect(Audio.play_sfx.bind(&"click"))
 	_clear_field()
 	Game.start()
 	_refresh_gold()
@@ -73,6 +81,11 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if _sound_hint.visible and (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch):
 		_sound_hint.visible = false
+
+
+func _go_to_title() -> void:
+	Game.leave_run()
+	get_tree().change_scene_to_file(TITLE_SCENE)
 
 
 func _on_run_reset() -> void:
@@ -108,15 +121,16 @@ func _on_sim_event(ev: Dictionary) -> void:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:
 				target.apply_damage(value)
-				target.sprite.flash(_flash_seconds, _shake_px)
-				_float_text(target, str(value), Palette.MAGENTA)
+				target.sprite.flash(_flash_seconds, _shake_px if Settings.get_bool(Settings.SCREEN_SHAKE) else 0.0)
+				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
+					_float_text(target, str(value), Palette.MAGENTA)
 			_log.push_line("%s hits %s for %d." % [_name(src), _name(dst), value])
 		BattleEvent.SKILL:
 			var user: UnitSlotView = _slots_by_id.get(src)
 			var skill := Data.catalog.find_skill(ev.get(BattleEvent.KEY_DEF, &""))
 			var skill_name := skill.display_name if skill != null else "a skill"
 			if user != null:
-				_float_text(user, skill_name.to_upper(), Palette.CYAN)
+				_float_text(user, skill_name.to_upper(), Palette.CYAN, CALLOUT_FONT_SIZE)
 			_log.push_line("%s uses %s." % [_name(src), UiFormat.colored(skill_name, Palette.color(Palette.CYAN))])
 		BattleEvent.HEAL:
 			var target: UnitSlotView = _slots_by_id.get(dst)
@@ -126,8 +140,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_log.push_line("%s mends %s for %d." % [_name(src), _name(dst), value])
 		BattleEvent.DODGE:
 			var target: UnitSlotView = _slots_by_id.get(dst)
-			if target != null:
-				_float_text(target, DODGE_TEXT, Palette.TEXT_2)
+			if target != null and Settings.get_bool(Settings.DAMAGE_NUMBERS):
+				_float_text(target, DODGE_TEXT, Palette.TEXT_2, DODGE_FONT_SIZE)
 			_log.push_line("%s dodges %s." % [_name(dst), _name(src)])
 		BattleEvent.KO:
 			var target: UnitSlotView = _slots_by_id.get(dst)
@@ -149,7 +163,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_on_level_up(dst, value)
 		BattleEvent.GOLD:
 			var enemy: UnitSlotView = _slots_by_id.get(dst)
-			if enemy != null:
+			if enemy != null and Settings.get_bool(Settings.DAMAGE_NUMBERS):
 				_float_text(enemy, "+%d" % value, Palette.AMBER)
 		BattleEvent.DROP:
 			_on_drop(ev, value)
@@ -227,7 +241,7 @@ func _on_drop(ev: Dictionary, tier: int) -> void:
 
 func _refresh_gold() -> void:
 	if Game.state != null:
-		_gold_label.text = "%s GOLD" % UiFormat.int_text(Game.state.gold)
+		_gold_label.text = UiFormat.int_text(Game.state.gold)
 
 
 func _on_level_up(party_slot: int, level: int) -> void:
@@ -239,8 +253,8 @@ func _on_level_up(party_slot: int, level: int) -> void:
 	_log.push_line("%s reaches level %d." % [slot.display_name, level])
 
 
-func _float_text(slot: UnitSlotView, text: String, token: StringName) -> void:
-	_numbers.spawn(text, slot.number_anchor() - _numbers.global_position, token)
+func _float_text(slot: UnitSlotView, text: String, token: StringName, font_size: int = 0) -> void:
+	_numbers.spawn(text, slot.number_anchor() - _numbers.global_position, token, font_size)
 
 
 func _name(id: int) -> String:

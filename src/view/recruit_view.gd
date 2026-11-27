@@ -3,6 +3,7 @@ extends OverlayPanel
 ## pool), and the active party. Costs and checks come from core rules; this view sends commands only.
 
 const ROSTER_WIDTH: float = 680.0
+const THUMB_SIZE: Vector2 = Vector2(52, 64)
 const ACTIVE_TEXT: String = "ACTIVE"
 const RESERVE_TEXT: String = "RESERVE"
 const NOTE_TEXT: String = "Party changes apply from the next battle. Reserves earn half XP."
@@ -78,6 +79,7 @@ func _roster_card(state: GameState, index: int) -> Control:
 	var def := Data.catalog.find_unit(unit.def_id)
 	var active := state.party.has(index)
 	var row := _card_row()
+	row.add_child(_thumb(def))
 	var text := _text_column(row)
 	text.add_child(_label("%s  Lv %d" % [def.display_name, unit.level], &"NameLabel"))
 	text.add_child(_label("%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)], &"Small"))
@@ -115,6 +117,7 @@ func _upgrade_card(state: GameState, def: UpgradeDef) -> Control:
 
 func _recruit_card(state: GameState, def: UnitDef) -> Control:
 	var row := _card_row()
+	row.add_child(_thumb(def))
 	var text := _text_column(row)
 	text.add_child(_label(def.display_name, &"NameLabel"))
 	text.add_child(_label("%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)], &"Small"))
@@ -148,6 +151,17 @@ func _column(parent: Control, heading: String, width: float) -> VBoxContainer:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	return list
+
+
+## A small sprite thumbnail for a unit card.
+func _thumb(def: UnitDef) -> TextureRect:
+	var thumb := TextureRect.new()
+	thumb.texture = def.sprite
+	thumb.custom_minimum_size = THUMB_SIZE
+	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return thumb
 
 
 func _card_row() -> HBoxContainer:

@@ -61,9 +61,9 @@ func test_reset_needs_two_presses_and_starts_fresh() -> void:
 	Game.state.stage.stage = 77
 	Game.state.upgrades[&"bounty_contracts"] = 3
 	Game.intro_seen = true
-	var panel: OverlayPanel = view.get_node("Overlays/Sound")
+	var panel: OverlayPanel = view.get_node("Overlays/Settings")
 	panel.open()
-	var reset: Button = panel.body.get_child(panel.body.get_child_count() - 1)
+	var reset: Button = panel.call("reset_button")
 	reset.pressed.emit()
 	check(panel.call("is_armed"), "first press only arms")
 	check_eq(Game.state.gold, 99999, "nothing erased yet")

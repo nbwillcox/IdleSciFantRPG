@@ -30,6 +30,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.get_node("SaveService").set("enabled", false)
+	var settings := root.get_node("Settings")
+	settings.set("persist", false)
+	settings.call("reset_to_defaults")
+	root.get_node("UiTheme").call("apply")
 	root.get_node("Audio").set("playback_enabled", false)
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)

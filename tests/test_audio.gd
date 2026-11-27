@@ -38,12 +38,12 @@ func test_sound_effects_present() -> void:
 		check(Audio.catalog.sfx.get(sfx_name) != null, "sfx %s" % sfx_name)
 
 
-func test_volume_settings_round_trip() -> void:
-	Audio.set_volumes(40, 0)
-	var saved := Audio.settings_to_dict()
-	Audio.set_volumes(100, 100)
-	Audio.settings_from_dict(saved)
-	check_eq(Audio.music_volume_pct, 40, "music volume restored")
-	check_eq(Audio.sfx_volume_pct, 0, "sfx volume restored")
+func test_volume_settings_follow_settings() -> void:
+	Settings.set_value(Settings.MUSIC_PCT, 40)
+	Settings.set_value(Settings.SFX_PCT, 0)
+	check_eq(Audio.music_volume_pct, 40, "music volume follows Settings")
+	check_eq(Audio.sfx_volume_pct, 0, "sfx volume follows Settings")
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")), "0% mutes the bus")
-	Audio.set_volumes(balance.music_volume_pct, balance.sfx_volume_pct)
+	Settings.set_value(Settings.MUSIC_PCT, balance.music_volume_pct)
+	Settings.set_value(Settings.SFX_PCT, balance.sfx_volume_pct)
+	check_eq(Audio.sfx_volume_pct, balance.sfx_volume_pct, "restored")
