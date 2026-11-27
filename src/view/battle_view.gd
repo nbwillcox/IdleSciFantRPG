@@ -117,6 +117,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_log.push_line("Stage %d%s begins." % [value, " boss fight" if boss else ""])
 		BattleEvent.SPAWN:
 			_spawn(ev, src, dst, value)
+			if int(ev[BattleEvent.KEY_TICK]) > 0:
+				_log.push_line("%s joins the fight." % _name(src))
 		BattleEvent.HIT:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:

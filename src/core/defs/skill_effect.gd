@@ -6,17 +6,20 @@ extends Resource
 ##   DAMAGE_ALL   hit every living foe at pct % of a basic attack
 ##   MULTI_HIT    hit `hits` random foes (repeats allowed) at pct % each
 ##   HEAL_LOWEST  heal the ally with the lowest HP share by pct % of the user's raw attack
+##   SELF_DAMAGE_PCT  the user deals + pct % damage for the rest of the battle (enrage)
+##   SUMMON       call `hits` copies of the enemy `summon` into free enemy slots
 ## Passive effects (applied when the combatant is built for a battle):
 ##   MAX_HP_PCT     + pct % max HP
 ##   ATB_START_PCT  start each battle with the ATB gauge pct % full
 ##   DAMAGE_PCT     + pct % damage
 
-enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT }
+enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON }
 
 @export var kind: Kind = Kind.DAMAGE_ALL
 @export var pct: int = 0
-@export var hits: int = 1 ## MULTI_HIT only.
+@export var hits: int = 1 ## MULTI_HIT: hits. SUMMON: how many to call.
+@export var summon: StringName = &"" ## SUMMON only: the EnemyDef id to call.
 
 
 func is_active_effect() -> bool:
-	return kind in [Kind.DAMAGE_ALL, Kind.MULTI_HIT, Kind.HEAL_LOWEST]
+	return kind in [Kind.DAMAGE_ALL, Kind.MULTI_HIT, Kind.HEAL_LOWEST, Kind.SELF_DAMAGE_PCT, Kind.SUMMON]

@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.5. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
+**Status:** v0.6. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -85,7 +85,7 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 
 **Recruit cost.** The nth hire costs `1000 x 2^(n - 1)` gold. Filling the roster to 10 takes nine hires if the starting unit counts toward the ten: 511,000 gold in total (*assumed*).
 
-**Tuning (v0.4).** `gold_base` 8 (the first hire arrives in under 30 minutes), `xp_curve_per_level` 72, `regroup_victories` 10. An idle player who hires as gold allows, then buys the cheapest upgrade once the roster is full, reaches level 250 in about 7h40m-8h10m at 1x.
+**Tuning (v0.6).** `gold_base` 8 (the first hire arrives in under 30 minutes), `xp_curve_per_level` 66 (eased from 72 when enemies gained skills), `regroup_victories` 10. An idle player who hires as gold allows, then buys the cheapest upgrade once the roster is full, reaches level 250 in about 7h40m-8h10m at 1x.
 
 ## 5. Stage and wipe loop
 
@@ -115,7 +115,15 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 | Ranged | Twin Shot: every 3rd turn, two hits on random foes at 80% | Quickdraw: battles start with the ATB gauge half full |
 | Caster | Mending Pulse: every 4th turn, heals the most-hurt ally (by HP share) for 200% of the caster's raw attack | Attunement: +15% damage |
 
-Enemies use basic attacks only. Enemy and boss skills come later.
+**Enemy skills (v0.6).** Enemies use the same SkillDef system. A reactive active (`hp_below_pct` > 0) fires once per battle, after the turn in which the user's HP first drops below that share. Two effect kinds exist for this: `SELF_DAMAGE_PCT` (enrage for the rest of the fight) and `SUMMON` (call `hits` copies of an enemy into never-used enemy slots; they count as alive at once and act from the next tick, and every enemy on the field must fall for a victory).
+
+| Enemy | Skills |
+|---|---|
+| Scrap Drone | Scatter Fire: every 4th turn, two shots at 55% |
+| Rift Hound | Pounce: starts battles with the ATB gauge 40% full |
+| Hex Turret | Hex Burst: every 4th turn, hits every party member for 45% |
+| Brass Golem | Riveted Plating: +25% max HP |
+| Null Warden (boss) | Void Sweep: every 3rd turn, 70% to every party member. Rift Call: below 60% HP, once, calls two Scrap Drones. Null Fury: below 30% HP, once, +40% damage |
 
 ## 7. Units and roster
 
@@ -148,6 +156,7 @@ Light lore. Short flavor text on units, environments, and ascensions. No cutscen
 - One boss battle track plus two tracks per environment family (city, wilds, forge, arcane). Track list in `data/audio.tres`.
 - No third-party music or sound packs.
 - Format: music 96 kbps MP3 (no Vorbis encoder is available locally); SFX 16-bit WAV.
+- Tracks are referenced by path (`MusicTrackDef.stream_path`), not embedded. The web build ships music as a second pack, `music.pck` (export preset "Web Music"), which Audio downloads after boot and mounts with `ProjectSettings.load_resource_pack`; music starts as soon as it arrives. The desktop game reads the files directly.
 
 ## 12. Visual language
 
@@ -245,7 +254,7 @@ Idle SciFi RPG/
 
 **Not installed, needs approval:** Flux.1 schnell, only if SDXL falls short. No background-removal model is used.
 
-**Budgets (targets):** background 350 KB or less; sprite 80 KB or less; music about 0.7 MB per minute (96 kbps MP3); first load 25 MB or less compressed. Measure at M0 and adjust.
+**Budgets (targets):** background 350 KB or less; sprite 80 KB or less; music about 0.7 MB per minute (96 kbps MP3); first load 25 MB or less compressed. Measured in v0.6: about 13.7 MB compressed before play (engine 10.2 MB, game pack 3.5 MB), then 6.9 MB of music in the background.
 
 ## 16. Performance rules
 
@@ -265,7 +274,7 @@ Idle SciFi RPG/
 
 ## 18. Build, export, deploy
 
-- **Web export preset:** Thread Support off; Compatibility renderer; output `build/web/index.html`. Standard 4.7.2 export templates are installed at `%APPDATA%\Godot\export_templates\4.7.2.stable\`.
+- **Web export preset:** Thread Support off; Compatibility renderer; output `build/web/index.html`; excludes `assets/audio/music/*`. A second preset, "Web Music", exports only the music to `build/web/music.pck` (`--export-pack "Web Music" build/web/music.pck`). Standard 4.7.2 export templates are installed at `%APPDATA%\Godot\export_templates\4.7.2.stable\`.
 - **Local check:** serve `build/web` with any static server and open it in a browser.
 - **Deploy (M10):** GitHub Actions exports with the standard Godot 4.7.2 build and uploads `build/web` to GitHub Pages. Expected URL: `https://nbwillcox.github.io/IdleSciFantRPG/`.
 - **Visibility:** a free GitHub account can only publish Pages from a public repo, so the source is visible. LICENSE still reserves all rights.
@@ -338,3 +347,9 @@ Changes from v0.4 (v0.5):
 17. Holo glass UI with shared glass shader, hand-drawn icons, and accent schemes (section 12).
 18. Settings menu and a separate settings file (sections 12 and 14).
 19. New autoloads `Settings` and `UiTheme` (section 13).
+
+Changes from v0.5 (v0.6):
+
+20. Enemy and boss skills, reactive skills, summons, and enrage (section 6).
+21. `xp_curve_per_level` 72 -> 66 to keep level 250 near 8 hours with tougher enemies (section 4).
+22. Music ships as a separate web pack loaded after boot; tracks are referenced by path (sections 11, 15, 18).

@@ -12,4 +12,5 @@ extends Resource
 @export var defense_pct: int = 0
 @export var is_boss: bool = false ## Spawns only on boss stages; boss multipliers apply.
 @export var sprite: Texture2D ## Painted sprite (M9); views fall back to a placeholder shape.
+@export var skills: Array[SkillDef] = [] ## Passives, at most one cadence active, and any reactive actives.
 @export_multiline var flavor_text: String = ""

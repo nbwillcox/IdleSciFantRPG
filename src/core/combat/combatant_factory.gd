@@ -20,24 +20,34 @@ static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: B
 	c.def_id = def.id
 	c.level = unit.level
 	c.max_hp = Stats.max_hp(scores.strength, b) + IntMath.apply_pct(gear.hp, bonus_pct)
-	c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_bonus_pct + _passive_pct(def, SkillEffect.Kind.MAX_HP_PCT))
+	c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_bonus_pct + _passive_pct(def.skills, SkillEffect.Kind.MAX_HP_PCT))
 	c.power = IntMath.apply_pct(def.base_power, bonus_pct)
 	c.gear_power = IntMath.apply_pct(gear.power, bonus_pct)
-	c.damage_pct += gear.damage_pct + damage_bonus_pct + _passive_pct(def, SkillEffect.Kind.DAMAGE_PCT)
+	c.damage_pct += gear.damage_pct + damage_bonus_pct
 	_apply_scores(c, scores, def.channel, b)
-	c.hp = c.max_hp
-	c.atb = IntMath.apply_pct(b.atb_max, mini(IntMath.PERCENT, _passive_pct(def, SkillEffect.Kind.ATB_START_PCT)))
-	for skill: SkillDef in def.skills:
-		if skill.is_active():
-			c.active_skill = skill
-			break
+	_apply_skills(c, def.skills, b, false)
 	return c
 
 
-## Sum of a passive effect's percent over the unit's passive skills.
-static func _passive_pct(def: UnitDef, kind: SkillEffect.Kind) -> int:
+## Passives that do not depend on gear (damage, ATB head start), the cadence active, and
+## reactive skills. Enemies also take their MAX_HP_PCT passives here.
+static func _apply_skills(c: Combatant, skills: Array[SkillDef], b: BalanceConfig, include_hp: bool) -> void:
+	if include_hp:
+		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + _passive_pct(skills, SkillEffect.Kind.MAX_HP_PCT))
+	c.damage_pct += _passive_pct(skills, SkillEffect.Kind.DAMAGE_PCT)
+	c.hp = c.max_hp
+	c.atb = IntMath.apply_pct(b.atb_max, mini(IntMath.PERCENT, _passive_pct(skills, SkillEffect.Kind.ATB_START_PCT)))
+	for skill: SkillDef in skills:
+		if skill.is_active() and c.active_skill == null:
+			c.active_skill = skill
+		elif skill.is_reactive():
+			c.reactions.append(skill)
+
+
+## Sum of a passive effect's percent over a skill list's passives.
+static func _passive_pct(skills: Array[SkillDef], kind: SkillEffect.Kind) -> int:
 	var total: int = 0
-	for skill: SkillDef in def.skills:
+	for skill: SkillDef in skills:
 		if skill.kind != DefEnums.SkillKind.PASSIVE:
 			continue
 		for effect: SkillEffect in skill.effects:
@@ -58,7 +68,7 @@ static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig) -
 	c.power = EnemyScaling.attack(stage, def, b)
 	_apply_scores(c, Progression.grown(def.abilities, b.enemy_growth_per_stage, stage, b), def.channel, b)
 	c.reduction += EnemyScaling.defense(stage, def, b)
-	c.hp = c.max_hp
+	_apply_skills(c, def.skills, b, true)
 	return c
 
 

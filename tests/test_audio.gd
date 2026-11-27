@@ -19,7 +19,9 @@ func test_every_family_has_music() -> void:
 		var tracks := Audio.catalog.tracks_for(family)
 		check(tracks.size() >= 1, "family %s has music" % family)
 		for track: MusicTrackDef in tracks:
-			check(track.stream != null and track.stream.get_length() > 30.0, "%s is a real track" % track.id)
+			check(track.is_available(), "%s file exists" % track.id)
+			var stream := track.load_stream()
+			check(stream != null and stream.get_length() > 30.0, "%s is a real track" % track.id)
 
 
 func test_music_follows_environment_and_boss() -> void:
@@ -47,3 +49,15 @@ func test_volume_settings_follow_settings() -> void:
 	Settings.set_value(Settings.MUSIC_PCT, balance.music_volume_pct)
 	Settings.set_value(Settings.SFX_PCT, balance.sfx_volume_pct)
 	check_eq(Audio.sfx_volume_pct, balance.sfx_volume_pct, "restored")
+
+
+func test_missing_track_is_skipped_quietly() -> void:
+	var missing := MusicTrackDef.new()
+	missing.id = &"not_downloaded"
+	missing.family = &"nowhere"
+	missing.stream_path = "res://assets/audio/music/not_downloaded.mp3"
+	check(not missing.is_available(), "absent file reports unavailable")
+	check(missing.load_stream() == null, "no stream until the pack mounts")
+	check(Audio.music_available(), "desktop and tests have every track")
+	Audio.call("_crossfade_to", missing)
+	check_eq(Audio.current_track, &"", "a missing track leaves music silent, not broken")

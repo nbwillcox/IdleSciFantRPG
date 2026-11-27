@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
 
+[ext_resource type="Resource" path="res://data/skills/scatter_fire.tres" id="sk_scatter_fire"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+
 [sub_resource type="Resource" id="Resource_scores"]
 script = ExtResource("2_ability")
 strength = 8
@@ -25,3 +28,4 @@ defense_pct = 100
 is_boss = false
 flavor_text = "Salvage given a grudge and a pair of rotors."
 sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_scatter_fire")])

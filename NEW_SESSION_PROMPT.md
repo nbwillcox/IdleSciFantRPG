@@ -2,7 +2,7 @@ PROJECT: Idle SciFi RPG (working title "Idle SciFantasy 2026")
 
 You are continuing an endless idle roguelite built in Godot 4.7.2 with GDScript. Project folder: K:\Idle SciFi RPG. Repo: https://github.com/nbwillcox/IdleSciFantRPG (public, branch `main`). Live build: https://nbwillcox.github.io/IdleSciFantRPG/ (GitHub Actions tests, exports, and deploys on every push to `main`).
 
-Read ARCHITECTURE.md (v0.5, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
+Read ARCHITECTURE.md (v0.6, the design source of truth), README.md, and THIRD_PARTY.md first. If this prompt and ARCHITECTURE.md disagree, stop and ask me.
 
 ## Where things stand
 Milestones M0-M12 are built (M12 not yet committed unless git log says otherwise):
@@ -12,7 +12,7 @@ Milestones M0-M12 are built (M12 not yet committed unless git log says otherwise
 - Content: 20 units, 5 enemies (Null Warden boss), 14 gear bases, 8 environments, all in data/*.tres and indexed by data/catalog.tres. Every tunable number is in data/balance.tres.
 - Assets: SDXL sprites and plates (tools/comfy/gen_art.py, art_jobs.json), ACE-Step 1.5 music (tools/comfy/gen_music.py, music_jobs.json), synth SFX (tools/gen_sfx.gd), Orbitron and Rajdhani fonts (OFL), theme from tools/gen_theme.py.
 - Balance: an idle player who hires as gold allows (and buys the cheapest upgrade once the roster is full) reaches level 250 in about 7h38m-8h12m at 1x over seeds 1-5 (tools/balance_report.gd; try tunings with --set=field=value). Enemy ability scores grow per stage so party speed and mods cannot run away.
-- Tests: 121 headless tests, all passing. First load is about 20.5 MB compressed (wasm 10.2 MB, pck 10.2 MB, of which about 7 MB is music).
+- Tests: 128 headless tests, all passing. First load is about 20.5 MB compressed (wasm 10.2 MB, pck 10.2 MB, of which about 7 MB is music).
 
 M11 post-launch pass (2026-11-26; see ARCHITECTURE.md v0.4 and its section 21 log):
 - Layout: the battlefield is a centered 1920x1080 box (fine at 4:3 and ultrawide); floating numbers stay below the top bar; the web build shows "click anywhere to turn on sound" until the first input; the offline panel is sized to its content.
@@ -28,6 +28,10 @@ M12 UI art pass (2026-11-26):
 - Holo glass UI: shared frosted-glass shader (src/fx/glass.gdshader via GlassPanel), corner brackets, scanlines, sweep; hand-drawn SVG icons (assets/ui/icons/); glass top bar and log; ground rings under units; holographic portraits; holographic logo shader.
 - Accent schemes (CYAN, AZURE, VIOLET, EMERALD, ICE) recolor the whole theme at runtime (UiTheme); glass density slider; reduce motion; full screen; screen shake and damage-number toggles. Preferences live in user://settings.cfg (Settings autoload).
 - Settings replaces the Sound panel; in game it adds Save and Exit to Main Menu.
+
+Enemy skills and web music pack (2026-11-26, v0.6):
+- Every enemy has a skill; the Null Warden boss sweeps the party, calls two Scrap Drones below 60% HP, and enrages below 30% (reactive skills, SUMMON and SELF_DAMAGE_PCT effects). xp_curve_per_level 66 keeps level 250 at about 7h45m-8h at 1x.
+- Music is a separate web pack (music.pck, preset "Web Music") downloaded after boot; first load is about 13.7 MB compressed. CI exports both packs.
 - Content: all 8 plates re-rolled without people (art_jobs.json now has background_negative; seeds pinned; clockwork_canyon prompt rewritten). wilds_1 and arcane_1 music re-rolled (seeds 4311, 4511) after an objective pass (quiet intros); nobody has listened to them yet. Tools gained `gen_art.py plates`, `gen_art.py process <id>`, and `gen_music.py candidates`.
 
 ## Hard constraints (unchanged)
@@ -49,8 +53,7 @@ M12 UI art pass (2026-11-26):
 ## Next work (confirm priorities with me first)
 1. Live-test feedback on the post-launch pass, including a listening pass on wilds_1 and arcane_1.
 2. UI art pass follow-ups from my feedback (glass density defaults, scheme set, title copy and game name).
-3. First load: optionally move music into a second pack downloaded after boot (would cut about 7 MB of the ~20.5 MB first load). Propose before building.
-4. Enemy and boss skills (SkillDef works for enemies too); boss mechanics beyond bigger stats.
-5. Floating text still stacks when several hits land on one slot at once; consider staggering.
+3. More enemy variety: new archetypes and a second boss with its own mechanic (the reactive/summon system supports it). Needs new SDXL sprites.
+4. Ascension depth: something new each ascension (a new skill tier, enemy modifiers, or an ascension-only upgrade track). Propose before building.
 
 Report at the end of each milestone in under 300 words: what changed, files touched, exact test output, export or deploy result, open questions, and any conflict with ARCHITECTURE.md.

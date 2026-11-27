@@ -47,6 +47,7 @@ jobs:
         run: |
           mkdir -p build/web
           ./godot --headless --path . --export-release "Web" build/web/index.html
+          ./godot --headless --path . --export-pack "Web Music" build/web/music.pck
 
       - uses: actions/configure-pages@v5
 

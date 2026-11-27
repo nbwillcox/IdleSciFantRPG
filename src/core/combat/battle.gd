@@ -3,7 +3,9 @@ extends RefCounted
 ## One stage battle in FF-style active time. Advance with step(); read `events`.
 ## Each tick, every living combatant (in id order) gains its ATB fill. A full gauge
 ## resets to 0 and takes a turn: the unit's active skill on every every_turns-th turn,
-## otherwise a basic attack. Same seed and inputs give the same event log.
+## otherwise a basic attack. Reactive skills (a boss calling help or enraging) fire once,
+## after the turn in which the user's HP first drops below their threshold. Summoned
+## enemies join the field at the end of the tick. Same seed and inputs give the same log.
 
 enum Outcome { RUNNING, VICTORY, WIPE }
 
@@ -22,10 +24,21 @@ var _hit_rng: RandomNumberGenerator
 var _alive: PackedInt32Array = PackedInt32Array()
 var _targets: Array[Combatant] = []
 var _sweep: Array[Combatant] = [] ## Reused by area skills.
+var _catalog: Catalog ## Resolves summons; null disables them (tests that build bare battles).
+var _reaction_queue: Array[Array] = [] ## [Combatant, SkillDef] pairs waiting to fire.
+var _arrivals: Array[Combatant] = [] ## Summoned this tick; they join combatants after it.
+var _used_slots: PackedByteArray = PackedByteArray() ## Enemy slots ever occupied this battle.
 
 
-func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant], rng: RngStreams, b: BalanceConfig) -> void:
+func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant], rng: RngStreams, b: BalanceConfig,
+		catalog: Catalog = null) -> void:
 	stage = stage_number
+	_catalog = catalog
+	_used_slots.resize(b.enemy_count_max)
+	_used_slots.fill(0)
+	for e: Combatant in enemies:
+		if e.slot >= 0 and e.slot < _used_slots.size():
+			_used_slots[e.slot] = 1
 	is_boss = StageState.is_boss_stage(stage, b)
 	_b = b
 	_target_rng = rng.stream(RngStreams.TARGET)
@@ -61,6 +74,10 @@ func step() -> void:
 		if c.atb >= _b.atb_max:
 			c.atb = 0
 			_take_turn(c)
+			_resolve_reactions()
+	if not _arrivals.is_empty():
+		combatants.append_array(_arrivals)
+		_arrivals.clear()
 	if not is_over() and tick >= _b.battle_max_ticks:
 		_emit(BattleEvent.TIMEOUT, BattleEvent.NONE, BattleEvent.NONE, tick, 0)
 		_finish(Outcome.WIPE)
@@ -96,6 +113,10 @@ func _use_skill(user: Combatant, skill: SkillDef) -> void:
 		if is_over():
 			return
 		match effect.kind:
+			SkillEffect.Kind.SELF_DAMAGE_PCT:
+				user.damage_pct += effect.pct
+			SkillEffect.Kind.SUMMON:
+				_summon(user, effect)
 			SkillEffect.Kind.DAMAGE_ALL:
 				_fill_living_foes(user)
 				for target: Combatant in _sweep:
@@ -114,6 +135,45 @@ func _use_skill(user: Combatant, skill: SkillDef) -> void:
 					var amount := mini(ally.max_hp - ally.hp, IntMath.apply_pct(HitResolver.raw_attack(user), effect.pct))
 					ally.hp += amount
 					_emit(BattleEvent.HEAL, user.id, ally.id, amount, 0)
+
+
+## Fires queued reactive skills (a reaction can queue more; each fires once per battle).
+func _resolve_reactions() -> void:
+	while not _reaction_queue.is_empty() and not is_over():
+		var entry: Array = _reaction_queue.pop_front()
+		var user: Combatant = entry[0]
+		if user.is_alive():
+			_use_skill(user, entry[1])
+
+
+## Queues any reaction whose HP threshold `c` has just crossed.
+func _check_reactions(c: Combatant) -> void:
+	if c.reactions.is_empty() or not c.is_alive():
+		return
+	for skill: SkillDef in c.reactions.duplicate():
+		if c.hp * IntMath.PERCENT < c.max_hp * skill.hp_below_pct:
+			c.reactions.erase(skill)
+			_reaction_queue.append([c, skill])
+
+
+## Calls enemies into free (never used) enemy slots. They count as alive at once and act
+## from the next tick.
+func _summon(user: Combatant, effect: SkillEffect) -> void:
+	if _catalog == null or user.side != DefEnums.Side.ENEMY:
+		return
+	var def := _catalog.find_enemy(effect.summon)
+	if def == null:
+		return
+	for _i: int in effect.hits:
+		var slot := _used_slots.find(0)
+		if slot < 0:
+			return
+		_used_slots[slot] = 1
+		var c := CombatantFactory.from_enemy(slot, def, stage, _b)
+		_alive[c.side] += 1
+		_arrivals.append(c)
+		var ev := _emit(BattleEvent.SPAWN, c.id, c.slot, c.max_hp, BattleEvent.combatant_flags(c))
+		ev[BattleEvent.KEY_DEF] = c.def_id
 
 
 ## Fills _sweep with the living combatants on the other side, in id order.
@@ -144,6 +204,7 @@ func _strike(attacker: Combatant, target: Combatant, skill_pct: int) -> void:
 	target.hp = maxi(0, target.hp - damage)
 	_emit(BattleEvent.HIT, attacker.id, target.id, damage, 0)
 	if target.is_alive():
+		_check_reactions(target)
 		return
 	_alive[target.side] -= 1
 	_emit(BattleEvent.KO, attacker.id, target.id, 0, BattleEvent.combatant_flags(target))

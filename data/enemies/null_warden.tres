@@ -4,6 +4,11 @@
 [ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
 
+[ext_resource type="Resource" path="res://data/skills/void_sweep.tres" id="sk_void_sweep"]
+[ext_resource type="Resource" path="res://data/skills/rift_call.tres" id="sk_rift_call"]
+[ext_resource type="Resource" path="res://data/skills/null_fury.tres" id="sk_null_fury"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+
 [sub_resource type="Resource" id="Resource_scores"]
 script = ExtResource("2_ability")
 strength = 14
@@ -25,3 +30,4 @@ defense_pct = 100
 is_boss = true
 flavor_text = "Keeper of the gate between stages. It does not tire."
 sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_void_sweep"), ExtResource("sk_rift_call"), ExtResource("sk_null_fury")])

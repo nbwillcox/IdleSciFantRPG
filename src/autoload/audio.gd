@@ -2,6 +2,10 @@ extends Node
 ## Music and sound effects (ARCHITECTURE.md section 11). Music follows the environment's
 ## family and switches to the boss theme on boss stages, crossfading between two players.
 ## Effects play from a small voice pool, keyed by sim events. Reads events only.
+##
+## On the web build the music lives in music.pck, fetched after boot so the first load stays
+## small. Until it arrives, music calls only remember the family; the track starts once the
+## pack is mounted.
 
 const CATALOG_PATH: String = "res://data/audio.tres"
 const MUSIC_BUS: StringName = &"Music"
@@ -9,6 +13,8 @@ const SFX_BUS: StringName = &"SFX"
 const BOSS_FAMILY: StringName = &"boss"
 const MS_PER_SECOND: float = 1000.0
 const SILENT_DB: float = -80.0
+const MUSIC_PACK_FILE: String = "music.pck"
+const MUSIC_PACK_PATH: String = "user://music.pck"
 
 var catalog: AudioCatalog
 var current_family: StringName = &""
@@ -25,6 +31,7 @@ var _fade_s: float = 1.0
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
 var _last_played_ms: Dictionary[StringName, int] = {}
+var _pack_request: HTTPRequest
 
 
 func _ready() -> void:
@@ -48,6 +55,45 @@ func _ready() -> void:
 	Events.env_changed.connect(_on_env_changed)
 	Events.sim_event.connect(_on_sim_event)
 	Settings.changed.connect(_on_settings_changed)
+	if OS.has_feature("web") and not music_available():
+		_fetch_music_pack()
+
+
+## True when every track's file can be loaded.
+func music_available() -> bool:
+	for track: MusicTrackDef in catalog.tracks:
+		if not track.is_available():
+			return false
+	return true
+
+
+func _fetch_music_pack() -> void:
+	var url := str(JavaScriptBridge.eval("new URL('%s', window.location.href).href" % MUSIC_PACK_FILE))
+	_pack_request = HTTPRequest.new()
+	add_child(_pack_request)
+	_pack_request.request_completed.connect(_on_music_pack_downloaded)
+	if _pack_request.request(url) != OK:
+		push_warning("Audio: could not request %s" % url)
+
+
+func _on_music_pack_downloaded(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	_pack_request.queue_free()
+	if result != HTTPRequest.RESULT_SUCCESS or code >= 400 or body.is_empty():
+		push_warning("Audio: music pack download failed (%d, HTTP %d, %d bytes)" % [result, code, body.size()])
+		return
+	var file := FileAccess.open(MUSIC_PACK_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("Audio: cannot write %s (%s)" % [MUSIC_PACK_PATH, error_string(FileAccess.get_open_error())])
+		return
+	file.store_buffer(body)
+	file.close()
+	if not ProjectSettings.load_resource_pack(MUSIC_PACK_PATH, false):
+		push_warning("Audio: music pack did not mount (%d bytes on disk)" % FileAccess.get_file_as_bytes(MUSIC_PACK_PATH).size())
+		return
+	if current_family != &"":
+		current_track = &""
+		play_family(current_family)
+	print("Audio: music pack mounted (%d bytes); now playing %s" % [body.size(), current_track if current_track != &"" else "nothing yet"])
 
 
 func _exit_tree() -> void:
@@ -112,13 +158,17 @@ func _process(_delta: float) -> void:
 
 
 func _crossfade_to(track: MusicTrackDef) -> void:
+	if not track.is_available():
+		current_track = &""
+		return
 	current_track = track.id
 	if not playback_enabled:
 		return
+	var stream := track.load_stream()
 	var old := _music[_active]
 	_active = 1 - _active
 	var player := _music[_active]
-	player.stream = track.stream
+	player.stream = stream
 	player.volume_db = SILENT_DB
 	player.play()
 	var tween := create_tween().set_parallel(true)

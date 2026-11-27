@@ -54,7 +54,7 @@ func _start_battle() -> void:
 		var def := catalog.find_unit(unit.def_id)
 		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct))
 	var enemies := StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance)
-	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance)
+	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
 	phase = Phase.BATTLE
 	_battle_cursor = 0
 	_drain_battle()

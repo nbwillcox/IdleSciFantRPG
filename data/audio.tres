@@ -18,69 +18,60 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/wipe.wav" id="s_wipe"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/skill.wav" id="s_skill"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/heal.wav" id="s_heal"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/battle_boss.mp3" id="m_battle_boss"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/city_1.mp3" id="m_city_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/city_2.mp3" id="m_city_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/wilds_1.mp3" id="m_wilds_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/wilds_2.mp3" id="m_wilds_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/forge_1.mp3" id="m_forge_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/forge_2.mp3" id="m_forge_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/arcane_1.mp3" id="m_arcane_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/arcane_2.mp3" id="m_arcane_2"]
 
 [sub_resource type="Resource" id="Track_battle_boss"]
 script = ExtResource("2_track")
 id = &"battle_boss"
 family = &"boss"
-stream = ExtResource("m_battle_boss")
+stream_path = "res://assets/audio/music/battle_boss.mp3"
 
 [sub_resource type="Resource" id="Track_city_1"]
 script = ExtResource("2_track")
 id = &"city_1"
 family = &"city"
-stream = ExtResource("m_city_1")
+stream_path = "res://assets/audio/music/city_1.mp3"
 
 [sub_resource type="Resource" id="Track_city_2"]
 script = ExtResource("2_track")
 id = &"city_2"
 family = &"city"
-stream = ExtResource("m_city_2")
+stream_path = "res://assets/audio/music/city_2.mp3"
 
 [sub_resource type="Resource" id="Track_wilds_1"]
 script = ExtResource("2_track")
 id = &"wilds_1"
 family = &"wilds"
-stream = ExtResource("m_wilds_1")
+stream_path = "res://assets/audio/music/wilds_1.mp3"
 
 [sub_resource type="Resource" id="Track_wilds_2"]
 script = ExtResource("2_track")
 id = &"wilds_2"
 family = &"wilds"
-stream = ExtResource("m_wilds_2")
+stream_path = "res://assets/audio/music/wilds_2.mp3"
 
 [sub_resource type="Resource" id="Track_forge_1"]
 script = ExtResource("2_track")
 id = &"forge_1"
 family = &"forge"
-stream = ExtResource("m_forge_1")
+stream_path = "res://assets/audio/music/forge_1.mp3"
 
 [sub_resource type="Resource" id="Track_forge_2"]
 script = ExtResource("2_track")
 id = &"forge_2"
 family = &"forge"
-stream = ExtResource("m_forge_2")
+stream_path = "res://assets/audio/music/forge_2.mp3"
 
 [sub_resource type="Resource" id="Track_arcane_1"]
 script = ExtResource("2_track")
 id = &"arcane_1"
 family = &"arcane"
-stream = ExtResource("m_arcane_1")
+stream_path = "res://assets/audio/music/arcane_1.mp3"
 
 [sub_resource type="Resource" id="Track_arcane_2"]
 script = ExtResource("2_track")
 id = &"arcane_2"
 family = &"arcane"
-stream = ExtResource("m_arcane_2")
+stream_path = "res://assets/audio/music/arcane_2.mp3"
 
 [resource]
 script = ExtResource("1_audio")

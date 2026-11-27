@@ -14,6 +14,13 @@
 [ext_resource type="Resource" path="res://data/enemies/null_warden.tres" id="e_warden"]
 [ext_resource type="Resource" path="res://data/skills/basic_attack.tres" id="s_basic"]
 [ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="8_skill"]
+[ext_resource type="Resource" path="res://data/skills/scatter_fire.tres" id="esk_scatter_fire"]
+[ext_resource type="Resource" path="res://data/skills/pounce.tres" id="esk_pounce"]
+[ext_resource type="Resource" path="res://data/skills/hex_burst.tres" id="esk_hex_burst"]
+[ext_resource type="Resource" path="res://data/skills/riveted_plating.tres" id="esk_riveted_plating"]
+[ext_resource type="Resource" path="res://data/skills/void_sweep.tres" id="esk_void_sweep"]
+[ext_resource type="Resource" path="res://data/skills/rift_call.tres" id="esk_rift_call"]
+[ext_resource type="Resource" path="res://data/skills/null_fury.tres" id="esk_null_fury"]
 [ext_resource type="Resource" path="res://data/skills/cleave.tres" id="sk_cleave"]
 [ext_resource type="Resource" path="res://data/skills/bulwark.tres" id="sk_bulwark"]
 [ext_resource type="Resource" path="res://data/skills/twin_shot.tres" id="sk_twin_shot"]
@@ -84,3 +91,4 @@ rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource(
 ascension_lore = PackedStringArray("The rift opens a door you did not knock on. Step through, and the road behind you folds away.", "The second crossing is quieter. Your crew wakes stronger, with old scars and no memory of the wounds.", "The third crossing tastes of copper and ozone. The old maps stop matching the stars.", "You have done this before. The rift has started to recognize you.", "Past the fifth door, time keeps its own books, and it keeps them in your favor.", "Again. Stronger. The rift bends a little further every time you push.")
 environments = Array[ExtResource("6_env")]([ExtResource("v_neon_harbor"), ExtResource("v_crystal_steppe"), ExtResource("v_orbital_foundry"), ExtResource("v_rune_observatory"), ExtResource("v_skyrail_district"), ExtResource("v_aurora_wastes"), ExtResource("v_clockwork_canyon"), ExtResource("v_riftglass_sea")])
 upgrades = Array[ExtResource("7_upgrade")]([ExtResource("up_reinforced_plating"), ExtResource("up_overcharge_cells"), ExtResource("up_bounty_contracts"), ExtResource("up_tactical_archive")])
+enemy_skills = Array[ExtResource("8_skill")]([ExtResource("esk_scatter_fire"), ExtResource("esk_pounce"), ExtResource("esk_hex_burst"), ExtResource("esk_riveted_plating"), ExtResource("esk_void_sweep"), ExtResource("esk_rift_call"), ExtResource("esk_null_fury")])

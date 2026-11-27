@@ -6,6 +6,7 @@ extends Resource
 @export var enemies: Array[EnemyDef] = []
 @export var basic_attack: SkillDef
 @export var skills: Array[SkillDef] = [] ## Every unit skill (passives and actives).
+@export var enemy_skills: Array[SkillDef] = [] ## Skills used only by enemies and bosses.
 @export var gear: Array[GearDef] = []
 @export var rarities: Array[RarityDef] = [] ## Ordered by tier, common first.
 @export var environments: Array[EnvironmentDef] = []
@@ -39,7 +40,7 @@ func find_unit(id: StringName) -> UnitDef:
 
 
 func find_skill(id: StringName) -> SkillDef:
-	for def: SkillDef in skills:
+	for def: SkillDef in skills + enemy_skills:
 		if def.id == id:
 			return def
 	return null
@@ -100,12 +101,14 @@ func validate() -> PackedStringArray:
 		for skill: SkillDef in def.skills:
 			if skill.channel != def.channel:
 				problems.append("unit %s has skill %s from another channel" % [def.id, skill.id])
-	for skill: SkillDef in skills:
+	for skill: SkillDef in skills + enemy_skills:
 		for effect: SkillEffect in skill.effects:
 			if effect.is_active_effect() != (skill.kind == DefEnums.SkillKind.ACTIVE):
 				problems.append("skill %s mixes active and passive effects" % skill.id)
-		if skill.kind == DefEnums.SkillKind.ACTIVE and skill.every_turns <= 0:
-			problems.append("active skill %s needs every_turns > 0" % skill.id)
+			if effect.kind == SkillEffect.Kind.SUMMON and find_enemy(effect.summon) == null:
+				problems.append("skill %s summons unknown enemy %s" % [skill.id, effect.summon])
+		if skill.kind == DefEnums.SkillKind.ACTIVE and skill.every_turns <= 0 and skill.hp_below_pct <= 0:
+			problems.append("active skill %s needs every_turns or hp_below_pct" % skill.id)
 	for def: UpgradeDef in upgrades:
 		if def.pct_per_level <= 0 or def.cost_base <= 0 or def.cost_growth_pct <= 0:
 			problems.append("upgrade %s needs a positive pct and cost" % def.id)
