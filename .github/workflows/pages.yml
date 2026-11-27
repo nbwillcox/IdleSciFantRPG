@@ -1,5 +1,7 @@
 # Builds the Web export with the standard Godot 4.7.2 build and deploys it to GitHub Pages
 # (ARCHITECTURE.md section 18). Runs the headless tests first; a failing test stops the deploy.
+# The Windows build is its own job after the tests: the Godot export there sometimes crashes on
+# the runner, so it retries, and the site deploy never waits on it.
 name: Deploy web build to GitHub Pages
 
 on:
@@ -18,6 +20,7 @@ concurrency:
 
 env:
   GODOT_VERSION: "4.7.2"
+  WINDOWS_EXPORT_TRIES: 3
 
 jobs:
   build:
@@ -52,16 +55,6 @@ jobs:
       - name: Build art gallery (every image under assets/, served at /gallery/)
         run: ./godot --headless --path . -s res://tools/gen_gallery.gd -- --out=build/web/gallery
 
-      - name: Export Windows build (workflow artifact, not published)
-        run: |
-          mkdir -p build/windows
-          ./godot --headless --path . --export-release "Windows Desktop" build/windows/IdleSciFiRPG.exe
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: IdleSciFiRPG-windows
-          path: build/windows
-
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
@@ -77,3 +70,43 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  windows:
+    # After the tests pass, beside the deploy: a crash here never holds up the site.
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot and export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          mv templates/* "$dest/"
+
+      - name: Import project
+        run: ./godot --headless --path . --import
+
+      - name: Export Windows build (workflow artifact, not published; retries a crashed export)
+        run: |
+          mkdir -p build/windows
+          for try in $(seq 1 "$WINDOWS_EXPORT_TRIES"); do
+            if ./godot --headless --path . --export-release "Windows Desktop" build/windows/IdleSciFiRPG.exe; then
+              exit 0
+            fi
+            echo "::warning::Windows export failed (try $try of $WINDOWS_EXPORT_TRIES)"
+          done
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdleSciFiRPG-windows
+          path: build/windows
