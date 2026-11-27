@@ -19,7 +19,7 @@ func test_wipe_knocks_back_three_with_floor_one() -> void:
 func test_victory_advances_one() -> void:
 	var state := StageState.new(balance.start_stage)
 	for expected: int in range(balance.start_stage + 1, 60):
-		check_eq(state.on_victory(), expected, "victory")
+		check_eq(state.on_victory(balance), expected, "victory")
 
 
 func test_enemy_stats_linear_in_stage() -> void:

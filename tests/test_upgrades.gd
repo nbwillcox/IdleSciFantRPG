@@ -106,13 +106,51 @@ func test_regroup_repeats_the_stage_after_a_wipe() -> void:
 	var state := StageState.new(20)
 	check_eq(state.on_wipe(b), 17, "knocked back three")
 	check(state.is_regrouping(), "regrouping after a wipe")
-	check_eq(state.on_victory(), 17, "first regroup win repeats")
-	check_eq(state.on_victory(), 17, "second regroup win repeats")
+	check_eq(state.on_victory(b), 17, "first regroup win repeats")
+	check_eq(state.on_victory(b), 17, "second regroup win repeats")
 	check(not state.is_regrouping(), "regroup done")
-	check_eq(state.on_victory(), 18, "then pushes on")
+	check_eq(state.on_victory(b), 18, "then pushes on")
 	b.regroup_victories = 0
 	state.on_wipe(b)
-	check_eq(state.on_victory(), 16, "regroup 0 pushes at once")
+	check_eq(state.on_victory(b), 16, "regroup 0 pushes at once")
+
+
+func test_regroup_never_repeats_a_boss() -> void:
+	var b := balance_copy()
+	b.regroup_victories = 2
+	for boss_stage: int in [10, 20, 30, 100]:
+		var state := StageState.new(boss_stage + b.wipe_knockback)
+		check_eq(state.on_wipe(b), boss_stage, "knocked back onto the boss at %d" % boss_stage)
+		check_eq(state.on_victory(b), boss_stage + 1, "beating the boss at %d pushes on" % boss_stage)
+		check_eq(state.regroup_left, 2, "regroup carries past the boss at %d" % boss_stage)
+		check_eq(state.on_victory(b), boss_stage + 1, "regroup repeats the stage after the boss")
+		check_eq(state.on_victory(b), boss_stage + 1, "second regroup win repeats")
+		check_eq(state.on_victory(b), boss_stage + 2, "then pushes on")
+
+
+## A wipe at 13 knocks back onto the stage 10 boss; the loop must fight it once, not once
+## per regroup win.
+func test_loop_fights_a_regroup_boss_once() -> void:
+	var ids: Array[StringName] = [&"vex_hollowpoint"]
+	var state := make_state(ids, 400, 10, 2024)
+	state.stage.regroup_left = balance.regroup_victories
+	var loop := StageLoop.new(balance, catalog, state)
+	var boss_wins: int = 0
+	var wins: int = 0
+	for _i: int in 20000:
+		loop.tick()
+		for ev: Dictionary in loop.outbox:
+			if ev[BattleEvent.KEY_KIND] == BattleEvent.VICTORY:
+				wins += 1
+				if loop.battle.is_boss:
+					boss_wins += 1
+		loop.outbox.clear()
+		if wins >= 3:
+			break
+	check_eq(wins, 3, "a level 400 unit wins three battles")
+	check_eq(boss_wins, 1, "the boss is fought once")
+	check_eq(state.stage.stage, 11, "regroup carries on past the boss")
+	check(state.stage.is_regrouping(), "still regrouping after the boss")
 
 
 func test_stage_events_flag_regroup() -> void:

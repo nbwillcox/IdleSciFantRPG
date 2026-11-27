@@ -23,7 +23,7 @@ An endless idle roguelite with no finish line. Battles run on their own in an FF
 
 - **Stages.** Each stage is one battle. Enemy level equals the stage number, and enemy HP and damage grow linearly with it.
 - **Bosses.** Every tenth stage (10, 20, 30, ...) is a boss.
-- **Wipes.** A wipe drops the stage counter by 3, not below 1. You keep levels, gear, and loot. The party then regroups: the next 10 wins repeat that stage before it pushes on.
+- **Wipes.** A wipe drops the stage counter by 3, not below 1. You keep levels, gear, and loot. The party then regroups: the next 10 wins repeat that stage before it pushes on. A boss is never repeated: if the knock-back lands on a boss stage (a wipe at 13 lands on 10), beating the boss moves on and the regroup continues at the next stage.
 - **Levels.** No cap. Each level adds a fixed amount to each ability score.
 - **Gold.** The only currency. Each kill pays a few gold. The amount rises linearly with stage and with each ascension. Gold buys recruits and permanent upgrades; unwanted gear sells for a little.
 - **Loot.** Equipment with slots and rarity tiers. Loot is the main source of stats, power, and damage.
@@ -92,7 +92,7 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 1. Start at the current stage. Enemies (1 to 5, *assumed*) appear on the right; the active party is on the left.
 2. The battle runs in ticks (section 6). Each kill pays gold. Each victory pays XP to active units (100%) and reserves (50%, *assumed*) and rolls for loot.
 3. Victory: the stage counter goes up by 1.
-4. Wipe: the stage counter goes down by 3, not below 1. Nothing permanent is lost. The party regroups: the next `regroup_victories` wins repeat the knocked-back stage, then victories advance again. Without this, a party at its wall wipes every few battles (about 40 wipes per hour early on).
+4. Wipe: the stage counter goes down by 3, not below 1. Nothing permanent is lost. The party regroups: the next `regroup_victories` wins repeat the knocked-back stage, then victories advance again. A boss victory always advances; regroup wins still owed carry to the stage after the boss, so a beaten boss is never fought twice in a row. Without this, a party at its wall wipes every few battles (about 40 wipes per hour early on).
 5. Idle play: stages advance automatically after a 3 s intermission (*assumed*).
 
 ## 6. Combat core
@@ -303,7 +303,7 @@ Idle SciFi RPG/
 ## 17. Testing
 
 - Headless: `K:\Godot\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe --headless --path "K:\Idle SciFi RPG" -s res://tests/run_all.gd`
-- Required tests: keyboard and gamepad navigation (first press wakes focus, every screen and panel starts on its first control, back closes and returns focus, settings change from keys, rebuilt lists keep focus, focus tooltips, mouse input hides the ring); hit feedback (sparks by attacker, boss card, opt-in shake); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
+- Required tests: keyboard and gamepad navigation (first press wakes focus, every screen and panel starts on its first control, back closes and returns focus, settings change from keys, rebuilt lists keep focus, focus tooltips, mouse input hides the ring); hit feedback (sparks by attacker, boss card, opt-in shake); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe (never repeating a beaten boss); ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
 - Balance report: `tools/balance_report.gd` simulates an idle player at 1x; print drop rates by tier, gold per hour, and time per stage. `--set=field=value` tries a tuning without editing data. Check five seeds.
 
 ## 18. Build, export, deploy

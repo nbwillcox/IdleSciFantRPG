@@ -94,7 +94,7 @@ func _resolve() -> void:
 		_award_xp(IntMath.apply_pct(xp, xp_pct))
 		_roll_loot()
 		state.count(Records.VICTORIES)
-		state.stage.on_victory()
+		state.stage.on_victory(balance)
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
 		state.run_best_stage = maxi(state.run_best_stage, state.stage.stage)
 		_unlock_environments()
