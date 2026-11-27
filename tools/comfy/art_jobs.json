@@ -148,6 +148,32 @@
       "id": "null_warden",
       "seed": 5305,
       "desc": "a towering armored warden boss with a void halo and a huge energy glaive, imposing, glowing magenta and amber"
+    },
+    {
+      "id": "spark_wisp",
+      "seed": 5208,
+      "desc": "a small crackling electric wisp spirit with a bright glowing core and lightning tendrils, cyan and magenta sparks",
+      "pick": 2
+    },
+    {
+      "id": "glass_wraith",
+      "seed": 5206,
+      "desc": "a floating spectral wraith made of shattered glowing glass shards with a hooded crystal face, magenta and cyan light"
+    },
+    {
+      "id": "cog_knight",
+      "seed": 5207,
+      "desc": "an armored clockwork knight with brass gears in its joints, a steam-powered greatsword, and a glowing amber visor"
+    },
+    {
+      "id": "rift_leech",
+      "seed": 5219,
+      "desc": "a sinuous rift leech creature with a translucent violet body, glowing magenta veins, and a circular toothed maw"
+    },
+    {
+      "id": "clockwork_colossus",
+      "seed": 5310,
+      "desc": "a towering clockwork colossus boss of brass and steel with a glowing furnace core, gear shoulders, and massive piston arms, imposing, glowing amber and magenta"
     }
   ],
   "environments": [

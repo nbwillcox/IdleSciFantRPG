@@ -140,6 +140,18 @@ func _on_sim_event(ev: Dictionary) -> void:
 				target.apply_heal(value)
 				_float_text(target, "+%d" % value, Palette.LIME)
 			_log.push_line("%s mends %s for %d." % [_name(src), _name(dst), value])
+		BattleEvent.SHIELD:
+			var shielded: UnitSlotView = _slots_by_id.get(dst)
+			if shielded != null:
+				shielded.add_shield(value)
+				_float_text(shielded, "+%d SHIELD" % value, Palette.TEXT, CALLOUT_FONT_SIZE)
+			_log.push_line("%s raises a shield of %d." % [_name(dst), value])
+		BattleEvent.ABSORB:
+			var guard: UnitSlotView = _slots_by_id.get(dst)
+			if guard != null:
+				guard.absorb(value)
+				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
+					_float_text(guard, str(value), Palette.TEXT_2, DODGE_FONT_SIZE)
 		BattleEvent.DODGE:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null and Settings.get_bool(Settings.DAMAGE_NUMBERS):

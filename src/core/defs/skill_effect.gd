@@ -8,12 +8,13 @@ extends Resource
 ##   HEAL_LOWEST  heal the ally with the lowest HP share by pct % of the user's raw attack
 ##   SELF_DAMAGE_PCT  the user deals + pct % damage for the rest of the battle (enrage)
 ##   SUMMON       call `hits` copies of the enemy `summon` into free enemy slots
+##   SHIELD       the user gains a shield of pct % of its max HP; hits drain it before HP
 ## Passive effects (applied when the combatant is built for a battle):
 ##   MAX_HP_PCT     + pct % max HP
 ##   ATB_START_PCT  start each battle with the ATB gauge pct % full
 ##   DAMAGE_PCT     + pct % damage
 
-enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON }
+enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON, SHIELD }
 
 @export var kind: Kind = Kind.DAMAGE_ALL
 @export var pct: int = 0
@@ -22,4 +23,4 @@ enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAG
 
 
 func is_active_effect() -> bool:
-	return kind in [Kind.DAMAGE_ALL, Kind.MULTI_HIT, Kind.HEAL_LOWEST, Kind.SELF_DAMAGE_PCT, Kind.SUMMON]
+	return kind in [Kind.DAMAGE_ALL, Kind.MULTI_HIT, Kind.HEAL_LOWEST, Kind.SELF_DAMAGE_PCT, Kind.SUMMON, Kind.SHIELD]

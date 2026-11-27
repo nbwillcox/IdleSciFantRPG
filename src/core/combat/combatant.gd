@@ -11,6 +11,7 @@ var is_boss: bool = false
 var level: int = 0
 var max_hp: int = 0
 var hp: int = 0
+var shield: int = 0 ## Absorbs damage before HP; from SHIELD skills, lasts the battle.
 var power: int = 0
 var channel_mod: int = 0
 var gear_power: int = 0 ## Weapon power from gear.

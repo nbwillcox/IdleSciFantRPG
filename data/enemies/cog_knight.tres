@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/cog_knight.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://data/skills/piston_cleave.tres" id="sk_piston_cleave"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 15
+intellect = 6
+dexterity = 8
+agility = 6
+zeal = 9
+resilience = 15
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"cog_knight"
+display_name = "Cog Knight"
+channel = 0
+abilities = SubResource("Resource_scores")
+hp_pct = 140
+attack_pct = 120
+defense_pct = 160
+is_boss = false
+min_stage = 26
+flavor_text = "Sworn to a kingdom that rusted away around it."
+sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_piston_cleave")])

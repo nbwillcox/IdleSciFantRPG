@@ -202,7 +202,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			play_sfx(&"dodge")
 		BattleEvent.SKILL:
 			play_sfx(&"skill")
-		BattleEvent.HEAL:
+		BattleEvent.HEAL, BattleEvent.SHIELD:
 			play_sfx(&"heal")
 		BattleEvent.KO:
 			play_sfx(&"ko")

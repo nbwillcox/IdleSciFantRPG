@@ -10,12 +10,14 @@ const EMPTY_ALPHA: float = 1.0
 @onready var _name_label: Label = $NameLabel
 @onready var _hp_bar: StatBar = $HpBar
 @onready var _atb_bar: StatBar = $AtbBar
+@onready var _shield_bar: StatBar = $ShieldBar
 
 var combatant_id: int = BattleEvent.NONE
 var display_name: String = ""
 var max_hp: int = 1
 var hp: int = 0
 var is_enemy: bool = false
+var shield: int = 0
 
 
 ## Party slots show a faint ground ring; enemy slots hide.
@@ -27,6 +29,7 @@ func show_empty(enemy: bool) -> void:
 	tooltip_text = ""
 	_hp_bar.visible = false
 	_atb_bar.visible = false
+	_set_shield(0)
 	sprite.setup(Palette.PANEL, "", enemy, false)
 	_name_label.text = EMPTY_TEXT
 	_hp_bar.set_values(0, 1)
@@ -43,6 +46,7 @@ func occupy(id: int, name_text: String, tag: String, enemy: bool, boss: bool, ma
 	modulate.a = 1.0
 	_hp_bar.visible = true
 	_atb_bar.visible = true
+	_set_shield(0)
 	sprite.setup(Palette.MAGENTA if enemy else Palette.CYAN, tag, enemy, boss, art)
 	_name_label.text = name_text
 	_atb_bar.set_values(0, 1)
@@ -52,6 +56,20 @@ func occupy(id: int, name_text: String, tag: String, enemy: bool, boss: bool, ma
 func apply_damage(amount: int) -> void:
 	hp = maxi(0, hp - amount)
 	_refresh_hp()
+
+
+func add_shield(amount: int) -> void:
+	_set_shield(shield + amount)
+
+
+func absorb(amount: int) -> void:
+	_set_shield(maxi(0, shield - amount))
+
+
+func _set_shield(value: int) -> void:
+	shield = value
+	_shield_bar.visible = shield > 0
+	_shield_bar.set_values(mini(shield, max_hp), max_hp)
 
 
 func apply_heal(amount: int) -> void:

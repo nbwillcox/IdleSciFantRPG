@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/glass_wraith.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://data/skills/shard_storm.tres" id="sk_shard_storm"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 7
+intellect = 15
+dexterity = 9
+agility = 12
+zeal = 11
+resilience = 8
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"glass_wraith"
+display_name = "Glass Wraith"
+channel = 2
+abilities = SubResource("Resource_scores")
+hp_pct = 90
+attack_pct = 115
+defense_pct = 90
+is_boss = false
+min_stage = 16
+flavor_text = "Every shard remembers the window it used to be."
+sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_shard_storm")])

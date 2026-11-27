@@ -117,6 +117,10 @@ func _use_skill(user: Combatant, skill: SkillDef) -> void:
 				user.damage_pct += effect.pct
 			SkillEffect.Kind.SUMMON:
 				_summon(user, effect)
+			SkillEffect.Kind.SHIELD:
+				var gain := IntMath.apply_pct(user.max_hp, effect.pct)
+				user.shield += gain
+				_emit(BattleEvent.SHIELD, user.id, user.id, gain, 0)
 			SkillEffect.Kind.DAMAGE_ALL:
 				_fill_living_foes(user)
 				for target: Combatant in _sweep:
@@ -201,6 +205,13 @@ func _strike(attacker: Combatant, target: Combatant, skill_pct: int) -> void:
 	if damage == HitResolver.DODGED:
 		_emit(BattleEvent.DODGE, attacker.id, target.id, 0, 0)
 		return
+	if target.shield > 0:
+		var absorbed := mini(target.shield, damage)
+		target.shield -= absorbed
+		damage -= absorbed
+		_emit(BattleEvent.ABSORB, attacker.id, target.id, absorbed, 0)
+		if damage <= 0:
+			return
 	target.hp = maxi(0, target.hp - damage)
 	_emit(BattleEvent.HIT, attacker.id, target.id, damage, 0)
 	if target.is_alive():

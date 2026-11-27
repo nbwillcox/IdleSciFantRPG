@@ -25,6 +25,8 @@ static func enemy_tooltip(def: EnemyDef, stage: int, boss: bool) -> String:
 	lines.append(SEPARATOR.join(head))
 	if not def.flavor_text.is_empty():
 		lines.append(def.flavor_text)
+	for skill: SkillDef in def.skills:
+		lines.append("%s: %s" % [skill.display_name, skill.description])
 	return "\n".join(lines)
 
 

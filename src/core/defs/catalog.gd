@@ -64,6 +64,15 @@ func regular_enemies() -> Array[EnemyDef]:
 	return _enemies_where_boss(false)
 
 
+## Regular enemies that can spawn at `stage` (min_stage reached), in catalog order.
+func regular_enemies_at(stage: int) -> Array[EnemyDef]:
+	var out: Array[EnemyDef] = []
+	for def: EnemyDef in regular_enemies():
+		if def.min_stage <= stage:
+			out.append(def)
+	return out
+
+
 func boss_enemies() -> Array[EnemyDef]:
 	return _enemies_where_boss(true)
 
@@ -83,6 +92,8 @@ func validate() -> PackedStringArray:
 		problems.append("no units")
 	if regular_enemies().is_empty():
 		problems.append("no regular enemies")
+	elif regular_enemies_at(1).is_empty():
+		problems.append("no regular enemy spawns at stage 1")
 	if boss_enemies().is_empty():
 		problems.append("no boss enemies")
 	if gear.is_empty():

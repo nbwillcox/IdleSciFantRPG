@@ -1,6 +1,6 @@
 # Idle SciFi RPG: Architecture
 
-**Status:** v0.6. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
+**Status:** v0.7. Design follows the interview answers. Items marked *assumed* are my defaults, listed in section 20 for confirmation. Section 21 logs where the build departs from earlier versions of this doc.
 **Engine:** Godot 4.7.2 standard build, GDScript only. **Targets:** Windows desktop and web (GitHub Pages). **Repo:** `nbwillcox/IdleSciFantRPG`. **License:** all rights reserved ([LICENSE](LICENSE)).
 
 ## 1. Decisions at a glance
@@ -124,6 +124,13 @@ Every number lives in `data/balance.tres`. The formulas below set the shape.
 | Hex Turret | Hex Burst: every 4th turn, hits every party member for 45% |
 | Brass Golem | Riveted Plating: +25% max HP |
 | Null Warden (boss) | Void Sweep: every 3rd turn, 70% to every party member. Rift Call: below 60% HP, once, calls two Scrap Drones. Null Fury: below 30% HP, once, +40% damage |
+| Spark Wisp (from stage 6) | Static Rush: starts battles with the ATB gauge 60% full |
+| Glass Wraith (from stage 16) | Shard Storm: every 4th turn, three shards at 40% |
+| Cog Knight (from stage 26) | Piston Cleave: every 3rd turn, one blow at 160% |
+| Rift Leech (from stage 36) | Siphon: every 4th turn, heals the most-hurt enemy for 160% of its attack |
+| Clockwork Colossus (boss) | Piston Slam: every 3rd turn, two slams at 90%. Bulwark Protocol: below 70% HP, once, a shield worth 30% of max HP. Overclock: below 35% HP, once, +30% damage and a 15% shield |
+
+**Bestiary (v0.7).** Regular enemies join the spawn table at their `min_stage`, so new foes arrive as the run deepens. Bosses take turns in catalog order (stage 10 the Null Warden, 20 the Clockwork Colossus, 30 the Warden, ...). `SHIELD` gives the user a shield of pct % of max HP that soaks damage before HP (`shield` and `absorb` events; a thin bar over the HP bar shows it).
 
 ## 7. Units and roster
 
@@ -299,6 +306,11 @@ M0-M10 are done and deployed (2026-11-26).
 | M10 Web deploy | GitHub Pages via Actions | Public URL plays |
 | M11 Post-launch pass | Regroup, upgrades, skills, UX, art re-rolls, junk selling | Tests pass; level 250 near 8 h |
 | M12 UI art pass | Holo glass UI, title screen, starter pick, settings, accent schemes | Art pass approved |
+| v0.6 | Enemy and boss skills; web music pack | Done |
+| v0.7 Rift bestiary | Four stage-gated enemies, a second boss with shields, boss rotation | Spawn and shield tests pass; level 250 near 8 h |
+| v0.8 Ascension depth | Rift Shards from ascending; Rift Perks (start deeper, start stronger, gold, offline hours, rarity) | Perk tests pass; an ascending run beats a non-ascending one |
+| v0.9 Quality | Stats screen, UI scale, branded web loader, save backup and restore | Tests pass; web check |
+| v1.0 Release | Credits screen, Windows export preset, long-run balance check, docs | Final deploy |
 
 ## 20. Assumptions to confirm
 
@@ -353,3 +365,8 @@ Changes from v0.5 (v0.6):
 20. Enemy and boss skills, reactive skills, summons, and enrage (section 6).
 21. `xp_curve_per_level` 72 -> 66 to keep level 250 near 8 hours with tougher enemies (section 4).
 22. Music ships as a separate web pack loaded after boot; tracks are referenced by path (sections 11, 15, 18).
+
+Changes from v0.6 (v0.7):
+
+23. Four stage-gated enemies, the Clockwork Colossus, boss rotation, and the `SHIELD` effect (section 6).
+24. Roadmap to 1.0 (section 19).

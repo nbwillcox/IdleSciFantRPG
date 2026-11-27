@@ -13,6 +13,8 @@ extends RefCounted
 ## dodge         attacker id     target id        0               -
 ## skill         user id         NONE             0               - (has "def": skill id; hits and heals follow)
 ## heal          healer id       target id        HP restored     -
+## shield        user id         user id          shield gained   -
+## absorb        attacker id     target id        damage absorbed -   (the shield took it; a hit follows if any got through)
 ## ko            attacker id     target id        0               ENEMY if target is an enemy
 ## victory/wipe  NONE            NONE             stage           BOSS
 ## timeout       NONE            NONE             tick            -
@@ -43,6 +45,8 @@ const HIT: StringName = &"hit"
 const DODGE: StringName = &"dodge"
 const SKILL: StringName = &"skill"
 const HEAL: StringName = &"heal"
+const SHIELD: StringName = &"shield"
+const ABSORB: StringName = &"absorb"
 const KO: StringName = &"ko"
 const VICTORY: StringName = &"victory"
 const WIPE: StringName = &"wipe"

@@ -12,8 +12,20 @@
 [ext_resource type="Resource" path="res://data/enemies/hex_turret.tres" id="e_turret"]
 [ext_resource type="Resource" path="res://data/enemies/brass_golem.tres" id="e_golem"]
 [ext_resource type="Resource" path="res://data/enemies/null_warden.tres" id="e_warden"]
+[ext_resource type="Resource" path="res://data/enemies/spark_wisp.tres" id="e_spark_wisp"]
+[ext_resource type="Resource" path="res://data/enemies/glass_wraith.tres" id="e_glass_wraith"]
+[ext_resource type="Resource" path="res://data/enemies/cog_knight.tres" id="e_cog_knight"]
+[ext_resource type="Resource" path="res://data/enemies/rift_leech.tres" id="e_rift_leech"]
+[ext_resource type="Resource" path="res://data/enemies/clockwork_colossus.tres" id="e_clockwork_colossus"]
 [ext_resource type="Resource" path="res://data/skills/basic_attack.tres" id="s_basic"]
 [ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="8_skill"]
+[ext_resource type="Resource" path="res://data/skills/static_rush.tres" id="esk_static_rush"]
+[ext_resource type="Resource" path="res://data/skills/shard_storm.tres" id="esk_shard_storm"]
+[ext_resource type="Resource" path="res://data/skills/piston_cleave.tres" id="esk_piston_cleave"]
+[ext_resource type="Resource" path="res://data/skills/siphon.tres" id="esk_siphon"]
+[ext_resource type="Resource" path="res://data/skills/piston_slam.tres" id="esk_piston_slam"]
+[ext_resource type="Resource" path="res://data/skills/bulwark_protocol.tres" id="esk_bulwark_protocol"]
+[ext_resource type="Resource" path="res://data/skills/overclock.tres" id="esk_overclock"]
 [ext_resource type="Resource" path="res://data/skills/scatter_fire.tres" id="esk_scatter_fire"]
 [ext_resource type="Resource" path="res://data/skills/pounce.tres" id="esk_pounce"]
 [ext_resource type="Resource" path="res://data/skills/hex_burst.tres" id="esk_hex_burst"]
@@ -83,7 +95,7 @@
 [resource]
 script = ExtResource("1_catalog")
 units = Array[ExtResource("2_unit")]([ExtResource("u_orin"), ExtResource("u_vex"), ExtResource("u_tamsin"), ExtResource("u_brask"), ExtResource("u_sable_quickhex"), ExtResource("u_dace_runeslinger"), ExtResource("u_mara_ninegauge"), ExtResource("u_juno_starshot"), ExtResource("u_kael_voltguard"), ExtResource("u_lyra_prismcore"), ExtResource("u_ryn_arcjet"), ExtResource("u_iso_nullframe"), ExtResource("u_pell_wardsmith"), ExtResource("u_quill_lattice"), ExtResource("u_temperance_gauss"), ExtResource("u_ozric_formula"), ExtResource("u_hester_boilerheart"), ExtResource("u_wick_cogspark"), ExtResource("u_imogen_aether"), ExtResource("u_barnaby_pistonfist")])
-enemies = Array[ExtResource("3_enemy")]([ExtResource("e_drone"), ExtResource("e_hound"), ExtResource("e_turret"), ExtResource("e_golem"), ExtResource("e_warden")])
+enemies = Array[ExtResource("3_enemy")]([ExtResource("e_drone"), ExtResource("e_hound"), ExtResource("e_turret"), ExtResource("e_golem"), ExtResource("e_warden"), ExtResource("e_spark_wisp"), ExtResource("e_glass_wraith"), ExtResource("e_cog_knight"), ExtResource("e_rift_leech"), ExtResource("e_clockwork_colossus")])
 basic_attack = ExtResource("s_basic")
 skills = Array[ExtResource("8_skill")]([ExtResource("sk_cleave"), ExtResource("sk_bulwark"), ExtResource("sk_twin_shot"), ExtResource("sk_quickdraw"), ExtResource("sk_mending_pulse"), ExtResource("sk_attunement")])
 gear = Array[ExtResource("4_gear")]([ExtResource("g_arc_blade"), ExtResource("g_sigil_revolver"), ExtResource("g_ward_staff"), ExtResource("g_rivet_maul"), ExtResource("g_plated_coat"), ExtResource("g_rune_harness"), ExtResource("g_brass_cuirass"), ExtResource("g_ion_weave"), ExtResource("g_ember_sigil"), ExtResource("g_mind_prism"), ExtResource("g_focus_lens"), ExtResource("g_ion_band"), ExtResource("g_clockwork_charm"), ExtResource("g_ward_ring")])
@@ -91,4 +103,4 @@ rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource(
 ascension_lore = PackedStringArray("The rift opens a door you did not knock on. Step through, and the road behind you folds away.", "The second crossing is quieter. Your crew wakes stronger, with old scars and no memory of the wounds.", "The third crossing tastes of copper and ozone. The old maps stop matching the stars.", "You have done this before. The rift has started to recognize you.", "Past the fifth door, time keeps its own books, and it keeps them in your favor.", "Again. Stronger. The rift bends a little further every time you push.")
 environments = Array[ExtResource("6_env")]([ExtResource("v_neon_harbor"), ExtResource("v_crystal_steppe"), ExtResource("v_orbital_foundry"), ExtResource("v_rune_observatory"), ExtResource("v_skyrail_district"), ExtResource("v_aurora_wastes"), ExtResource("v_clockwork_canyon"), ExtResource("v_riftglass_sea")])
 upgrades = Array[ExtResource("7_upgrade")]([ExtResource("up_reinforced_plating"), ExtResource("up_overcharge_cells"), ExtResource("up_bounty_contracts"), ExtResource("up_tactical_archive")])
-enemy_skills = Array[ExtResource("8_skill")]([ExtResource("esk_scatter_fire"), ExtResource("esk_pounce"), ExtResource("esk_hex_burst"), ExtResource("esk_riveted_plating"), ExtResource("esk_void_sweep"), ExtResource("esk_rift_call"), ExtResource("esk_null_fury")])
+enemy_skills = Array[ExtResource("8_skill")]([ExtResource("esk_scatter_fire"), ExtResource("esk_pounce"), ExtResource("esk_hex_burst"), ExtResource("esk_riveted_plating"), ExtResource("esk_void_sweep"), ExtResource("esk_rift_call"), ExtResource("esk_null_fury"), ExtResource("esk_static_rush"), ExtResource("esk_shard_storm"), ExtResource("esk_piston_cleave"), ExtResource("esk_siphon"), ExtResource("esk_piston_slam"), ExtResource("esk_bulwark_protocol"), ExtResource("esk_overclock")])
