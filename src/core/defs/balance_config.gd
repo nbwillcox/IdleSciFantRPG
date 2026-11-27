@@ -146,7 +146,11 @@ extends Resource
 @export var damage_number_life_ms: int = 0
 @export var damage_number_rise_px: int = 0
 @export var hit_flash_ms: int = 0
-@export var hit_shake_px: int = 0
+@export var hit_shake_px: int = 0 ## The struck sprite jiggles this much (off with reduce motion).
+@export var hit_spark_pool: int = 0
+@export var screen_shake_px: int = 0 ## Battlefield shake on heavy hits, when the setting is on.
+@export var screen_shake_ms: int = 0
+@export var boss_card_ms: int = 0 ## How long the boss intro card holds before fading.
 @export var log_lines: int = 0
 @export var hp_warn_pct: int = 0 ## HP bar turns amber below this.
 @export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.

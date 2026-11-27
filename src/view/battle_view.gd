@@ -8,6 +8,8 @@ const BOSS_TAG: String = "BOSS"
 const DODGE_TEXT: String = "DODGE"
 const CALLOUT_FONT_SIZE: int = 26
 const DODGE_FONT_SIZE: int = 28
+## Spark shape for an attacker's channel (party units and regular enemies), by DefEnums.Channel.
+const CHANNEL_SPARKS: Array[HitSparkPool.Kind] = [HitSparkPool.Kind.SLASH, HitSparkPool.Kind.SHOT, HitSparkPool.Kind.SPELL]
 
 @onready var _party_root: Control = $Field/Party
 @onready var _enemy_root: Control = $Field/Enemies
@@ -31,6 +33,7 @@ const DODGE_FONT_SIZE: int = 28
 @onready var _intro_panel: OverlayPanel = $Overlays/Intro
 @onready var _top_bar: Control = $TopBar
 @onready var _sound_hint: Label = $SoundHint
+@onready var _field: Control = $Field
 
 var _party_slots: Array[UnitSlotView] = []
 var _enemy_slots: Array[UnitSlotView] = []
@@ -39,6 +42,17 @@ var _atb_max: int = 1
 var _flash_seconds: float = 0.0
 var _shake_px: float = 0.0
 var _stage: int = 0
+var _sparks: HitSparkPool
+var _boss_card: BossCard
+var _boss_intro_pending: bool = false
+## This battle's combatants, from spawn events: spark kind by attacker id, enemies, bosses.
+var _spark_by_id: Dictionary[int, int] = {}
+var _enemy_ids: Dictionary[int, bool] = {}
+var _boss_ids: Dictionary[int, bool] = {}
+var _shake_left: float = 0.0
+var _shake_total: float = 0.0
+var _shake_amp: float = 0.0
+var _field_home: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -51,6 +65,18 @@ func _ready() -> void:
 	_log.max_lines = b.log_lines
 	_numbers.setup(b.damage_number_pool, b.damage_number_life_ms / MS_PER_SECOND, b.damage_number_rise_px)
 	_numbers.min_y = _top_bar.size.y
+	_sparks = HitSparkPool.new()
+	_sparks.name = "HitSparks"
+	_numbers.add_sibling(_sparks)
+	move_child(_sparks, _numbers.get_index())
+	_sparks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sparks.setup(b.hit_spark_pool)
+	_boss_card = BossCard.new()
+	_boss_card.name = "BossCard"
+	$Overlays.add_sibling(_boss_card)
+	move_child(_boss_card, $Overlays.get_index())
+	_boss_card.setup(b.boss_card_ms / MS_PER_SECOND)
+	set_process(false)
 	# Browsers keep audio locked until the first click or key press; say so on the web build.
 	_sound_hint.visible = OS.has_feature("web") and Audio.playback_enabled
 	_speed_bar.setup(b.speed_options)
@@ -116,19 +142,30 @@ func _on_sim_event(ev: Dictionary) -> void:
 		BattleEvent.BATTLE_START:
 			var boss := BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS)
 			_clear_field()
+			_boss_intro_pending = boss
+			if not boss:
+				_boss_card.dismiss()
 			_stage = value
 			_stage_label.text = "STAGE %d" % value
 			_boss_label.visible = boss
 			_log.push_line("Stage %d%s begins." % [value, " boss fight" if boss else ""])
 		BattleEvent.SPAWN:
 			_spawn(ev, src, dst, value)
+			if _boss_intro_pending and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
+				_boss_intro_pending = false
+				var boss_def := Data.catalog.find_enemy(ev.get(BattleEvent.KEY_DEF, &""))
+				if boss_def != null:
+					_boss_card.show_boss(boss_def, _stage)
 			if int(ev[BattleEvent.KEY_TICK]) > 0:
 				_log.push_line("%s joins the fight." % _name(src))
 		BattleEvent.HIT:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:
 				target.apply_damage(value)
-				target.sprite.flash(_flash_seconds, _shake_px if Settings.get_bool(Settings.SCREEN_SHAKE) else 0.0)
+				target.sprite.flash(_flash_seconds, 0.0 if Settings.get_bool(Settings.REDUCE_MOTION) else _shake_px)
+				_sparks.spawn(_spark_by_id.get(src, HitSparkPool.Kind.SHOT), target.spark_anchor() - _sparks.global_position, _enemy_ids.has(src))
+				if _boss_ids.has(src):
+					shake_field()
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
 					_float_text(target, str(value), Palette.MAGENTA)
 			_log.push_line("%s hits %s for %d." % [_name(src), _name(dst), value])
@@ -155,6 +192,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			var guard: UnitSlotView = _slots_by_id.get(dst)
 			if guard != null:
 				guard.absorb(value)
+				_sparks.spawn(HitSparkPool.Kind.GUARD, guard.spark_anchor() - _sparks.global_position, _enemy_ids.has(src))
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
 					_float_text(guard, str(value), Palette.TEXT_2, DODGE_FONT_SIZE)
 		BattleEvent.DODGE:
@@ -166,6 +204,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:
 				target.knock_out()
+			if _boss_ids.has(dst):
+				shake_field()
 			_log.push_line("%s is down." % _name(dst))
 		BattleEvent.VICTORY:
 			_log.push_line("Victory. Stage %d cleared." % value)
@@ -235,6 +275,11 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 			channel = unit_def.channel
 			art = unit_def.sprite
 	var tag: String = BOSS_TAG if boss else str(DefEnums.Channel.find_key(channel))
+	_spark_by_id[id] = HitSparkPool.Kind.SLAM if boss else CHANNEL_SPARKS[channel]
+	if enemy:
+		_enemy_ids[id] = true
+	if boss:
+		_boss_ids[id] = true
 	var slot := slots[slot_index]
 	slot.occupy(id, name_text, tag, enemy, boss, max_hp, art)
 	slot.tooltip_text = _slot_tooltip(def_id, enemy, boss, slot_index)
@@ -281,8 +326,38 @@ func _name(id: int) -> String:
 	return slot.display_name if slot != null else "?"
 
 
+## Shakes the battlefield lightly when the heavy-hit shake setting is on (never with reduce motion).
+func shake_field() -> void:
+	if not Settings.get_bool(Settings.SCREEN_SHAKE) or Settings.get_bool(Settings.REDUCE_MOTION):
+		return
+	if _shake_left <= 0.0:
+		_field_home = _field.position
+	_shake_total = Data.balance.screen_shake_ms / MS_PER_SECOND
+	_shake_left = _shake_total
+	_shake_amp = Data.balance.screen_shake_px
+	set_process(true)
+
+
+func is_shaking() -> bool:
+	return _shake_left > 0.0
+
+
+func _process(delta: float) -> void:
+	_shake_left -= delta
+	if _shake_left <= 0.0:
+		_shake_left = 0.0
+		_field.position = _field_home
+		set_process(false)
+		return
+	var amp := _shake_amp * _shake_left / _shake_total
+	_field.position = _field_home + Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
+
+
 func _clear_field() -> void:
 	_slots_by_id.clear()
+	_spark_by_id.clear()
+	_enemy_ids.clear()
+	_boss_ids.clear()
 	for slot: UnitSlotView in _party_slots:
 		slot.show_empty(false)
 	for slot: UnitSlotView in _enemy_slots:

@@ -20,7 +20,7 @@ const ERASE_TEXT: String = "ERASE SAVE"
 const ARMED_TEXT: String = "PRESS AGAIN TO ERASE EVERYTHING"
 const MAIN_MENU_TEXT: String = "SAVE AND EXIT TO MAIN MENU"
 const TOGGLES: Array[Array] = [
-	[&"screen_shake", "Screen shake on hits"],
+	[&"heavy_hit_shake", "Screen shake on heavy hits"],
 	[&"damage_numbers", "Floating damage numbers"],
 	[&"reduce_motion", "Reduce motion"],
 	[&"fullscreen", "Full screen"],

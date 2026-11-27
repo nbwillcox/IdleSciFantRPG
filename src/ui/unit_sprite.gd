@@ -2,7 +2,7 @@ class_name UnitSprite
 extends Control
 ## A unit or enemy on the field. Draws its painted sprite (enemies mirrored to face left,
 ## bosses larger), or a labeled palette shape when no art exists. Hit feedback is an 80 ms
-## white flash (shader) and a 2 px shake (ARCHITECTURE.md section 12).
+## white flash (shader) and a 2 px jiggle (ARCHITECTURE.md section 12).
 
 const FLASH_SHADER: Shader = preload("res://src/fx/flash.gdshader")
 const PARTY_SHAPE: PackedVector2Array = [
@@ -78,6 +78,11 @@ func flash(seconds: float, shake_px: float) -> void:
 func art_top_global() -> Vector2:
 	var rect := _art_rect()
 	return get_global_transform() * Vector2(rect.get_center().x, rect.position.y)
+
+
+## The drawn art's center in global coordinates (for hit sparks).
+func art_center_global() -> Vector2:
+	return get_global_transform() * _art_rect().get_center()
 
 
 func _process(delta: float) -> void:

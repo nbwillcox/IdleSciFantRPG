@@ -97,6 +97,11 @@ func number_anchor() -> Vector2:
 	return sprite.art_top_global()
 
 
+## Where hit sparks land: the middle of the drawn art, in global coordinates.
+func spark_anchor() -> Vector2:
+	return sprite.art_center_global()
+
+
 func _refresh_hp() -> void:
 	_hp_bar.set_values(hp, max_hp)
 	var pct: int = hp * IntMath.PERCENT / max_hp

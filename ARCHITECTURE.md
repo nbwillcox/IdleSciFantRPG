@@ -207,13 +207,16 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
 - **Field:** holographic ground rings under units (accent for the party, magenta for enemies), a top and bottom vignette, small accent skill callouts, and floating numbers that stack instead of overlapping.
 - **Accent schemes:** CYAN (default), AZURE, VIOLET, EMERALD, ICE, stored as `Scheme` colors in theme.tres. Picking one recolors every theme color and style box that uses the current accent (alpha kept), plus the glass shader and the toggle and slider icons. Magenta (enemies), amber (gold), lime (healing), and rarity colors never change.
 - **Title screen:** a random environment plate drifting slowly, holo dust, the holographic logo (`holo_text.gdshader`), and a glass menu: Continue (with stage, level, and roster), New Game (two presses when a save exists), Settings, Quit (desktop only).
-- **Settings** (title and in game): music and effects volume; accent scheme and glass density; screen shake, damage numbers, reduce motion, full screen (desktop). In game it also offers Save and Exit to Main Menu and a two-press Reset Save; on the title screen, a two-press Erase Save.
-- Feedback: 80 ms white flash on hit, 2 px shake, pooled damage numbers (pool of 64). Red artifacts get a subtle glow.
+- **Settings** (title and in game): music and effects volume; accent scheme and glass density; screen shake on heavy hits (off by default), damage numbers, reduce motion, full screen (desktop). In game it also offers Save and Exit to Main Menu and a two-press Reset Save; on the title screen, a two-press Erase Save.
+- Feedback: 80 ms white flash on hit, a 2 px jiggle of the struck sprite (off with reduce motion), pooled damage numbers (pool of 64). Red artifacts get a subtle glow.
+- **Hit sparks** (`HitSparkPool`, one control drawing a pool of 24, additive): the shape follows the attacker, matching its sound. Ranged: a white core with streaks thrown outward. Melee: a crescent slash drawn across the target. Caster: an expanding ring with spinning motes. Boss: streaks plus a shockwave ring. A shield soak flashes a hexagon. Accent color for party attacks, magenta for enemy attacks.
+- **Boss intro card** (`BossCard`): when a boss spawns, a dark band with magenta hairlines fades in across mid-field: "WARNING // STAGE n BOSS", the boss's name, and its flavor line. It holds 1.6 s, then fades; it never blocks clicks or pauses the fight, and the next battle clears it. Reduce motion drops its slide.
+- **Screen shake** (setting, off by default): a light 6 px, 240 ms shake of the battlefield when a boss lands a blow or falls. Never with reduce motion.
 - HP bar: lime; amber below 50%; magenta below 25%.
 - **Layout:** the battlefield is a fixed 1920x1080 box centered in the window, so 4:3, 16:10, and ultrawide windows keep the formation; the top bar and log stretch to the edges. Floating numbers never rise into the top bar.
 - **Help:** hovering a unit (in battle or in menus) or a gear piece shows a tooltip with its stats and skills. New runs open a short welcome panel once. The web build shows "click anywhere to turn on sound" until the first input, because browsers keep audio locked until then.
 - **Menus** rebuild only when the content they show changes, so tooltips survive the constant gold ticks.
-- Reduce motion turns off the glass sweep, the title drift, portrait bobbing, and panel open animations.
+- Reduce motion turns off the glass sweep, the title drift, portrait bobbing, panel open animations, the hit jiggle, the screen shake, and the boss card's slide.
 
 ## 13. Architecture
 
@@ -294,7 +297,7 @@ Idle SciFi RPG/
 ## 17. Testing
 
 - Headless: `K:\Godot\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe --headless --path "K:\Idle SciFi RPG" -s res://tests/run_all.gd`
-- Required tests: sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
+- Required tests: hit feedback (sparks by attacker, boss card, opt-in shake); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe; ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
 - Balance report: `tools/balance_report.gd` simulates an idle player at 1x; print drop rates by tier, gold per hour, and time per stage. `--set=field=value` tries a tuning without editing data. Check five seeds.
 
 ## 18. Build, export, deploy
@@ -412,3 +415,4 @@ Changes from v0.9 (v1.0):
 Changes after v1.0 (audio pass):
 
 33. Sound effects rebuilt: layered synthesis at 44.1 kHz, attack sounds by attacker channel (gunshot, slash, spell, enemy and boss sounds), skill, shield, absorb, summon, and enrage cues, variants with pitch and volume spread, same-frame stacking duck (`sfx_stack_db`, `sfx_stack_max_db`), a Master-bus limiter, and a preview reel (section 11). `ko` split into `ko_enemy` and `ko_party`. The web game pack grows by about 0.4 MB.
+34. Hit feedback: hit sparks shaped by the attacker's channel, a boss intro card, and an opt-in battlefield shake on heavy hits. The old always-on "screen shake" setting only jiggled the struck sprite; the jiggle is now part of the base hit feedback, and the setting is a new key (`heavy_hit_shake`, off by default) for the field shake (section 12).
