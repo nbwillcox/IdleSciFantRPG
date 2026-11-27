@@ -49,6 +49,7 @@
 [data-tab="bosses"] { --accent: var(--amber); }
 [data-tab="backgrounds"] { --accent: var(--lime); }
 [data-tab="icons"], [data-tab="more"] { --accent: var(--text-2); }
+[data-tab="brand"] { --accent: var(--magenta); }
 
 * { box-sizing: border-box; }
 
@@ -303,7 +304,11 @@ a { color: var(--cyan); }
 		radial-gradient(ellipse 46% 10% at 50% 88%, rgba(0, 0, 0, 0.55), transparent 70%),
 		radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%);
 }
+/* Pinned to the frame: a percentage height inside the auto grid row would fall back to the
+   image's own aspect and spill past the frame. */
 .art img {
+	position: absolute;
+	inset: 0;
 	width: 100%;
 	height: 100%;
 	padding: 8% 8% 6%;
@@ -315,8 +320,12 @@ a { color: var(--cyan); }
 .plate .art { aspect-ratio: 16 / 9; background: var(--panel); }
 .plate .art img { padding: 0; object-fit: cover; }
 
+.grid.brand { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
+.brand .art { aspect-ratio: 16 / 9; background: var(--ink); }
+.brand .art img { padding: 3%; object-fit: contain; }
+
 .icon .art { aspect-ratio: 1 / 1; }
-.icon .art img { width: 46%; height: 46%; padding: 0; }
+.icon .art img { inset: 27%; width: 46%; height: 46%; padding: 0; }
 
 .info { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; border-top: 1px solid var(--line); }
 

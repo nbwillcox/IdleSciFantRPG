@@ -1,8 +1,12 @@
 extends "res://tests/test_case.gd"
 ## One game name everywhere (ARCHITECTURE.md section 21, change 36): the title logo, the web
 ## loader, the credits, the Windows exe, and the CI artifact all match application/config/name.
+## The game icon and boot splash (change 38) replace Godot's on desktop, web, and the exe.
 
 const OLD_NAME: String = "scifantasy"
+const ICON: String = "res://assets/brand/game_icon.png"
+const SPLASH: String = "res://assets/brand/splash_screen.png"
+const ICON_MIN_PX: int = 256
 
 
 func _name() -> String:
@@ -38,3 +42,30 @@ func test_builds_and_docs_drop_the_old_name() -> void:
 	for path: String in ["res://export_presets.cfg", "res://.github/workflows/pages.yml", "res://web/shell.html",
 			"res://README.md", "res://src/view/title_view.gd", "res://src/view/credits_view.gd"]:
 		check(not FileAccess.get_file_as_string(path).to_lower().contains(OLD_NAME), "%s has no old name" % path)
+
+
+func test_game_icon_replaces_the_godot_icon() -> void:
+	check_eq(str(ProjectSettings.get_setting("application/config/icon", "")), ICON, "project icon (window, web favicon)")
+	var icon := load(ICON) as Texture2D
+	check(icon != null, "icon loads")
+	if icon != null:
+		check_eq(icon.get_width(), icon.get_height(), "icon is square")
+		check(icon.get_width() >= ICON_MIN_PX, "icon is big enough for the 256 px exe size")
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	for section: String in presets.get_sections():
+		if section.ends_with(".options") and presets.has_section_key(section, "application/icon"):
+			check_eq(presets.get_value(section, "application/icon"), ICON, "Windows exe icon")
+			check(bool(presets.get_value(section, "application/modify_resources")), "exe resources are written")
+		if section.ends_with(".options") and presets.has_section_key(section, "html/export_icon") \
+				and presets.get_value(section, "html/custom_html_shell", "") != "":
+			check(bool(presets.get_value(section, "html/export_icon")), "web build writes the favicon")
+	check(FileAccess.get_file_as_string("res://web/gallery/index.html").contains("index.icon.png"), "gallery favicon")
+
+
+func test_boot_splash_shows_the_game_name() -> void:
+	check_eq(str(ProjectSettings.get_setting("application/boot_splash/image", "")), SPLASH, "splash image")
+	check(bool(ProjectSettings.get_setting("application/boot_splash/show_image", false)), "splash shown")
+	check(int(ProjectSettings.get_setting("application/boot_splash/minimum_display_time", 0)) > 0, "splash stays long enough to read")
+	var splash := load(SPLASH) as Texture2D
+	check(splash != null and splash.get_width() == 1920 and splash.get_height() == 1080, "splash is 1920x1080")

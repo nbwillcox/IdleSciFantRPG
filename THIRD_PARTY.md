@@ -30,4 +30,4 @@ Sprites, background plates, and music were generated locally; no third-party art
 | xinntao Real-ESRGAN x4plus (`RealESRGAN_x4plus.pth`) | Upscaling background plates | BSD-3-Clause |
 | ACE-Step 1.5 turbo all-in-one (`ace_step_1.5_turbo_aio.safetensors`, Comfy-Org) | Music | See the ACE-Step 1.5 model card |
 
-Sound effects are synthesized in code by `tools/gen_sfx.gd`. Prompts, seeds, and workflow settings are in `tools/comfy/`.
+Sound effects are synthesized in code by `tools/gen_sfx.gd`. The game icon and splash screen are drawn in code by `tools/gen_brand.py` with the fonts above. Prompts, seeds, and workflow settings are in `tools/comfy/`.

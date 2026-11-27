@@ -11,7 +11,7 @@ All rights reserved.
 [b]ART AND AUDIO[/b]
 Environment plates and sprites: generated locally with Stability AI SDXL 1.0 base (CreativeML Open RAIL++-M), upscaled with xinntao Real-ESRGAN x4plus (BSD-3-Clause).
 Music: generated locally with ACE-Step 1.5 (see the ACE-Step 1.5 model card). Sound effects: synthesized in code.
-UI icons: drawn for this game.
+UI icons, game icon, and splash screen: drawn for this game.
 
 [b]FONTS[/b]
 Orbitron, Copyright 2018 The Orbitron Project Authors. Rajdhani, Copyright (c) 2014 Indian Type Foundry. Both under the SIL Open Font License 1.1.

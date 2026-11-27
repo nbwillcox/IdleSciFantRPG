@@ -53,7 +53,8 @@ func test_catalog_art_lands_in_its_tab_with_its_name() -> void:
 	var tab_ids: Array[String] = []
 	for tab: Dictionary in manifest["tabs"]:
 		tab_ids.append(str(tab["id"]))
-	var expected: Array[String] = [Manifest.HEROES, Manifest.ENEMIES, Manifest.BOSSES, Manifest.BACKGROUNDS, Manifest.ICONS]
+	var expected: Array[String] = [Manifest.HEROES, Manifest.ENEMIES, Manifest.BOSSES, Manifest.BACKGROUNDS,
+		Manifest.ICONS, Manifest.BRAND]
 	check_eq(tab_ids, expected, "tabs in page order, empty ones left out")
 
 
@@ -77,6 +78,7 @@ func test_new_art_falls_back_to_its_folder_tab() -> void:
 	check_eq(Manifest._folder_tab("res://assets/sprites/enemies/new_foe.png"), Manifest.ENEMIES, "new enemy sprite")
 	check_eq(Manifest._folder_tab("res://assets/bg/new_zone.webp"), Manifest.BACKGROUNDS, "new plate")
 	check_eq(Manifest._folder_tab("res://assets/ui/icons/new.svg"), Manifest.ICONS, "new icon")
+	check_eq(Manifest._folder_tab("res://assets/brand/logo.png"), Manifest.BRAND, "new brand art")
 	check_eq(Manifest._folder_tab("res://assets/key_art/poster.png"), Manifest.MORE, "anything else")
 
 

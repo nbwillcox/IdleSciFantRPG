@@ -15,6 +15,7 @@ const ENEMIES: String = "enemies"
 const BOSSES: String = "bosses"
 const BACKGROUNDS: String = "backgrounds"
 const ICONS: String = "icons"
+const BRAND: String = "brand"
 const MORE: String = "more"
 
 ## Tabs in page order. `shape` tells the page how to frame the art.
@@ -29,6 +30,8 @@ const TABS: Array[Dictionary] = [
 		"blurb": "Battlefield plates, in the order they unlock."},
 	{"id": ICONS, "label": "Icons", "shape": "icon",
 		"blurb": "Hand-drawn interface icons."},
+	{"id": BRAND, "label": "Brand", "shape": "brand",
+		"blurb": "The game icon and the splash screen you see while it starts."},
 	{"id": MORE, "label": "More", "shape": "sprite",
 		"blurb": "Other art made for the game."},
 ]
@@ -39,6 +42,7 @@ const FOLDER_TABS: Array[Array] = [
 	["res://assets/sprites/enemies/", ENEMIES],
 	["res://assets/bg/", BACKGROUNDS],
 	["res://assets/ui/", ICONS],
+	["res://assets/brand/", BRAND],
 ]
 
 

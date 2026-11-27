@@ -34,6 +34,7 @@ Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N -
 - Render one kind of job at a time: SDXL and ACE-Step do not fit in 12 GB of VRAM together, and an interleaved queue swaps models on every job.
 - Sound effects: `-s res://tools/gen_sfx.gd` (synthesized in code; `-- --only=gunshot,slash` renders a few). After `--import`, `-s res://tools/gen_sfx.gd -- --reel` writes `build/sfx_preview/sfx_preview.wav` (every sound, rapid-fire repeats, and a real fight) with cue times in `sfx_preview.txt`.
 - Theme: `python tools/gen_theme.py src/ui/theme.tres`.
+- Game icon and boot splash: `python tools/gen_brand.py` (writes `assets/brand/game_icon.png` and `splash_screen.png`).
 - Art gallery: `-s res://tools/gen_gallery.gd -- --out=build/web/gallery` (CI runs it on every deploy). Any image added under `assets/` joins the gallery automatically: art a unit, enemy, or environment uses takes its in-game name and text, and other images go to their folder's tab.
 
 ## License
