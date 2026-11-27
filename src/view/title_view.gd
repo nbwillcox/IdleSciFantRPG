@@ -8,6 +8,7 @@ extends Control
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const SETTINGS_SCENE: PackedScene = preload("res://src/scenes/settings.tscn")
 const BACKUP_SCENE: PackedScene = preload("res://src/scenes/backup.tscn")
+const CONTROLS_SCENE: PackedScene = preload("res://src/scenes/controls.tscn")
 const CREDITS_SCENE: PackedScene = preload("res://src/scenes/credits.tscn")
 const HOLO_TEXT: Shader = preload("res://src/fx/holo_text.gdshader")
 const GAME_KICKER: String = "IDLE"
@@ -31,6 +32,7 @@ var _gallery: Button
 var _quit: Button
 var _settings: OverlayPanel
 var _credits: OverlayPanel
+var _panels: Array[OverlayPanel] = []
 var _starters: StarterSelect
 var _menu: Control
 var _menu_buttons: Array[Control] = []
@@ -83,8 +85,12 @@ func _ready() -> void:
 	backup.connect(&"restored", _refresh_menu)
 	_credits = CREDITS_SCENE.instantiate()
 	add_child(_credits)
-	# One frosted panel at a time: the title menu hides while a menu panel is open.
-	for panel: OverlayPanel in [_settings, backup, _credits]:
+	var controls: OverlayPanel = CONTROLS_SCENE.instantiate()
+	add_child(controls)
+	_settings.connect(&"controls_requested", controls.open)
+	# The title menu hides while a menu panel is open (Controls opens on top of Settings).
+	_panels.assign([_settings, backup, _credits, controls])
+	for panel: OverlayPanel in _panels:
 		panel.visibility_changed.connect(_on_panel_visibility.bind(panel))
 	_refresh_menu()
 	UiNav.enter(_menu)
@@ -228,7 +234,7 @@ func _on_gallery() -> void:
 func _on_panel_visibility(panel: OverlayPanel) -> void:
 	if panel.visible:
 		_set_title_visible(false)
-	elif not _starters.visible:
+	elif not _starters.visible and not _panels.any(func(other: OverlayPanel) -> bool: return other.visible):
 		_set_title_visible(true)
 
 

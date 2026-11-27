@@ -1,6 +1,6 @@
 extends OverlayPanel
 ## Settings (ARCHITECTURE.md section 12): audio, accent scheme and glass density, motion and
-## feedback, full screen, and run actions. Values live in the Settings autoload; this view only
+## feedback, full screen, the Controls panel (opened on top), and run actions. Values live in the Settings autoload; this view only
 ## reads and sets them. In game it offers Main Menu, Art Gallery, and a guarded Reset Save; on
 ## the title screen, a guarded Erase Save. Keys: sliders step with left and right; each column
 ## is linked top to bottom; the swatch grid uses Godot's spatial focus search.
@@ -8,6 +8,7 @@ extends OverlayPanel
 signal main_menu_requested
 signal save_erased
 signal backup_requested
+signal controls_requested
 
 const FRAME: Vector2 = Vector2(1280, 700)
 const LABEL_WIDTH: float = 230.0
@@ -20,6 +21,7 @@ const RESET_TEXT: String = "RESET SAVE"
 const ERASE_TEXT: String = "ERASE SAVE"
 const ARMED_TEXT: String = "PRESS AGAIN TO ERASE EVERYTHING"
 const MAIN_MENU_TEXT: String = "SAVE AND EXIT TO MAIN MENU"
+const CONTROLS_TEXT: String = "KEYBOARD AND CONTROLLER"
 const TOGGLES: Array[Array] = [
 	[&"heavy_hit_shake", "Screen shake on heavy hits"],
 	[&"damage_numbers", "Floating damage numbers"],
@@ -72,6 +74,15 @@ func build() -> void:
 		left.add_child(check)
 		_checks[entry[0]] = check
 		_left_controls.append(check)
+	left.add_child(_header("CONTROLS"))
+	var controls := Button.new()
+	controls.text = CONTROLS_TEXT
+	controls.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	controls.pressed.connect(func() -> void:
+		Audio.play_sfx(&"click")
+		controls_requested.emit())
+	left.add_child(controls)
+	_left_controls.append(controls)
 	right.add_child(_header("ACCENT COLOR"))
 	var grid := GridContainer.new()
 	grid.columns = 3

@@ -21,6 +21,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/records.svg" id="i_records"]
 [ext_resource type="PackedScene" path="res://src/scenes/records.tscn" id="14_records"]
 [ext_resource type="PackedScene" path="res://src/scenes/backup.tscn" id="15_backup"]
+[ext_resource type="PackedScene" path="res://src/scenes/controls.tscn" id="16_controls"]
 
 [node name="Battle" type="Control"]
 layout_mode = 3
@@ -366,4 +367,7 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="Backup" parent="Overlays" instance=ExtResource("15_backup")]
+layout_mode = 1
+
+[node name="Controls" parent="Overlays" instance=ExtResource("16_controls")]
 layout_mode = 1

@@ -428,7 +428,7 @@ func test_hotkeys_in_key_mode_and_gamepad_start() -> void:
 	check(settings.visible and _focus() == UiNav.default_focus(settings), "Start opens Settings on Music")
 	_pad(JOY_BUTTON_START)
 	check(not settings.visible and _focus() == settings_button, "Start again closes it; focus on Settings")
-	check_eq(gear_button.tooltip_text, "Gear (I)", "the top bar names its hotkeys")
+	check_eq(gear_button.tooltip_text, "Gear (I / D-pad Left)", "the top bar names its hotkeys")
 	check_eq(settings_button.tooltip_text, "Settings (Esc / Start)", "Settings names Esc and Start")
 	_remove(battle)
 
@@ -449,7 +449,44 @@ func test_page_up_and_down_step_the_speed() -> void:
 		_key(KEY_PAGEDOWN)
 	check_eq(Game.speed_index, 0, "Page Down slows back to the slowest")
 	check(not UiNav.keyboard, "speed keys keep pointer mode")
-	check_eq((buttons[0] as Button).tooltip_text, "Speed (Pg Up faster, Pg Down slower)", "speed buttons name the keys")
+	check_eq((buttons[0] as Button).tooltip_text, "Speed (Pg Up / RT faster, Pg Down / LT slower)", "speed buttons name the keys")
+	Game.set_speed(before)
+	_remove(battle)
+
+
+func _trigger(axis: JoyAxis, values: Array[float]) -> void:
+	for value: float in values:
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = axis
+		ev.axis_value = value
+		Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+
+func test_controller_hotkeys_open_panels_and_triggers_step_the_speed() -> void:
+	var battle := _battle()
+	var bar: Control = battle.get_node(MENU_BAR)
+	var entries: Array[Array] = [[JOY_BUTTON_DPAD_UP, "Recruit", "UpgradesButton"],
+		[JOY_BUTTON_DPAD_DOWN, "Records", "RecordsButton"], [JOY_BUTTON_DPAD_LEFT, "Gear", "GearButton"],
+		[JOY_BUTTON_DPAD_RIGHT, "Ascension", "AscendButton"]]
+	for entry: Array in entries:
+		var dpad: JoyButton = entry[0]
+		var panel: OverlayPanel = battle.get_node("Overlays/" + String(entry[1]))
+		_pad(dpad)
+		check(panel.visible, "the d-pad opens %s" % entry[1])
+		check(UiNav.keyboard and _focus() == UiNav.default_focus(panel), "%s starts on its first control" % entry[1])
+		_pad(dpad)
+		check(panel.visible and UiNav.top_scope() == panel, "inside %s the d-pad only moves focus" % entry[1])
+		_pad(JOY_BUTTON_B)
+		check(not panel.visible and _focus() == bar.get_node(String(entry[2])), "B closes %s; focus on its button" % entry[1])
+	var before := Game.speed_index
+	Game.set_speed(0)
+	_trigger(JOY_AXIS_TRIGGER_RIGHT, [0.3, 0.7, 1.0, 0.8, 0.0])
+	check_eq(Game.speed_index, 1, "one right-trigger pull speeds up once")
+	_trigger(JOY_AXIS_TRIGGER_RIGHT, [1.0, 0.0])
+	check_eq(Game.speed_index, 2, "the next pull speeds up again")
+	_trigger(JOY_AXIS_TRIGGER_LEFT, [1.0, 0.0])
+	check_eq(Game.speed_index, 1, "the left trigger slows down")
 	Game.set_speed(before)
 	_remove(battle)
 

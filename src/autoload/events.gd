@@ -24,3 +24,6 @@ signal state_changed()
 
 ## The player erased the save and a brand-new run began.
 signal run_reset()
+
+## A keyboard or controller binding changed (Bindings); hotkey hints re-read their labels.
+signal bindings_changed()

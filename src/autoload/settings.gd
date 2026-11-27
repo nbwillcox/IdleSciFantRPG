@@ -18,6 +18,9 @@ const FULLSCREEN: StringName = &"fullscreen"
 const SCREEN_SHAKE: StringName = &"heavy_hit_shake"
 const DAMAGE_NUMBERS: StringName = &"damage_numbers"
 const REDUCE_MOTION: StringName = &"reduce_motion"
+## Keyboard and controller bindings that differ from the defaults (Bindings), as
+## {"action/key" or "action/pad": encoded input}.
+const BINDINGS: StringName = &"bindings"
 
 ## Off in tests: values still change in memory, but nothing is read from or written to disk.
 var persist: bool = true
@@ -41,7 +44,7 @@ func defaults() -> Dictionary[StringName, Variant]:
 	return {
 		MUSIC_PCT: b.music_volume_pct, SFX_PCT: b.sfx_volume_pct, SCHEME: b.default_scheme,
 		GLASS_PCT: b.default_glass_pct, FULLSCREEN: false, SCREEN_SHAKE: false,
-		DAMAGE_NUMBERS: true, REDUCE_MOTION: false,
+		DAMAGE_NUMBERS: true, REDUCE_MOTION: false, BINDINGS: {},
 	}
 
 

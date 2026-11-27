@@ -36,6 +36,7 @@ const HOLD_PAD_S: float = 0.3 ## Extra quiet after the fanfare before the next s
 @onready var _records_button: Button = $TopBar/MenuBar/RecordsButton
 @onready var _records_panel: OverlayPanel = $Overlays/Records
 @onready var _backup_panel: OverlayPanel = $Overlays/Backup
+@onready var _controls_panel: OverlayPanel = $Overlays/Controls
 @onready var _intro_panel: OverlayPanel = $Overlays/Intro
 @onready var _top_bar: Control = $TopBar
 @onready var _sound_hint: Label = $SoundHint
@@ -67,6 +68,8 @@ var _field_home: Vector2 = Vector2.ZERO
 ## Battle hotkeys (section 12): the top-bar button each action presses, and its panel.
 var _hotkeys: Dictionary[StringName, Button] = {}
 var _panel_for: Dictionary[Button, OverlayPanel] = {}
+## Hotkey actions held down now, so a held trigger or key counts once.
+var _held: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
@@ -107,6 +110,7 @@ func _ready() -> void:
 	_settings_panel.set(&"in_game", true)
 	_settings_panel.connect(&"main_menu_requested", _go_to_title)
 	_settings_panel.connect(&"backup_requested", _backup_panel.open)
+	_settings_panel.connect(&"controls_requested", _controls_panel.open)
 	_backup_panel.connect(&"restored", _go_to_title)
 	_records_button.pressed.connect(_records_panel.open)
 	_speed_bar.speed_selected.connect(Game.set_speed)
@@ -136,45 +140,66 @@ func _ready() -> void:
 		(get_node("Overlays/" + panel) as OverlayPanel).open()
 
 
+## Battle hotkeys (Bindings) act here, before menu navigation sees the input. An input that
+## also moves focus, confirms, or backs out in menus (d-pad, Esc) is a hotkey only while no
+## panel is open; inside a panel it keeps its menu job. Triggers and sticks count once per push.
 func _input(event: InputEvent) -> void:
 	if _sound_hint.visible and (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch):
 		_sound_hint.visible = false
+	if event is InputEventMouse:
+		return
+	for action: StringName in Bindings.BATTLE:
+		if not event.is_action(action, true):
+			continue
+		var pressed := event.is_action_pressed(action, false, true)
+		var was_held: bool = _held.get(action, false)
+		_held[action] = pressed
+		if pressed and not was_held and _hotkey_applies(event):
+			get_viewport().set_input_as_handled()
+			_on_hotkey(action, event)
+			return
 
 
-func _setup_hotkeys() -> void:
-	var entries: Array[Array] = [[Hotkeys.GEAR, _gear_button, _gear_panel, "Gear"],
-		[Hotkeys.UPGRADES, _upgrades_button, _recruit_panel, "Upgrades"],
-		[Hotkeys.ASCENSION, _ascend_button, _ascension_panel, "Ascension"],
-		[Hotkeys.RECORDS, _records_button, _records_panel, "Records"],
-		[Hotkeys.SETTINGS, _settings_button, _settings_panel, "Settings"]]
-	for entry: Array in entries:
-		var action: StringName = entry[0]
-		var button: Button = entry[1]
-		_hotkeys[action] = button
-		_panel_for[button] = entry[2]
-		button.tooltip_text = "%s (%s)" % [entry[3], Hotkeys.label(action)]
-	_speed_bar.set_hint("Speed (%s faster, %s slower)" % [Hotkeys.label(Hotkeys.SPEED_UP),
-		Hotkeys.label(Hotkeys.SPEED_DOWN)])
+func _hotkey_applies(event: InputEvent) -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is LineEdit or focused is TextEdit:
+		return false
+	return not Bindings.is_menu_input(event) or UiNav.top_scope() == _menu_bar
 
 
-## Page Up and Page Down step the speed; a panel hotkey presses its top-bar button.
-func _unhandled_input(event: InputEvent) -> void:
-	var step := 0
-	if event.is_action_pressed(Hotkeys.SPEED_UP, false, true):
-		step = 1
-	elif event.is_action_pressed(Hotkeys.SPEED_DOWN, false, true):
-		step = -1
-	if step != 0:
-		get_viewport().set_input_as_handled()
+func _on_hotkey(action: StringName, event: InputEvent) -> void:
+	if action == Bindings.SPEED_UP or action == Bindings.SPEED_DOWN:
+		var step := 1 if action == Bindings.SPEED_UP else -1
 		var index := clampi(Game.speed_index + step, 0, Data.balance.speed_options.size() - 1)
 		if index != Game.speed_index:
 			Game.set_speed(index)
 		return
+	# A gamepad player gets key focus in the panel, as if they had pressed through the top bar.
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		UiNav.use_keys()
+	_press_hotkey(_hotkeys[action])
+
+
+func _setup_hotkeys() -> void:
+	var entries: Array[Array] = [[Bindings.GEAR, _gear_button, _gear_panel],
+		[Bindings.UPGRADES, _upgrades_button, _recruit_panel],
+		[Bindings.ASCENSION, _ascend_button, _ascension_panel],
+		[Bindings.RECORDS, _records_button, _records_panel],
+		[Bindings.SETTINGS, _settings_button, _settings_panel]]
+	for entry: Array in entries:
+		var button: Button = entry[1]
+		_hotkeys[entry[0]] = button
+		_panel_for[button] = entry[2]
+	_refresh_hotkey_hints()
+	Events.bindings_changed.connect(_refresh_hotkey_hints)
+
+
+## Top-bar tooltips name the current bindings: "Gear (I / D-pad Left)".
+func _refresh_hotkey_hints() -> void:
 	for action: StringName in _hotkeys:
-		if event.is_action_pressed(action, false, true):
-			get_viewport().set_input_as_handled()
-			_press_hotkey(_hotkeys[action])
-			return
+		_hotkeys[action].tooltip_text = "%s (%s)" % [Bindings.NAMES[action], Bindings.label(action)]
+	_speed_bar.set_hint("Speed (%s faster, %s slower)" % [Bindings.label(Bindings.SPEED_UP),
+		Bindings.label(Bindings.SPEED_DOWN)])
 
 
 ## Opens the button's panel as a click would. Pressed again, the hotkey closes that panel; from

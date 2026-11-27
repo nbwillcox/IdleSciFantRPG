@@ -51,7 +51,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_pad_button(&"ui_accept", PAD_ACCEPT)
 	add_pad_button(&"ui_cancel", PAD_BACK)
-	Hotkeys.install()
+	Bindings.install()
 	var layer := CanvasLayer.new()
 	layer.layer = RING_LAYER
 	add_child(layer)
@@ -134,6 +134,11 @@ func _is_nav(event: InputEvent) -> bool:
 		if event.is_action_pressed(action, true):
 			return true
 	return false
+
+
+## Starts key mode without moving focus (a gamepad hotkey about to open a panel).
+func use_keys() -> void:
+	_set_keyboard(true)
 
 
 func _set_keyboard(on: bool) -> void:
