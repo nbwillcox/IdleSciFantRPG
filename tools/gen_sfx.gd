@@ -36,7 +36,11 @@ const VARIANTS: Dictionary[String, int] = {
 	"enemy_strike": 3, "enemy_zap": 3, "enemy_hex": 3, "boss_slam": 2,
 	"hit": 1, "dodge": 2, "absorb": 2, "ko_enemy": 2, "ko_party": 1,
 	"skill": 1, "skill_sweep": 1, "shield": 1, "heal": 1, "summon": 1, "enrage": 1, "boss": 1,
+	"boss_crash": 2, "boss_burst": 3, "boss_explode": 1,
 }
+## The boss victory fanfare (an original tune, not a sound effect): rendered like a sound
+## through the same layers, but with its own loudness, into FANFARE_FILE.
+const FANFARE: String = "boss_fanfare"
 
 # Menu jingles, unchanged since v0.1: [start_s, length_s, start_hz, end_hz, wave, volume].
 # wave: 0 sine, 1 square, 2 noise, 3 saw.
@@ -80,6 +84,12 @@ func _initialize() -> void:
 			var file := sfx_name + ("_%d" % (v + 1) if count > 1 else "")
 			_save(samples, RATE, OUT_DIR + file + ".wav")
 			_report(file, samples, RATE)
+	if only.is_empty() or FANFARE in only:
+		var fanfare_rng := RandomNumberGenerator.new()
+		fanfare_rng.seed = SEED + hash(FANFARE)
+		var fanfare := _render(_fanfare(), fanfare_rng)
+		_save(fanfare, RATE, OUT_DIR + FANFARE + ".wav")
+		_report(FANFARE, fanfare, RATE)
 	for jingle: String in JINGLES:
 		if not only.is_empty() and jingle not in only:
 			continue
@@ -297,6 +307,89 @@ func _sfx_boss(_v: int) -> Dictionary:
 		{"wave": Wave.SINE, "at": 0.35, "len": 1.0, "hz": 55.0, "hz_end": 36.0, "drop": 0.15, "attack": 0.001, "decay": 0.35, "vol": 0.8},
 		{"wave": Wave.NOISE, "at": 0.35, "len": 0.3, "attack": 0.0005, "decay": 0.06, "filter": "lp", "cut": 2000.0, "cut_end": 200.0, "vol": 0.5},
 	]}
+
+
+## Boss defeat, the two crashes: a harsh white-noise smash, a metal crunch, a low thud, and a
+## falling zap.
+func _sfx_boss_crash(v: int) -> Dictionary:
+	var p: float = [1.0, 0.88][v]
+	return {"level": -9.0, "drive": 3.0, "reverb": 0.3, "room": 0.9, "damp": 0.35, "layers": [
+		{"wave": Wave.NOISE, "len": 0.35, "attack": 0.0003, "decay": 0.07, "filter": "lp", "cut": 9000.0, "cut_end": 900.0, "vol": 1.2},
+		{"wave": Wave.NOISE, "len": 0.08, "attack": 0.0002, "decay": 0.015, "filter": "hp", "cut": 3000.0, "vol": 0.9},
+		{"wave": Wave.METAL, "len": 0.6, "hz": 520.0 * p, "ratios": [1.0, 1.37, 2.11, 2.83, 3.71, 5.03], "amps": [1.0, 0.85, 0.7, 0.55, 0.4, 0.3], "damp": 2.2, "attack": 0.0004, "decay": 0.22, "vol": 0.5},
+		{"wave": Wave.SINE, "len": 0.5, "hz": 130.0 * p, "hz_end": 38.0, "drop": 0.05, "attack": 0.0005, "decay": 0.14, "vol": 1.0},
+		{"wave": Wave.SAW, "len": 0.3, "hz": 1900.0 * p, "hz_end": 160.0, "attack": 0.001, "decay": 0.1, "filter": "lp", "cut": 5000.0, "cut_end": 500.0, "vol": 0.3},
+	]}
+
+
+## Boss defeat, the rolling explosions: a short pop with a low thump and crackle.
+func _sfx_boss_burst(v: int) -> Dictionary:
+	var p: float = [1.0, 0.9, 1.12][v]
+	return {"level": -15.0, "drive": 2.2, "reverb": 0.2, "room": 0.6, "damp": 0.4, "layers": [
+		{"wave": Wave.NOISE, "len": 0.4, "attack": 0.0005, "decay": 0.07, "filter": "lp", "cut": 3800.0 * p, "cut_end": 280.0, "vol": 1.0},
+		{"wave": Wave.SINE, "len": 0.35, "hz": 95.0 * p, "hz_end": 34.0, "drop": 0.04, "attack": 0.0005, "decay": 0.1, "vol": 0.9},
+		{"wave": Wave.NOISE, "at": 0.02, "len": 0.3, "am_hz": 38.0 * p, "am": 0.85, "attack": 0.002, "decay": 0.08, "filter": "bp", "cut": 2200.0 * p, "q": 1.2, "vol": 0.35},
+	]}
+
+
+## Boss defeat, the final blast: a deep boom, a long rumble, crackling debris, and metal rings.
+func _sfx_boss_explode(_v: int) -> Dictionary:
+	return {"level": -8.0, "drive": 2.4, "reverb": 0.4, "room": 1.6, "damp": 0.45, "layers": [
+		{"wave": Wave.SINE, "len": 1.4, "hz": 75.0, "hz_end": 27.0, "drop": 0.18, "attack": 0.001, "decay": 0.45, "vol": 1.0},
+		{"wave": Wave.NOISE, "len": 1.2, "attack": 0.0005, "decay": 0.3, "filter": "lp", "cut": 6000.0, "cut_end": 140.0, "vol": 1.1},
+		{"wave": Wave.NOISE, "len": 0.1, "attack": 0.0002, "decay": 0.02, "filter": "hp", "cut": 2500.0, "vol": 0.8},
+		{"wave": Wave.NOISE, "at": 0.05, "len": 1.1, "am_hz": 26.0, "am": 0.9, "attack": 0.01, "decay": 0.35, "filter": "bp", "cut": 1600.0, "cut_end": 500.0, "q": 1.0, "vol": 0.45},
+		{"wave": Wave.METAL, "at": 0.02, "len": 1.2, "hz": 210.0, "ratios": [1.0, 1.52, 2.27, 2.94, 3.86, 5.4], "amps": [1.0, 0.8, 0.6, 0.45, 0.35, 0.25], "damp": 1.4, "attack": 0.001, "decay": 0.4, "vol": 0.25},
+		{"wave": Wave.SINE, "at": 0.1, "len": 1.6, "hz": 42.0, "hz_end": 30.0, "attack": 0.08, "decay": 0.6, "vol": 0.55},
+	]}
+
+
+## The boss victory fanfare: about four seconds in D major at 120 bpm, an original tune. A
+## rising arpeggio pickup, a held high A over D, a climb to B over G, a stepping fall through
+## A, a turn on A7, and a long D chord with a timpani roll, cymbal, and shimmer. Lead is FM
+## brass doubled by a soft square an octave down; a filtered saw section holds the chords.
+func _fanfare() -> Dictionary:
+	# [start s, length s, Hz] for the lead line.
+	var lead: Array[Array] = [
+		[0.0, 0.12, 440.0], [0.12, 0.12, 587.33], [0.24, 0.12, 739.99], [0.36, 0.52, 880.0],
+		[0.9, 0.14, 739.99], [1.04, 0.14, 880.0], [1.18, 0.6, 987.77],
+		[1.8, 0.14, 880.0], [1.94, 0.14, 783.99], [2.08, 0.14, 739.99], [2.22, 0.42, 659.26],
+		[2.66, 0.14, 440.0], [2.8, 0.14, 554.37], [2.94, 0.14, 659.26], [3.08, 1.3, 587.33],
+	]
+	# [start s, length s, [Hz...]] for the brass section; the lowest note also plays as bass.
+	var chords: Array[Array] = [
+		[0.36, 0.82, [146.83, 293.66, 369.99, 440.0]],
+		[1.18, 0.62, [98.0, 196.0, 246.94, 293.66]],
+		[1.8, 0.42, [82.41, 164.81, 196.0, 246.94]],
+		[2.22, 0.44, [110.0, 220.0, 277.18, 329.63]],
+		[2.66, 0.42, [110.0, 220.0, 277.18, 392.0]],
+		[3.08, 1.4, [73.42, 146.83, 220.0, 293.66, 369.99, 440.0]],
+	]
+	var layers: Array[Dictionary] = []
+	for n: Array in lead:
+		var held: bool = n[1] > 0.3
+		var decay: float = 0.9 if held else 0.18
+		var vib: float = 0.006 if held else 0.0
+		layers.append({"wave": Wave.FM, "at": n[0], "len": n[1] + 0.06, "hz": n[2], "fm_ratio": 1.0, "fm_index": 2.6, "fm_index_end": 1.1, "attack": 0.012, "decay": decay, "vib_hz": 5.5, "vib": vib, "vol": 0.55})
+		layers.append({"wave": Wave.SQUARE, "at": n[0], "len": n[1] + 0.04, "hz": n[2] * 0.5, "attack": 0.006, "decay": decay, "filter": "lp", "cut": 2600.0, "cut_end": 1400.0, "vol": 0.16})
+	for c: Array in chords:
+		var notes: Array = c[2]
+		for hz: float in notes:
+			layers.append({"wave": Wave.SAW, "at": c[0], "len": c[1], "hz": hz, "attack": 0.025, "decay": c[1] * 1.4, "filter": "lp", "cut": 2200.0, "cut_end": 700.0, "q": 0.9, "vol": 0.1})
+		layers.append({"wave": Wave.TRI, "at": c[0], "len": c[1], "hz": notes[0], "attack": 0.01, "decay": c[1], "vol": 0.3})
+	# Timpani on each chord, a roll into the last one, then the big hit.
+	var timpani: Array[Array] = [[0.36, 73.42, 0.8], [1.18, 98.0, 0.7], [2.22, 110.0, 0.7], [3.08, 73.42, 1.0]]
+	for i: int in 6:
+		timpani.append([2.66 + i * 0.07, 110.0, 0.25 + i * 0.07])
+	for t: Array in timpani:
+		layers.append({"wave": Wave.SINE, "at": t[0], "len": 0.7, "hz": t[1] * 1.5, "hz_end": t[1], "drop": 0.03, "attack": 0.001, "decay": 0.22, "vol": t[2]})
+		layers.append({"wave": Wave.NOISE, "at": t[0], "len": 0.12, "attack": 0.0005, "decay": 0.025, "filter": "lp", "cut": 1500.0, "cut_end": 300.0, "vol": t[2] * 0.4})
+	for at: float in [0.36, 1.18, 2.22]:
+		layers.append({"wave": Wave.NOISE, "at": at, "len": 0.16, "attack": 0.0005, "decay": 0.04, "filter": "bp", "cut": 1900.0, "q": 0.9, "vol": 0.3})
+	layers.append({"wave": Wave.METAL, "at": 3.08, "len": 1.6, "hz": 420.0, "ratios": [1.0, 1.48, 2.37, 3.11, 4.27, 5.86, 7.3], "amps": [0.6, 0.8, 0.9, 0.8, 0.7, 0.6, 0.5], "damp": 0.6, "attack": 0.001, "decay": 0.55, "vol": 0.14})
+	layers.append({"wave": Wave.NOISE, "at": 3.08, "len": 1.6, "attack": 0.001, "decay": 0.5, "filter": "hp", "cut": 5500.0, "vol": 0.2})
+	layers.append({"wave": Wave.SPARKLE, "at": 3.15, "len": 1.2, "hz": 2600.0, "hz_end": 7000.0, "grains": 6, "attack": 0.05, "decay": 0.45, "vol": 0.14})
+	return {"level": -14.0, "drive": 0.7, "reverb": 0.35, "room": 1.3, "damp": 0.35, "layers": layers}
 
 
 # --- Synthesis ---------------------------------------------------------------------------

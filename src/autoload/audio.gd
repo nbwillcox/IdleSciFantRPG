@@ -5,6 +5,10 @@ extends Node
 ## by attacker channel). Effects with variants rotate them with a small pitch and volume
 ## spread so rapid combat does not repeat. Reads events only.
 ##
+## When a boss falls the music fades out and stays quiet through the defeat sequence; the
+## boss fanfare (play_fanfare) follows, then the environment's music returns. A new battle
+## always ends the fanfare and brings the right music back.
+##
 ## On the web build the music lives in music.pck, fetched after boot so the first load stays
 ## small. Until it arrives, music calls only remember the family; the track starts once the
 ## pack is mounted.
@@ -17,6 +21,7 @@ const MS_PER_SECOND: float = 1000.0
 const SILENT_DB: float = -80.0
 const MUSIC_PACK_FILE: String = "music.pck"
 const MUSIC_PACK_PATH: String = "user://music.pck"
+const BOSS_FALL_FADE_S: float = 0.4
 
 var catalog: AudioCatalog
 var router: SfxRouter
@@ -39,6 +44,9 @@ var _stack_frame: int = -1
 var _stack_count: int = 0 ## Effects started so far in _stack_frame.
 var _rng := RandomNumberGenerator.new() ## Cosmetic only; never the sim's RNG.
 var _pack_request: HTTPRequest
+var _fanfare: AudioStreamPlayer
+## True from a boss's fall until the next battle or the fanfare's end: no track rotation.
+var _music_held: bool = false
 
 
 func _ready() -> void:
@@ -55,6 +63,10 @@ func _ready() -> void:
 		player.volume_db = SILENT_DB
 		add_child(player)
 		_music.append(player)
+	_fanfare = AudioStreamPlayer.new()
+	_fanfare.bus = MUSIC_BUS
+	add_child(_fanfare)
+	_fanfare.finished.connect(_on_fanfare_finished)
 	for _i: int in b.sfx_voices:
 		var voice := AudioStreamPlayer.new()
 		voice.bus = SFX_BUS
@@ -122,11 +134,71 @@ func _on_settings_changed(key: StringName) -> void:
 
 ## Stops all music and effects (used on shutdown and by tests).
 func stop_all() -> void:
-	for player: AudioStreamPlayer in _music + _voices:
+	var players: Array[AudioStreamPlayer] = _music + _voices
+	if _fanfare != null:
+		players.append(_fanfare)
+	for player: AudioStreamPlayer in players:
 		player.stop()
 		player.stream = null
 	current_family = &""
 	current_track = &""
+	_music_held = false
+
+
+## Fades the music out for a boss's fall and keeps it quiet until the fanfare or next battle.
+func boss_fell() -> void:
+	_music_held = true
+	if not playback_enabled:
+		return
+	var tween := create_tween().set_parallel(true)
+	for player: AudioStreamPlayer in _music:
+		if player.playing:
+			tween.tween_property(player, "volume_db", SILENT_DB, BOSS_FALL_FADE_S)
+	tween.chain().tween_callback(_stop_music)
+
+
+func _stop_music() -> void:
+	if not _music_held:
+		return
+	for player: AudioStreamPlayer in _music:
+		player.stop()
+
+
+func is_music_held() -> bool:
+	return _music_held
+
+
+## Length in seconds of the boss fanfare (0 without one).
+func fanfare_length() -> float:
+	return catalog.boss_fanfare.get_length() if catalog.boss_fanfare != null else 0.0
+
+
+## Plays the boss fanfare on the Music bus; returns its length in seconds.
+func play_fanfare() -> float:
+	_music_held = true
+	if catalog.boss_fanfare != null and playback_enabled:
+		_stop_music()
+		_fanfare.stream = catalog.boss_fanfare
+		_fanfare.volume_db = 0.0
+		_fanfare.play()
+	return fanfare_length()
+
+
+func is_fanfare_playing() -> bool:
+	return _fanfare != null and _fanfare.playing
+
+
+## The fanfare ended: the environment's music comes back.
+func _on_fanfare_finished() -> void:
+	_music_held = false
+	current_track = &""
+	if _env_family != &"":
+		play_family(_env_family)
+
+
+func _end_fanfare() -> void:
+	if _fanfare != null and _fanfare.playing:
+		_fanfare.stop()
 
 
 ## Plays a sound effect by name unless the same one played within sfx_min_gap_ms.
@@ -191,6 +263,8 @@ func play_family(family: StringName) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _music_held:
+		return
 	var player := _music[_active]
 	if not player.playing or player.stream == null:
 		return
@@ -223,18 +297,25 @@ func _on_env_changed(env_id: StringName, _time_of_day: int, _weather: int) -> vo
 	for def: EnvironmentDef in Data.catalog.environments:
 		if def.id == env_id:
 			_env_family = def.music_family
-	if current_family != BOSS_FAMILY and _env_family != current_family:
+	if current_family != BOSS_FAMILY and _env_family != current_family and not _music_held:
 		play_family(_env_family)
 
 
 func _on_sim_event(ev: Dictionary) -> void:
 	var kind: StringName = ev[BattleEvent.KEY_KIND]
 	if kind == BattleEvent.BATTLE_START:
+		var quiet := _music_held
+		_end_fanfare()
+		_music_held = false
+		if quiet:
+			current_track = &""
 		if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
-			if current_family != BOSS_FAMILY:
+			if current_family != BOSS_FAMILY or quiet:
 				play_family(BOSS_FAMILY)
-		elif current_family == BOSS_FAMILY and _env_family != &"":
+		elif (current_family == BOSS_FAMILY or quiet) and _env_family != &"":
 			play_family(_env_family)
+	elif kind == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
+		boss_fell()
 	var sfx_name := router.route(ev)
 	if sfx_name != &"":
 		play_sfx(sfx_name)

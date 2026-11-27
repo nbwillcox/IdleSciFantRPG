@@ -14,6 +14,9 @@ extends Resource
 ## Skill cue by SkillEffect.Kind (index = kind); &"" means that kind's own events sound instead.
 @export var skill_sfx: Array[StringName] = []
 @export var skill_fallback_sfx: StringName = &""
+## The short victory song after a boss falls (a WAV kept in the main pack, played on the
+## Music bus once the defeat sequence ends).
+@export var boss_fanfare: AudioStream
 
 
 func tracks_for(family: StringName) -> Array[MusicTrackDef]:

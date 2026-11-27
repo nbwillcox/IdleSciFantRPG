@@ -10,6 +10,11 @@ const CALLOUT_FONT_SIZE: int = 26
 const DODGE_FONT_SIZE: int = 28
 ## Spark shape for an attacker's channel (party units and regular enemies), by DefEnums.Channel.
 const CHANNEL_SPARKS: Array[HitSparkPool.Kind] = [HitSparkPool.Kind.SLASH, HitSparkPool.Kind.SHOT, HitSparkPool.Kind.SPELL]
+## Where a boss stands (its enemy slot's position in the field): low in the front column, so
+## its larger art fits under the top bar with summoned adds beside it.
+const BOSS_SLOT_POSITION: Vector2 = Vector2(1150.0, 620.0)
+const BOSS_INFO_FADE_S: float = 1.2 ## A defeated boss's name and bars fade over this long.
+const HOLD_PAD_S: float = 0.3 ## Extra quiet after the fanfare before the next stage.
 
 @onready var _party_root: Control = $Field/Party
 @onready var _enemy_root: Control = $Field/Enemies
@@ -47,6 +52,10 @@ var _stage: int = 0
 var _sparks: HitSparkPool
 var _boss_card: BossCard
 var _boss_intro_pending: bool = false
+var _defeat_fx: BossDefeatFx
+var _boss_victory_pending: bool = false
+var _info_tween: Tween
+var _slot_home: Dictionary[UnitSlotView, Vector2] = {}
 ## This battle's combatants, from spawn events: spark kind by attacker id, enemies, bosses.
 var _spark_by_id: Dictionary[int, int] = {}
 var _enemy_ids: Dictionary[int, bool] = {}
@@ -76,6 +85,15 @@ func _ready() -> void:
 	move_child(_sparks, _numbers.get_index())
 	_sparks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_sparks.setup(b.hit_spark_pool)
+	_defeat_fx = BossDefeatFx.new()
+	_defeat_fx.name = "BossDefeatFx"
+	_numbers.add_sibling(_defeat_fx)
+	move_child(_defeat_fx, _numbers.get_index())
+	_defeat_fx.jolted.connect(shake_field)
+	_defeat_fx.cue.connect(Audio.play_sfx)
+	_defeat_fx.finished.connect(_on_boss_defeat_finished)
+	for slot: UnitSlotView in _enemy_slots:
+		_slot_home[slot] = slot.position
 	_boss_card = BossCard.new()
 	_boss_card.name = "BossCard"
 	$Overlays.add_sibling(_boss_card)
@@ -270,11 +288,13 @@ func _on_sim_event(ev: Dictionary) -> void:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:
 				target.knock_out()
-			if _boss_ids.has(dst):
-				shake_field()
+				if _boss_ids.has(dst):
+					_begin_boss_defeat(target)
 			_log.push_line("%s is down." % _name(dst))
 		BattleEvent.VICTORY:
 			_log.push_line("Victory. Stage %d cleared." % value)
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
+				_on_boss_victory()
 		BattleEvent.WIPE:
 			_log.push_line("Party wiped at stage %d." % value)
 		BattleEvent.TIMEOUT:
@@ -347,6 +367,8 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 	if boss:
 		_boss_ids[id] = true
 	var slot := slots[slot_index]
+	if boss and enemy:
+		slot.position = BOSS_SLOT_POSITION
 	slot.occupy(id, name_text, tag, enemy, boss, max_hp, art)
 	slot.tooltip_text = _slot_tooltip(def_id, enemy, boss, slot_index)
 	_slots_by_id[id] = slot
@@ -392,6 +414,38 @@ func _name(id: int) -> String:
 	return slot.display_name if slot != null else "?"
 
 
+## The boss falls: its defeat sequence starts and its name and bars fade.
+func _begin_boss_defeat(slot: UnitSlotView) -> void:
+	_defeat_fx.play(slot.sprite, Settings.get_bool(Settings.REDUCE_MOTION))
+	if _info_tween != null:
+		_info_tween.kill()
+	_info_tween = create_tween()
+	_info_tween.tween_method(slot.fade_info, 1.0, 0.0, BOSS_INFO_FADE_S)
+
+
+## A boss battle is won: the next stage waits for the defeat sequence and the fanfare. The
+## intermission runs under the fanfare's end, so the next battle starts as it finishes.
+func _on_boss_victory() -> void:
+	_boss_victory_pending = true
+	var b := Data.balance
+	var intermission_s := float(b.intermission_ticks) / (b.ticks_per_second * Game.speed_multiplier())
+	var fx_left := _defeat_fx.time_left()
+	Game.hold(maxf(fx_left, fx_left + Audio.fanfare_length() + HOLD_PAD_S - intermission_s))
+	if not _defeat_fx.is_playing():
+		_on_boss_defeat_finished()
+
+
+func _on_boss_defeat_finished() -> void:
+	if not _boss_victory_pending:
+		return
+	_boss_victory_pending = false
+	Audio.play_fanfare()
+
+
+func is_boss_defeat_playing() -> bool:
+	return _defeat_fx.is_playing()
+
+
 ## Shakes the battlefield lightly when the heavy-hit shake setting is on (never with reduce motion).
 func shake_field() -> void:
 	if not Settings.get_bool(Settings.SCREEN_SHAKE) or Settings.get_bool(Settings.REDUCE_MOTION):
@@ -420,6 +474,14 @@ func _process(delta: float) -> void:
 
 
 func _clear_field() -> void:
+	if _defeat_fx != null:
+		_defeat_fx.cancel()
+	if _info_tween != null:
+		_info_tween.kill()
+		_info_tween = null
+	_boss_victory_pending = false
+	for slot: UnitSlotView in _slot_home:
+		slot.position = _slot_home[slot]
 	_slots_by_id.clear()
 	_spark_by_id.clear()
 	_enemy_ids.clear()

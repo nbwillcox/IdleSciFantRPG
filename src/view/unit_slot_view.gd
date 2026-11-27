@@ -47,6 +47,7 @@ func occupy(id: int, name_text: String, tag: String, enemy: bool, boss: bool, ma
 	_hp_bar.visible = true
 	_atb_bar.visible = true
 	_set_shield(0)
+	fade_info(1.0)
 	sprite.setup(Palette.MAGENTA if enemy else Palette.CYAN, tag, enemy, boss, art)
 	_name_label.text = name_text
 	_atb_bar.set_values(0, 1)
@@ -82,6 +83,12 @@ func knock_out() -> void:
 	_refresh_hp()
 	_atb_bar.set_values(0, 1)
 	sprite.set_knocked_out(true)
+
+
+## Fades the name and bars (a defeated boss's info fades as it burns away).
+func fade_info(alpha: float) -> void:
+	for node: CanvasItem in [_name_label, _hp_bar, _atb_bar, _shield_bar]:
+		node.modulate.a = alpha
 
 
 func set_atb(value: int, maximum: int) -> void:

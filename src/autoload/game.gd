@@ -5,6 +5,10 @@ extends Node
 ## Loads the save on start and catches up offline time (capped) in chunks, then shows a
 ## summary. A long frame gap (hidden browser tab) is caught up the same way.
 ##
+## A boss victory stops that frame's ticks so the view can call hold(): the sim then waits
+## (real time, any speed) while the boss defeat sequence and fanfare play. Purely
+## presentational: the sim's ticks and results are the same with or without a hold.
+##
 ## Dev-only user args (after `--` on the command line): --seed=N, --party=N, --stage=N,
 ## --level=N, --gold=N, --new. Any of them starts a fresh run and turns saving off.
 ## --offline=N simulates N seconds away at start (preview of the catch-up summary).
@@ -33,6 +37,7 @@ var _catchup_seconds: int = 0
 var _catchup_report: bool = false
 var _summary: OfflineSummary
 var _last_summary: Dictionary = {}
+var _hold_left: float = 0.0
 
 
 ## Starts the idle loop, creating a new run if there is none.
@@ -59,6 +64,23 @@ func stop() -> void:
 	running = false
 
 
+## Pauses the tick driver for `seconds` of real time (the longest pending hold wins).
+func hold(seconds: float) -> void:
+	_hold_left = maxf(_hold_left, seconds)
+
+
+func is_holding() -> bool:
+	return _hold_left > 0.0
+
+
+func hold_left() -> float:
+	return _hold_left
+
+
+func release_hold() -> void:
+	_hold_left = 0.0
+
+
 ## Restores a run from a save dictionary and queues catch-up for the time since it was saved.
 func load_run(data: Dictionary, now_unix: float) -> void:
 	state = GameState.from_dict(data)
@@ -76,6 +98,7 @@ func begin_catch_up(seconds: float) -> void:
 	if capped <= 0:
 		return
 	_catchup_seconds = capped
+	_hold_left = 0.0
 	_catchup_total = capped * b.ticks_per_second
 	_catchup_left = _catchup_total
 	_catchup_report = capped >= b.offline_min_s
@@ -172,6 +195,7 @@ func begin_new_run(starter_id: StringName, seed_number: int) -> void:
 	speed_index = 0
 	intro_seen = false
 	_catchup_left = 0
+	_hold_left = 0.0
 	EnvDirector.reset()
 	SaveService.save_now()
 
@@ -185,6 +209,7 @@ func leave_run() -> void:
 	state = null
 	loop = null
 	_catchup_left = 0
+	_hold_left = 0.0
 	EnvDirector.reset()
 
 
@@ -202,6 +227,7 @@ func has_dev_run_args() -> bool:
 func reset_run() -> void:
 	SaveService.delete_save()
 	_catchup_left = 0
+	_hold_left = 0.0
 	_new_run()
 	intro_seen = false
 	Events.run_reset.emit()
@@ -227,6 +253,7 @@ func ascend() -> void:
 	if shards < 0:
 		return
 	loop.outbox.clear()
+	_hold_left = 0.0
 	loop.restart_battle()
 	Events.sim_event.emit(BattleEvent.make(BattleEvent.ASCEND, loop.total_ticks, shards, BattleEvent.NONE, state.ascension.count, 0))
 	_flush()
@@ -266,14 +293,26 @@ func _process(delta: float) -> void:
 	if delta > b.catchup_gap_s:
 		begin_catch_up(delta)
 		return
+	if _hold_left > 0.0:
+		_hold_left = maxf(0.0, _hold_left - delta)
+		return
 	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * speed_multiplier(), b.max_ticks_per_frame)
 	var ran: bool = false
 	while _tick_budget >= 1.0:
+		var fighting := loop.phase == StageLoop.Phase.BATTLE
 		loop.tick()
 		_tick_budget -= 1.0
 		ran = true
+		if fighting and _won_boss():
+			_tick_budget = 0.0
+			break
 	if ran:
 		_flush()
+
+
+## True right after the tick that won a boss battle.
+func _won_boss() -> bool:
+	return loop.phase == StageLoop.Phase.INTERMISSION and loop.battle.is_boss and loop.battle.outcome == Battle.Outcome.VICTORY
 
 
 func _run_catch_up_chunk(max_ticks: int) -> void:

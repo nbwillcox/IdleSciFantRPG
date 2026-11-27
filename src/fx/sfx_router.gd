@@ -40,9 +40,11 @@ func route(ev: Dictionary) -> StringName:
 		BattleEvent.ABSORB:
 			return &"absorb"
 		BattleEvent.KO:
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
+				return &"" # BossDefeatFx sounds the crashes and blasts.
 			return &"ko_enemy" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ENEMY) else &"ko_party"
 		BattleEvent.VICTORY:
-			return &"victory"
+			return &"" if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS) else &"victory"
 		BattleEvent.WIPE:
 			return &"wipe"
 		BattleEvent.GOLD, BattleEvent.SELL:

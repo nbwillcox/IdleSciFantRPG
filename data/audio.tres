@@ -37,6 +37,13 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/summon.wav" id="s_summon"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/enrage.wav" id="s_enrage"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/boss.wav" id="s_boss"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_crash_1.wav" id="s_boss_crash_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_crash_2.wav" id="s_boss_crash_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_burst_1.wav" id="s_boss_burst_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_burst_2.wav" id="s_boss_burst_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_burst_3.wav" id="s_boss_burst_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_explode.wav" id="s_boss_explode"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss_fanfare.wav" id="s_boss_fanfare"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/victory.wav" id="s_victory"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/wipe.wav" id="s_wipe"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/drop.wav" id="s_drop"]
@@ -124,6 +131,21 @@ streams_count = 2
 stream_0/stream = ExtResource("s_ko_enemy_1")
 stream_1/stream = ExtResource("s_ko_enemy_2")
 
+[sub_resource type="AudioStreamRandomizer" id="Set_boss_crash"]
+random_pitch = 1.04
+random_volume_offset_db = 1.0
+streams_count = 2
+stream_0/stream = ExtResource("s_boss_crash_1")
+stream_1/stream = ExtResource("s_boss_crash_2")
+
+[sub_resource type="AudioStreamRandomizer" id="Set_boss_burst"]
+random_pitch = 1.08
+random_volume_offset_db = 2.0
+streams_count = 3
+stream_0/stream = ExtResource("s_boss_burst_1")
+stream_1/stream = ExtResource("s_boss_burst_2")
+stream_2/stream = ExtResource("s_boss_burst_3")
+
 [sub_resource type="Resource" id="Track_battle_boss"]
 script = ExtResource("2_track")
 id = &"battle_boss"
@@ -201,6 +223,9 @@ sfx = Dictionary[StringName, AudioStream]({
 &"summon": ExtResource("s_summon"),
 &"enrage": ExtResource("s_enrage"),
 &"boss": ExtResource("s_boss"),
+&"boss_crash": SubResource("Set_boss_crash"),
+&"boss_burst": SubResource("Set_boss_burst"),
+&"boss_explode": ExtResource("s_boss_explode"),
 &"victory": ExtResource("s_victory"),
 &"wipe": ExtResource("s_wipe"),
 &"drop": ExtResource("s_drop"),
@@ -218,3 +243,4 @@ boss_attack_sfx = &"boss_slam"
 fallback_attack_sfx = &"hit"
 skill_sfx = Array[StringName]([&"skill_sweep", &"skill", &"heal", &"", &"", &"", &"enrage", &"summon", &"shield"])
 skill_fallback_sfx = &"skill"
+boss_fanfare = ExtResource("s_boss_fanfare")
