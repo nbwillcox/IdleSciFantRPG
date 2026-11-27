@@ -222,6 +222,7 @@ Painted, high-detail digital art with bright neon lighting and hard sci-fi silho
   - First controls: title Continue (or New Game); starter pick the first card (confirm picks it, confirm again begins); Gear the selected unit; Upgrades the first upgrade; Ascension the first perk, not Ascend; Settings Music; Backup Copy; the welcome panel Start; Records and the offline summary Close; Credits the scrolling text.
   - Rows and columns wrap where it helps. Sliders step with left and right. Lists scroll to the focused row, and rebuilt lists keep focus on the same row. Worn gear pieces take focus so their tooltips show.
   - In battle, any arrow or d-pad press wakes the top bar on Gear.
+  - Battle hotkeys (`Hotkeys`, InputMap actions): I Gear, U Upgrades, A Ascension, R Records, Esc or gamepad Start Settings, Page Up and Page Down step the speed. A hotkey works like clicking its top-bar button; pressed again it closes that panel, and from another top-bar panel it switches. The welcome panel, Backup, and the offline summary ignore hotkeys. Esc inside any panel still only closes it. Letters match the printed key (keycode), and modified presses (Shift+I) do nothing. Top-bar tooltips name the keys.
 - Reduce motion turns off the glass sweep, the title drift, portrait bobbing, panel open animations, the hit jiggle, the screen shake, and the boss card's slide.
 
 ## 13. Architecture
@@ -303,7 +304,7 @@ Idle SciFi RPG/
 ## 17. Testing
 
 - Headless: `K:\Godot\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe --headless --path "K:\Idle SciFi RPG" -s res://tests/run_all.gd`
-- Required tests: keyboard and gamepad navigation (first press wakes focus, every screen and panel starts on its first control, back closes and returns focus, settings change from keys, rebuilt lists keep focus, focus tooltips, mouse input hides the ring); hit feedback (sparks by attacker, boss card, opt-in shake); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe (never repeating a beaten boss); ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
+- Required tests: keyboard and gamepad navigation (first press wakes focus, every screen and panel starts on its first control, back closes and returns focus, settings change from keys, rebuilt lists keep focus, focus tooltips, mouse input hides the ring, battle hotkeys open, switch, and close panels and step the speed); hit feedback (sparks by attacker, boss card, opt-in shake); sound effects (every channel and active skill maps to a sound, every catalog sound loads, peaks and lengths within bounds, real battles route every hit to its attacker); ability modifiers; linear growth; XP curve; ATB ticks; battle determinism (same seed, same event hash); boss on every tenth stage; wipe knock-back (-3, floor 1); regroup after a wipe (never repeating a beaten boss); ascension reset and bonus; gold formula; recruit costs; upgrade prices and bonuses; skills (fire cadence, area hits, multi-hits, heals, passives, determinism); junk selling; drop ramp (+25 per 20 stages, cap 100); item level scaling; offline determinism; save round-trip.
 - Balance report: `tools/balance_report.gd` simulates an idle player at 1x; print drop rates by tier, gold per hour, and time per stage. `--set=field=value` tries a tuning without editing data. Check five seeds.
 
 ## 18. Build, export, deploy
@@ -448,3 +449,7 @@ Changes after v1.0 (fix):
 Changes after v1.0 (deploy):
 
 40. The Windows export moved out of the site build into its own CI job that retries a crashed export; a crash no longer stops the Pages deploy (section 18).
+
+Changes after v1.0 (battle hotkeys):
+
+41. Battle hotkeys: I, U, A, R, and Esc (or gamepad Start) open Gear, Upgrades, Ascension, Records, and Settings; Page Up and Page Down step the speed. `Hotkeys` installs them as InputMap actions at start-up; `battle_view.gd` handles them (section 12).

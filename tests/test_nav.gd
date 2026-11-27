@@ -375,6 +375,85 @@ func test_backup_paste_box_tabs_out_and_offline_summary_closes() -> void:
 	_remove(battle)
 
 
+func test_battle_hotkeys_open_switch_and_toggle_panels() -> void:
+	var battle := _battle()
+	var overlays := battle.get_node("Overlays")
+	var gear: OverlayPanel = overlays.get_node("Gear")
+	var recruit: OverlayPanel = overlays.get_node("Recruit")
+	var ascension: OverlayPanel = overlays.get_node("Ascension")
+	var records: OverlayPanel = overlays.get_node("Records")
+	var settings: OverlayPanel = overlays.get_node("Settings")
+	_key(KEY_I)
+	check(gear.visible, "I opens Gear")
+	check(not UiNav.keyboard and _focus() == null, "a hotkey alone keeps pointer mode")
+	_key(KEY_I)
+	check(not gear.visible, "I again closes Gear")
+	_key(KEY_I, true)
+	check(not gear.visible, "Shift+I does nothing")
+	_key(KEY_U)
+	check(recruit.visible, "U opens Upgrades")
+	_key(KEY_A)
+	check(ascension.visible and not recruit.visible, "A switches to Ascension")
+	_key(KEY_R)
+	check(records.visible and not ascension.visible, "R switches to Records")
+	_key(KEY_ESCAPE)
+	check(not records.visible and not settings.visible, "Esc in a panel only closes it")
+	_key(KEY_ESCAPE)
+	check(settings.visible, "Esc in battle opens Settings")
+	_key(KEY_ESCAPE)
+	check(not settings.visible, "Esc closes Settings again")
+	var intro: OverlayPanel = overlays.get_node("Intro")
+	intro.open()
+	_key(KEY_I)
+	check(intro.visible and not gear.visible, "hotkeys wait while the welcome panel is open")
+	intro.close()
+	_remove(battle)
+
+
+func test_hotkeys_in_key_mode_and_gamepad_start() -> void:
+	var battle := _battle()
+	var bar: Control = battle.get_node(MENU_BAR)
+	var gear_button: Button = bar.get_node("GearButton")
+	var upgrades_button: Button = bar.get_node("UpgradesButton")
+	var settings_button: Button = bar.get_node("SettingsButton")
+	var recruit: OverlayPanel = battle.get_node("Overlays/Recruit")
+	var settings: OverlayPanel = battle.get_node("Overlays/Settings")
+	_key(KEY_DOWN)
+	check_eq(_focus(), gear_button, "keys wake on Gear")
+	_key(KEY_U)
+	check(recruit.visible and _focus() == UiNav.default_focus(recruit), "U opens Upgrades on its first control")
+	_key(KEY_ESCAPE)
+	check_eq(_focus(), upgrades_button, "closing hands focus to the Upgrades button")
+	_pad(JOY_BUTTON_START)
+	check(settings.visible and _focus() == UiNav.default_focus(settings), "Start opens Settings on Music")
+	_pad(JOY_BUTTON_START)
+	check(not settings.visible and _focus() == settings_button, "Start again closes it; focus on Settings")
+	check_eq(gear_button.tooltip_text, "Gear (I)", "the top bar names its hotkeys")
+	check_eq(settings_button.tooltip_text, "Settings (Esc / Start)", "Settings names Esc and Start")
+	_remove(battle)
+
+
+func test_page_up_and_down_step_the_speed() -> void:
+	var battle := _battle()
+	var before := Game.speed_index
+	var fastest := Data.balance.speed_options.size() - 1
+	var buttons := battle.get_node(MENU_BAR + "/SpeedBar").get_children()
+	Game.set_speed(0)
+	_key(KEY_PAGEUP)
+	check_eq(Game.speed_index, 1, "Page Up speeds up")
+	check((buttons[1] as Button).button_pressed, "the speed bar shows it")
+	for _i: int in fastest + 1:
+		_key(KEY_PAGEUP)
+	check_eq(Game.speed_index, fastest, "and stops at the fastest")
+	for _i: int in fastest + 1:
+		_key(KEY_PAGEDOWN)
+	check_eq(Game.speed_index, 0, "Page Down slows back to the slowest")
+	check(not UiNav.keyboard, "speed keys keep pointer mode")
+	check_eq((buttons[0] as Button).tooltip_text, "Speed (Pg Up faster, Pg Down slower)", "speed buttons name the keys")
+	Game.set_speed(before)
+	_remove(battle)
+
+
 ## Press and release at `button`, as a real click: each event goes through UiNav._input and the
 ## GUI, and what UiNav defers to the end of the frame runs before the next event, as in a frame.
 func _click_on(button: Control) -> void:

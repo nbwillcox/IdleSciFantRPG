@@ -28,12 +28,14 @@ const CHANNEL_SPARKS: Array[HitSparkPool.Kind] = [HitSparkPool.Kind.SLASH, HitSp
 @onready var _settings_button: Button = $TopBar/MenuBar/SettingsButton
 @onready var _settings_panel: OverlayPanel = $Overlays/Settings
 @onready var _coin: TextureRect = $TopBar/CoinIcon
+@onready var _records_button: Button = $TopBar/MenuBar/RecordsButton
 @onready var _records_panel: OverlayPanel = $Overlays/Records
 @onready var _backup_panel: OverlayPanel = $Overlays/Backup
 @onready var _intro_panel: OverlayPanel = $Overlays/Intro
 @onready var _top_bar: Control = $TopBar
 @onready var _sound_hint: Label = $SoundHint
 @onready var _field: Control = $Field
+@onready var _menu_bar: Control = $TopBar/MenuBar
 
 var _party_slots: Array[UnitSlotView] = []
 var _enemy_slots: Array[UnitSlotView] = []
@@ -53,6 +55,9 @@ var _shake_left: float = 0.0
 var _shake_total: float = 0.0
 var _shake_amp: float = 0.0
 var _field_home: Vector2 = Vector2.ZERO
+## Battle hotkeys (section 12): the top-bar button each action presses, and its panel.
+var _hotkeys: Dictionary[StringName, Button] = {}
+var _panel_for: Dictionary[Button, OverlayPanel] = {}
 
 
 func _ready() -> void:
@@ -85,7 +90,7 @@ func _ready() -> void:
 	_settings_panel.connect(&"main_menu_requested", _go_to_title)
 	_settings_panel.connect(&"backup_requested", _backup_panel.open)
 	_backup_panel.connect(&"restored", _go_to_title)
-	($TopBar/MenuBar/RecordsButton as Button).pressed.connect(_records_panel.open)
+	_records_button.pressed.connect(_records_panel.open)
 	_speed_bar.speed_selected.connect(Game.set_speed)
 	Events.speed_changed.connect(_speed_bar.show_multiplier)
 	Events.sim_event.connect(_on_sim_event)
@@ -95,13 +100,13 @@ func _ready() -> void:
 	_upgrades_button.pressed.connect(_recruit_panel.open)
 	_ascend_button.pressed.connect(_ascension_panel.open)
 	_settings_button.pressed.connect(_settings_panel.open)
-	for child: Node in $TopBar/MenuBar.get_children():
+	for child: Node in _menu_bar.get_children():
 		if child is Button:
 			(child as Button).pressed.connect(Audio.play_sfx.bind(&"click"))
 	# Keys: the top bar is the battle's base scope (any arrow or d-pad press wakes it on Gear).
-	var menu_bar: Control = $TopBar/MenuBar
-	UiNav.link_row(UiNav.focusables(menu_bar))
-	UiNav.enter(menu_bar)
+	UiNav.link_row(UiNav.focusables(_menu_bar))
+	UiNav.enter(_menu_bar)
+	_setup_hotkeys()
 	_clear_field()
 	Game.start()
 	_refresh_gold()
@@ -116,6 +121,63 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if _sound_hint.visible and (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch):
 		_sound_hint.visible = false
+
+
+func _setup_hotkeys() -> void:
+	var entries: Array[Array] = [[Hotkeys.GEAR, _gear_button, _gear_panel, "Gear"],
+		[Hotkeys.UPGRADES, _upgrades_button, _recruit_panel, "Upgrades"],
+		[Hotkeys.ASCENSION, _ascend_button, _ascension_panel, "Ascension"],
+		[Hotkeys.RECORDS, _records_button, _records_panel, "Records"],
+		[Hotkeys.SETTINGS, _settings_button, _settings_panel, "Settings"]]
+	for entry: Array in entries:
+		var action: StringName = entry[0]
+		var button: Button = entry[1]
+		_hotkeys[action] = button
+		_panel_for[button] = entry[2]
+		button.tooltip_text = "%s (%s)" % [entry[3], Hotkeys.label(action)]
+	_speed_bar.set_hint("Speed (%s faster, %s slower)" % [Hotkeys.label(Hotkeys.SPEED_UP),
+		Hotkeys.label(Hotkeys.SPEED_DOWN)])
+
+
+## Page Up and Page Down step the speed; a panel hotkey presses its top-bar button.
+func _unhandled_input(event: InputEvent) -> void:
+	var step := 0
+	if event.is_action_pressed(Hotkeys.SPEED_UP, false, true):
+		step = 1
+	elif event.is_action_pressed(Hotkeys.SPEED_DOWN, false, true):
+		step = -1
+	if step != 0:
+		get_viewport().set_input_as_handled()
+		var index := clampi(Game.speed_index + step, 0, Data.balance.speed_options.size() - 1)
+		if index != Game.speed_index:
+			Game.set_speed(index)
+		return
+	for action: StringName in _hotkeys:
+		if event.is_action_pressed(action, false, true):
+			get_viewport().set_input_as_handled()
+			_press_hotkey(_hotkeys[action])
+			return
+
+
+## Opens the button's panel as a click would. Pressed again, the hotkey closes that panel; from
+## another top-bar panel it switches. Other panels (welcome, backup, offline summary) ignore it.
+func _press_hotkey(button: Button) -> void:
+	var panel: OverlayPanel = _panel_for[button]
+	var top := UiNav.top_scope()
+	if top == panel:
+		panel.close()
+		return
+	if top != _menu_bar:
+		var open_panel := top as OverlayPanel
+		if open_panel == null or not _panel_for.values().has(open_panel):
+			return
+		open_panel.close()
+	if button.disabled or not button.is_visible_in_tree():
+		return
+	# In key mode, closing the panel hands focus back to this button.
+	if UiNav.keyboard:
+		button.grab_focus()
+	button.pressed.emit()
 
 
 func _go_to_title() -> void:

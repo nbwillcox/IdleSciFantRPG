@@ -51,6 +51,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_pad_button(&"ui_accept", PAD_ACCEPT)
 	add_pad_button(&"ui_cancel", PAD_BACK)
+	Hotkeys.install()
 	var layer := CanvasLayer.new()
 	layer.layer = RING_LAYER
 	add_child(layer)

@@ -29,3 +29,9 @@ func setup(multipliers: PackedInt32Array) -> void:
 func show_multiplier(multiplier: int) -> void:
 	for index: int in _buttons.size():
 		_buttons[index].set_pressed_no_signal(_multipliers[index] == multiplier)
+
+
+## Sets every button's tooltip (the speed hotkeys).
+func set_hint(text: String) -> void:
+	for button: Button in _buttons:
+		button.tooltip_text = text
