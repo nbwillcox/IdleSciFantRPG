@@ -190,6 +190,52 @@ shadow_color = Color(0, 0.941176, 1, 0.4)
 shadow_size = 10
 anti_aliasing_size = 0.6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_normal"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.0431373, 0.0588235, 0.117647, 0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+anti_aliasing_size = 0.6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_hover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0, 0.941176, 1, 0.1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 2
+border_color = Color(0, 0.941176, 1, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+anti_aliasing_size = 0.6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_pressed"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0, 0.941176, 1, 0.2)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 2
+border_color = Color(0, 0.941176, 1, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+anti_aliasing_size = 0.6
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_normal"]
 content_margin_left = 16.0
 content_margin_top = 6.0
@@ -518,6 +564,17 @@ NavButton/styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
 NavButton/styles/hover_pressed = SubResource("StyleBoxFlat_nav_pressed")
 NavButton/styles/disabled = SubResource("StyleBoxFlat_nav_normal")
 NavButton/styles/focus = SubResource("StyleBoxEmpty_focus")
+DockButton/base_type = &"NavButton"
+DockButton/constants/h_separation = 4
+DockButton/constants/icon_max_width = 40
+DockButton/font_sizes/font_size = 22
+DockButton/fonts/font = ExtResource("f_semibold")
+DockButton/styles/normal = SubResource("StyleBoxFlat_dock_normal")
+DockButton/styles/hover = SubResource("StyleBoxFlat_dock_hover")
+DockButton/styles/pressed = SubResource("StyleBoxFlat_dock_pressed")
+DockButton/styles/hover_pressed = SubResource("StyleBoxFlat_dock_pressed")
+DockButton/styles/disabled = SubResource("StyleBoxFlat_dock_normal")
+DockButton/styles/focus = SubResource("StyleBoxEmpty_focus")
 TitleButton/base_type = &"Button"
 TitleButton/colors/font_color = Color(1, 1, 1, 1)
 TitleButton/colors/font_hover_color = Color(1, 1, 1, 1)
@@ -642,6 +699,13 @@ LogText/fonts/bold_font = ExtResource("f_bold")
 LogText/fonts/normal_font = ExtResource("f_medium")
 LogText/font_sizes/bold_font_size = 23
 LogText/font_sizes/normal_font_size = 23
+Mobile/constants/compact_base = 540
+Mobile/constants/regular_base = 720
+Mobile/constants/touch_min = 72
+Mobile/constants/touch_primary = 84
+Mobile/constants/font_min = 22
+Mobile/constants/margin = 16
+Mobile/constants/narrow_max = 900
 Palette/colors/INK = Color(0.0431373, 0.0588235, 0.117647, 1)
 Palette/colors/PANEL = Color(0.0784314, 0.105882, 0.2, 1)
 Palette/colors/TEXT = Color(1, 1, 1, 1)

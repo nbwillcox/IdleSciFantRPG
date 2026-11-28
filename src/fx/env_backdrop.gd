@@ -24,6 +24,7 @@ var _label: Label
 var _storm_wait: float = 0.0
 var _flash_left: float = 0.0
 var _storming: bool = false
+var _weather_kind: int = DefEnums.Weather.CLEAR
 
 
 func _ready() -> void:
@@ -51,6 +52,18 @@ func _ready() -> void:
 	add_child(_label)
 	Events.env_changed.connect(_on_env_changed)
 	resized.connect(_layout_weather)
+	Settings.changed.connect(_on_setting_changed)
+
+
+## The environment line (name, time of day, weather): where the layout wants it, or hidden.
+func place_label(at: Vector2, shown: bool) -> void:
+	_label.position = at
+	_label.visible = shown
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == Settings.REDUCE_EFFECTS:
+		_apply_weather(_weather_kind)
 
 
 func _on_env_changed(env_id: StringName, time_of_day: int, weather: int) -> void:
@@ -89,12 +102,14 @@ func _tint(time_of_day: int) -> Color:
 	return white
 
 
+## Reduce effects drops the weather particles (the storm's flashes stay).
 func _apply_weather(weather: int) -> void:
+	_weather_kind = weather
 	_storming = weather == DefEnums.Weather.ION_STORM
 	_storm_wait = STORM_GAP_MIN
 	var preset := WeatherPresets.for_weather(weather, Data.balance.weather_max_particles)
 	_weather.emitting = false
-	if preset.is_empty():
+	if preset.is_empty() or Settings.get_bool(Settings.REDUCE_EFFECTS):
 		return
 	WeatherPresets.apply(_weather, preset)
 	_layout_weather()

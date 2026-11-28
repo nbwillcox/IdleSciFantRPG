@@ -10,9 +10,10 @@ const RESERVE_TEXT: String = "RESERVE"
 const NOTE_TEXT: String = "Party changes apply from the next battle. Reserves earn half XP."
 
 var _summary: Label
-var _upgrade_row: HBoxContainer
+var _upgrade_row: BoxContainer
 var _roster_list: VBoxContainer
 var _recruit_list: VBoxContainer
+var _roster_column: VBoxContainer
 
 
 func title() -> String:
@@ -20,20 +21,35 @@ func title() -> String:
 
 
 func build() -> void:
-	_summary = Label.new()
+	_summary = wrapped(Label.new())
 	_summary.theme_type_variation = &"SubHeader"
 	body.add_child(_summary)
-	_upgrade_row = HBoxContainer.new()
+	_upgrade_row = flow_box(Flow.STACK_MOBILE)
 	body.add_child(_upgrade_row)
-	var columns := HBoxContainer.new()
+	var columns := flow_box()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(columns)
 	_roster_list = _column(columns, "YOUR ROSTER", ROSTER_WIDTH)
+	_roster_column = _roster_list.get_parent().get_parent() as VBoxContainer
 	_recruit_list = _column(columns, "RECRUIT", 0.0)
-	var note := Label.new()
+	var note := wrapped(Label.new())
 	note.theme_type_variation = &"Small"
 	note.text = NOTE_TEXT
 	body.add_child(note)
+
+
+## The mobile layout shares the width evenly instead of fixing the roster column.
+func apply_layout() -> void:
+	var mobile := Layout.mobile
+	_roster_column.custom_minimum_size = Vector2(0.0 if mobile else ROSTER_WIDTH, 0)
+	_roster_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
+	if _built and visible and Game.state != null:
+		rebuild()
+
+
+## Card text wraps on the mobile layout; on desktop a card is as wide as its text.
+func _fit(label: Label) -> Label:
+	return wrapped(label) if Layout.mobile else label
 
 
 ## Rebuild only when the roster, party, levels, upgrade levels, or what is affordable changes.
@@ -85,8 +101,8 @@ func _roster_card(state: GameState, index: int) -> Control:
 	var row := _card_row()
 	row.add_child(_thumb(def))
 	var text := _text_column(row)
-	text.add_child(_label("%s  Lv %d" % [def.display_name, unit.level], &"NameLabel"))
-	text.add_child(_label("%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)], &"Small"))
+	text.add_child(_fit(_label("%s  Lv %d" % [def.display_name, unit.level], &"NameLabel")))
+	text.add_child(_fit(_label("%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)], &"Small")))
 	var toggle := Button.new()
 	toggle.toggle_mode = true
 	toggle.button_pressed = active
@@ -105,8 +121,8 @@ func _upgrade_card(state: GameState, def: UpgradeDef) -> Control:
 	card.tooltip_text = def.flavor_text
 	var text := _text_column(row)
 	var level := Upgrades.level(state, def.id)
-	text.add_child(_label(def.display_name, &"NameLabel"))
-	text.add_child(_label("Lv %d  ·  +%d%% %s" % [level, level * def.pct_per_level, UiFormat.upgrade_effect_name(def.effect)], &"Small"))
+	text.add_child(_fit(_label(def.display_name, &"NameLabel")))
+	text.add_child(_fit(_label("Lv %d  ·  +%d%% %s" % [level, level * def.pct_per_level, UiFormat.upgrade_effect_name(def.effect)], &"Small")))
 	var buy := Button.new()
 	buy.set_meta(UiNav.KEY_META, "buy:%s" % def.id)
 	var check := Upgrades.check_buy(state, def.id, Data.catalog)
@@ -123,8 +139,8 @@ func _recruit_card(state: GameState, def: UnitDef) -> Control:
 	var row := _card_row()
 	row.add_child(_thumb(def))
 	var text := _text_column(row)
-	text.add_child(_label(def.display_name, &"NameLabel"))
-	text.add_child(_label("%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)], &"Small"))
+	text.add_child(_fit(_label(def.display_name, &"NameLabel")))
+	text.add_child(_fit(_label("%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)], &"Small")))
 	var blurb := _label(def.flavor_text, &"Small")
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(blurb)
@@ -147,10 +163,7 @@ func _column(parent: Control, heading: String, width: float) -> VBoxContainer:
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if width == 0.0 else Control.SIZE_FILL
 	parent.add_child(column)
 	column.add_child(_label(heading, &"SubHeader"))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
+	var scroll := list_scroll()
 	column.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

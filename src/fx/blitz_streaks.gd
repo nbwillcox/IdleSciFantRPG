@@ -54,6 +54,7 @@ func _ready() -> void:
 
 ## Starts (true) or stops (false) the streaks; they ease in or out.
 func set_active(active: bool) -> void:
+	active = active and not Settings.get_bool(Settings.REDUCE_EFFECTS)
 	_on = active and not Settings.get_bool(Settings.REDUCE_MOTION)
 	if _on and not visible:
 		visible = true

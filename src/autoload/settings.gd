@@ -18,6 +18,11 @@ const FULLSCREEN: StringName = &"fullscreen"
 const SCREEN_SHAKE: StringName = &"heavy_hit_shake"
 const DAMAGE_NUMBERS: StringName = &"damage_numbers"
 const REDUCE_MOTION: StringName = &"reduce_motion"
+## Cheaper drawing for weak phones: menus use the plain glass (no blur), and weather and blitz
+## streaks are off. Phones start with it on (Layout decides on first launch).
+const REDUCE_EFFECTS: StringName = &"reduce_effects"
+## Short vibrations on taps and big moments, where the device can vibrate.
+const HAPTICS: StringName = &"haptics"
 ## Keyboard and controller bindings that differ from the defaults (Bindings), as
 ## {"action/key" or "action/pad": encoded input}.
 const BINDINGS: StringName = &"bindings"
@@ -45,6 +50,7 @@ func defaults() -> Dictionary[StringName, Variant]:
 		MUSIC_PCT: b.music_volume_pct, SFX_PCT: b.sfx_volume_pct, SCHEME: b.default_scheme,
 		GLASS_PCT: b.default_glass_pct, FULLSCREEN: false, SCREEN_SHAKE: false,
 		DAMAGE_NUMBERS: true, REDUCE_MOTION: false, BINDINGS: {},
+		REDUCE_EFFECTS: false, HAPTICS: true,
 	}
 
 

@@ -7,6 +7,9 @@ const SECONDS_PER_HOUR: int = 3600
 const START_TEXT: String = "START"
 const PARAGRAPH_GAP: int = 22
 
+var _paragraphs: Array[Label] = []
+var _start: Button
+
 
 func title() -> String:
 	return "WELCOME, COMMANDER"
@@ -30,13 +33,25 @@ func build() -> void:
 		label.text = line
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size = Vector2(FRAME.x - 80.0, 0)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_paragraphs.append(label)
 		body.add_child(label)
 	var start := Button.new()
 	start.text = START_TEXT
 	start.size_flags_horizontal = Control.SIZE_SHRINK_END
 	start.pressed.connect(close)
 	body.add_child(start)
+	_start = start
 	closed.connect(_on_closed)
+
+
+## The mobile layout wraps to the screen and makes Start a full-width primary button.
+func apply_layout() -> void:
+	var mobile := Layout.mobile
+	for label: Label in _paragraphs:
+		label.custom_minimum_size = Vector2(0.0 if mobile else FRAME.x - 80.0, 0)
+	_start.size_flags_horizontal = Control.SIZE_FILL if mobile else Control.SIZE_SHRINK_END
+	Layout.set_min(_start, Vector2(0, Layout.touch_primary()))
 
 
 func _on_closed() -> void:

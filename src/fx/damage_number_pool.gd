@@ -24,6 +24,10 @@ var _rise: float = 0.0
 var _active: int = 0
 ## Labels never rise above this y (local coordinates), so they stay clear of the top bar.
 var min_y: float = 0.0
+## The mobile layout draws the field smaller: numbers shrink by this much (their spread and
+## stacking too), but never below `font_floor` pixels. 1 and 0 on desktop.
+var size_scale: float = 1.0
+var font_floor: int = 0
 
 
 func setup(pool_size: int, life_seconds: float, rise_px: float) -> void:
@@ -63,6 +67,9 @@ func spawn(text: String, at: Vector2, token: StringName, font_size: int = 0) -> 
 		_active += 1
 	label.text = text
 	label.add_theme_color_override(FONT_COLOR, Palette.color(token))
+	if size_scale != 1.0:
+		var px := font_size if font_size > 0 else Palette.THEME.get_font_size(FONT_SIZE, LABEL_VARIATION)
+		font_size = maxi(font_floor, roundi(px * size_scale))
 	if font_size > 0:
 		label.add_theme_font_size_override(FONT_SIZE, font_size)
 	else:
@@ -71,9 +78,9 @@ func spawn(text: String, at: Vector2, token: StringName, font_size: int = 0) -> 
 	label.modulate.a = 1.0
 	label.visible = true
 	_ages[index] = 0.0
-	var jitter := Vector2(randf_range(-JITTER_PX.x, JITTER_PX.x), randf_range(-JITTER_PX.y, JITTER_PX.y))
+	var jitter := Vector2(randf_range(-JITTER_PX.x, JITTER_PX.x), randf_range(-JITTER_PX.y, JITTER_PX.y)) * size_scale
 	var origin := at - label.size * 0.5 + jitter
-	origin.y -= STACK_STEP_PX * _crowd(index, at)
+	origin.y -= STACK_STEP_PX * size_scale * _crowd(index, at)
 	origin.y = maxf(origin.y, min_y + _rise)
 	_origins[index] = origin
 	label.position = _origins[index]
@@ -90,7 +97,7 @@ func _crowd(skip: int, at: Vector2) -> int:
 		if i == skip or not _labels[i].visible or _ages[i] / _life > STACK_WINDOW:
 			continue
 		var center := _origins[i] + _labels[i].size * 0.5
-		if absf(center.x - at.x) < STACK_RADIUS_PX:
+		if absf(center.x - at.x) < STACK_RADIUS_PX * size_scale:
 			count += 1
 	return count
 

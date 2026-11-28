@@ -6,6 +6,7 @@ const FRAME: Vector2 = Vector2(1180, 640)
 const SECONDS_PER_MINUTE: int = 60
 const MINUTES_PER_HOUR: int = 60
 const COLUMNS: int = 3
+const NARROW_COLUMNS: int = 2
 const TILE_SIZE: Vector2 = Vector2(340, 104)
 const CAPTIONS: Array[String] = ["TIME IN THE RIFT", "DEEPEST STAGE", "THIS RUN", "ENEMIES DEFEATED",
 	"BOSSES DEFEATED", "VICTORIES / WIPES", "GOLD EARNED", "GEAR FOUND", "SKILLS USED", "ASCENSIONS",
@@ -13,6 +14,7 @@ const CAPTIONS: Array[String] = ["TIME IN THE RIFT", "DEEPEST STAGE", "THIS RUN"
 
 var _grid: GridContainer
 var _values: Dictionary[String, Label] = {}
+var _tiles: Array[Control] = []
 
 
 func title() -> String:
@@ -31,6 +33,15 @@ func build() -> void:
 	body.add_child(_grid)
 	for key: String in CAPTIONS:
 		_grid.add_child(_tile(key))
+
+
+## The mobile layout lets the tiles share the width (two a row on a phone held upright).
+func apply_layout() -> void:
+	var mobile := Layout.mobile
+	_grid.columns = NARROW_COLUMNS if Layout.narrow() else COLUMNS
+	for tile: Control in _tiles:
+		tile.custom_minimum_size = Vector2(0.0 if mobile else TILE_SIZE.x, TILE_SIZE.y)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
 
 
 func refresh() -> void:
@@ -68,13 +79,14 @@ func _tile(key: String) -> Control:
 	card.custom_minimum_size = TILE_SIZE
 	var column := VBoxContainer.new()
 	card.add_child(column)
-	var caption := Label.new()
+	var caption := wrapped(Label.new())
 	caption.theme_type_variation = &"SubHeader"
 	caption.text = key
 	column.add_child(caption)
-	var value := Label.new()
+	var value := wrapped(Label.new())
 	value.theme_type_variation = &"StageLabel"
 	value.add_theme_font_size_override(&"font_size", 30)
 	column.add_child(value)
 	_values[key] = value
+	_tiles.append(card)
 	return card

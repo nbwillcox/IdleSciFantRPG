@@ -16,6 +16,8 @@ const SCHEME_ORDER: Array[StringName] = [&"CYAN", &"AZURE", &"VIOLET", &"EMERALD
 const RGB_EPSILON: float = 0.003
 const TOGGLE_SIZE: Vector2i = Vector2i(56, 30)
 const GRABBER_SIZE: int = 24
+## The mobile layout draws the toggle and the slider grabber this much larger.
+const MOBILE_ICON_SCALE: float = 1.5
 const OFF_ALPHA: float = 0.45
 const GLOW_ALPHA: float = 0.35
 const MOTION_SWEEP: float = 1.0
@@ -27,6 +29,7 @@ var glass_solid_material: ShaderMaterial
 var white_texture: ImageTexture
 ## The accent currently baked into the theme.
 var accent: Color
+var _icons_mobile: bool = false
 
 
 func _ready() -> void:
@@ -43,6 +46,14 @@ func _ready() -> void:
 	apply()
 	_apply_window()
 	Settings.changed.connect(_on_settings_changed)
+	Layout.changed.connect(_on_layout_changed)
+
+
+## The toggle and grabber icons follow the layout (larger for thumbs).
+func _on_layout_changed() -> void:
+	if Layout.mobile != _icons_mobile:
+		_build_icons()
+		Palette.THEME.emit_changed()
 
 
 ## Scheme ids in menu order (Scheme colors in theme.tres).
@@ -120,6 +131,7 @@ func _recolor(target: Color) -> void:
 ## Toggle and slider-grabber icons, drawn in the accent so they follow the scheme.
 func _build_icons() -> void:
 	var theme := Palette.THEME
+	_icons_mobile = Layout.mobile
 	var on := _toggle(true)
 	var off := _toggle(false)
 	for key: String in ["checked", "checked_mirrored"]:
@@ -132,17 +144,19 @@ func _build_icons() -> void:
 
 
 func _toggle(on: bool) -> ImageTexture:
-	var img := Image.create_empty(TOGGLE_SIZE.x, TOGGLE_SIZE.y, false, Image.FORMAT_RGBA8)
-	var r := TOGGLE_SIZE.y * 0.5
-	var knob_r := r - 5.0
-	var knob_x := TOGGLE_SIZE.x - r if on else r
+	var k := MOBILE_ICON_SCALE if _icons_mobile else 1.0
+	var toggle := Vector2i(Vector2(TOGGLE_SIZE) * k)
+	var img := Image.create_empty(toggle.x, toggle.y, false, Image.FORMAT_RGBA8)
+	var r := toggle.y * 0.5
+	var knob_r := r - 5.0 * k
+	var knob_x := toggle.x - r if on else r
 	var track := _with_alpha(accent, 0.9) if on else _with_alpha(Palette.color(Palette.TEXT_2), 0.0)
 	var rim := accent if on else _with_alpha(Palette.color(Palette.TEXT_2), OFF_ALPHA)
 	var knob := Palette.color(Palette.INK) if on else _with_alpha(Palette.color(Palette.TEXT_2), 0.8)
-	for y: int in TOGGLE_SIZE.y:
-		for x: int in TOGGLE_SIZE.x:
+	for y: int in toggle.y:
+		for x: int in toggle.x:
 			var p := Vector2(x + 0.5, y + 0.5)
-			var cx := clampf(p.x, r, TOGGLE_SIZE.x - r)
+			var cx := clampf(p.x, r, toggle.x - r)
 			var d_pill := p.distance_to(Vector2(cx, r)) - (r - 1.0)
 			var d_knob := p.distance_to(Vector2(knob_x, r)) - knob_r
 			var col := Color(0, 0, 0, 0)
@@ -154,11 +168,13 @@ func _toggle(on: bool) -> ImageTexture:
 
 
 func _grabber(hot: bool) -> ImageTexture:
-	var img := Image.create_empty(GRABBER_SIZE, GRABBER_SIZE, false, Image.FORMAT_RGBA8)
-	var c := GRABBER_SIZE * 0.5
-	var core := 6.0 if hot else 5.0
-	for y: int in GRABBER_SIZE:
-		for x: int in GRABBER_SIZE:
+	var k := MOBILE_ICON_SCALE if _icons_mobile else 1.0
+	var grabber := int(GRABBER_SIZE * k)
+	var img := Image.create_empty(grabber, grabber, false, Image.FORMAT_RGBA8)
+	var c := grabber * 0.5
+	var core := (6.0 if hot else 5.0) * k
+	for y: int in grabber:
+		for x: int in grabber:
 			var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(c, c))
 			var col := _with_alpha(accent, GLOW_ALPHA * clampf(1.0 - d / c, 0.0, 1.0) * (1.6 if hot else 1.0))
 			col = _over(col, accent, clampf(core + 0.5 - d, 0.0, 1.0))

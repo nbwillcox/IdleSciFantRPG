@@ -11,11 +11,20 @@ const BOX_HEIGHT: float = 150.0
 const ARM_SECONDS: float = 4.0
 const RESTORE_TEXT: String = "RESTORE THIS BACKUP"
 const ARMED_TEXT: String = "PRESS AGAIN TO REPLACE YOUR RUN"
+const RESTORE_CAPTION: String = "RESTORE  ·  PASTE A BACKUP LINE (CTRL+V)"
+const MOBILE_RESTORE_CAPTION: String = "RESTORE  ·  PASTE A BACKUP LINE"
+const PASTE_TEXT: String = "PASTE FROM CLIPBOARD"
+## The page's clipboard read lands in this window variable (null while it is still pending).
+const PASTE_JS: String = "window.__idlePaste=null;navigator.clipboard.readText().then(function(t){window.__idlePaste=t}).catch(function(){window.__idlePaste=''})"
+const PASTE_POLL_S: float = 0.15
+const PASTE_TRIES: int = 40
 
 var _export: TextEdit
 var _import: TextEdit
 var _status: Label
 var _restore: Button
+var _restore_caption: Label
+var _paste: Button
 var _armed: bool = false
 var _arm_serial: int = 0
 
@@ -38,21 +47,51 @@ func build() -> void:
 	copy.pressed.connect(_on_copy)
 	body.add_child(copy)
 	body.add_child(HoloRule.new())
-	body.add_child(_caption("RESTORE  ·  PASTE A BACKUP LINE (CTRL+V)"))
+	_restore_caption = _caption(RESTORE_CAPTION)
+	body.add_child(_restore_caption)
 	_import = _box(true)
 	_import.gui_input.connect(_on_import_input)
 	body.add_child(_import)
-	var row := HBoxContainer.new()
+	# A phone has no Ctrl+V: the mobile layout reads the clipboard with a button instead.
+	_paste = Button.new()
+	_paste.text = PASTE_TEXT
+	_paste.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_paste.pressed.connect(_on_paste)
+	body.add_child(_paste)
+	var row := flow_box()
 	body.add_child(row)
 	_restore = Button.new()
 	_restore.pressed.connect(_on_restore)
 	row.add_child(_restore)
-	_status = Label.new()
+	_status = wrapped(Label.new())
 	_status.theme_type_variation = &"Small"
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(_status)
 	closed.connect(_disarm)
+
+
+func apply_layout() -> void:
+	var touch := Layout.mobile
+	_paste.visible = touch and OS.has_feature("web")
+	_restore_caption.text = MOBILE_RESTORE_CAPTION if touch else RESTORE_CAPTION
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if Layout.narrow() else HORIZONTAL_ALIGNMENT_RIGHT
+
+
+## Asks the page for the clipboard (the browser may ask the player first), then fills the box.
+func _on_paste() -> void:
+	Audio.play_sfx(&"click")
+	JavaScriptBridge.eval(PASTE_JS)
+	_status.text = "Reading the clipboard..."
+	for _i: int in PASTE_TRIES:
+		await get_tree().create_timer(PASTE_POLL_S).timeout
+		var got: Variant = JavaScriptBridge.eval("window.__idlePaste")
+		if got == null:
+			continue
+		var text := str(got).strip_edges()
+		_import.text = text
+		_status.text = "Pasted." if not text.is_empty() else "Nothing to paste (or the browser said no)."
+		return
+	_status.text = "The browser did not answer."
 
 
 func refresh() -> void:
@@ -108,7 +147,7 @@ func _disarm() -> void:
 
 
 func _caption(text: String) -> Label:
-	var label := Label.new()
+	var label := wrapped(Label.new())
 	label.theme_type_variation = &"SubHeader"
 	label.text = text
 	return label

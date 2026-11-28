@@ -21,7 +21,7 @@ func frame_size() -> Vector2:
 
 
 func build() -> void:
-	_status = Label.new()
+	_status = wrapped(Label.new())
 	_status.theme_type_variation = &"SubHeader"
 	body.add_child(_status)
 	_bar = StatBar.new()
@@ -69,7 +69,7 @@ func _tier_text(by_tier: Dictionary) -> String:
 
 
 func _line(text: String, color: Color = Palette.color(Palette.TEXT)) -> void:
-	var label := Label.new()
+	var label := wrapped(Label.new())
 	label.theme_type_variation = &"NameLabel"
 	label.text = text
 	label.add_theme_color_override(&"font_color", color)

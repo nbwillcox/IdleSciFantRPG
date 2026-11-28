@@ -13,8 +13,20 @@ extends Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	material = UiTheme.glass_material if frosted else UiTheme.glass_solid_material
+	_pick_material()
+	Settings.changed.connect(_on_setting_changed)
 	resized.connect(queue_redraw)
+
+
+## Reduce effects swaps the blur for the plain glass (no screen read).
+func _pick_material() -> void:
+	var blur := frosted and not Settings.get_bool(Settings.REDUCE_EFFECTS)
+	material = UiTheme.glass_material if blur else UiTheme.glass_solid_material
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == Settings.REDUCE_EFFECTS:
+		_pick_material()
 
 
 func _draw() -> void:

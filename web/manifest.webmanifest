@@ -1,0 +1,14 @@
+{
+	"name": "Idle SciFi RPG",
+	"short_name": "Idle SciFi RPG",
+	"description": "Endless idle sci-fantasy roguelite.",
+	"start_url": "./",
+	"scope": "./",
+	"display": "fullscreen",
+	"background_color": "#0b0f1e",
+	"theme_color": "#0b0f1e",
+	"icons": [
+		{ "src": "index.icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "index.apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+	]
+}

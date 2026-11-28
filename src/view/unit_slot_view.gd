@@ -5,6 +5,21 @@ extends Control
 
 const EMPTY_TEXT: String = ""
 const EMPTY_ALPHA: float = 1.0
+## The scene's layout (field scale 1): name, shield bar, HP bar, ATB bar, top to bottom.
+const NAME_TOP: float = 192.0
+const NAME_HEIGHT: float = 30.0
+const BAR_LEFT: float = 30.0
+const BAR_RIGHT: float = 270.0
+const SHIELD_TOP: float = 224.0
+const SHIELD_HEIGHT: float = 3.0
+const HP_TOP: float = 230.0
+const HP_HEIGHT: float = 8.0
+const ATB_GAP: float = 5.0
+const ATB_HEIGHT: float = 4.0
+## On a field scaled down for a phone the name grows back to the font floor (and may run past
+## the slot by NAME_OVERHANG a side); the bars thicken up to BAR_GROW_MAX times.
+const NAME_OVERHANG: float = 70.0
+const BAR_GROW_MAX: float = 1.75
 
 @onready var sprite: UnitSprite = $Sprite
 @onready var _name_label: Label = $NameLabel
@@ -18,6 +33,43 @@ var max_hp: int = 1
 var hp: int = 0
 var is_enemy: bool = false
 var shield: int = 0
+
+
+## Keeps the name and bars readable on a field drawn at `field_scale` (the mobile layout):
+## the name is never smaller than `font_floor` logical pixels on screen. Scale 1 (desktop) is
+## the scene's own layout.
+func set_field_scale(field_scale: float, font_floor: int) -> void:
+	var base := Palette.THEME.get_font_size(&"font_size", &"NameLabel")
+	var font_px := base
+	if field_scale < 1.0 and font_floor > 0:
+		font_px = maxi(base, ceili(font_floor / field_scale))
+	var grow := float(font_px) / float(base)
+	if grow <= 1.0:
+		_name_label.remove_theme_font_size_override(&"font_size")
+		_name_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		_span(_name_label, 0.0, size.x, NAME_TOP, NAME_HEIGHT)
+		_span(_shield_bar, BAR_LEFT, BAR_RIGHT, SHIELD_TOP, SHIELD_HEIGHT)
+		_span(_hp_bar, BAR_LEFT, BAR_RIGHT, HP_TOP, HP_HEIGHT)
+		_span(_atb_bar, BAR_LEFT, BAR_RIGHT, HP_TOP + HP_HEIGHT + ATB_GAP, ATB_HEIGHT)
+		return
+	var bars := minf(grow, BAR_GROW_MAX)
+	_name_label.add_theme_font_size_override(&"font_size", font_px)
+	_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var y := NAME_TOP - 2.0
+	_span(_name_label, -NAME_OVERHANG, size.x + NAME_OVERHANG, y, NAME_HEIGHT * grow)
+	y += NAME_HEIGHT * grow + 2.0
+	_span(_shield_bar, BAR_LEFT, BAR_RIGHT, y, SHIELD_HEIGHT * bars)
+	y += SHIELD_HEIGHT * bars + 3.0
+	_span(_hp_bar, BAR_LEFT, BAR_RIGHT, y, HP_HEIGHT * bars)
+	y += HP_HEIGHT * bars + ATB_GAP
+	_span(_atb_bar, BAR_LEFT, BAR_RIGHT, y, ATB_HEIGHT * bars)
+
+
+func _span(control: Control, left: float, right: float, top: float, height: float) -> void:
+	control.offset_left = left
+	control.offset_right = right
+	control.offset_top = top
+	control.offset_bottom = top + height
 
 
 ## Party slots show a faint ground ring; enemy slots hide.

@@ -26,6 +26,45 @@ const FX_SIZE_MAX: float = 1.5
 const ENEMY_WARP_S: float = 0.35
 const BOSS_WARP_S: float = 1.1
 const SUMMON_WARP_S: float = 0.5
+## Mobile layout (ARCHITECTURE.md section 12; Layout says when). A phone held upright: a status
+## strip on top, the action dock at the bottom under a one-line log ticker, enemies above the
+## party. A phone on its side: one top bar (status, actions, pause), the ticker at the bottom,
+## and the desktop formation scaled to fit.
+const PAUSE_ICON: Texture2D = preload("res://assets/ui/icons/pause.svg")
+const STRIP_HEIGHT: float = 72.0
+const TICKER_HEIGHT: float = 44.0
+const TICKER_OPEN_HEIGHT: float = 150.0
+const DOCK_PAD: float = 6.0
+const FIELD_GAP: float = 4.0
+const MOBILE_STAGE_SIZE: int = 26
+const STAGE_WIDTH: float = 190.0
+const GOLD_WIDTH: float = 230.0
+const COIN_PX: float = 28.0
+const FIELD_SIZE: Vector2 = Vector2(1920, 1080)
+const FIELD_SCALE_MAX: float = 1.25
+## The desktop formation's box in the field (every slot, and a boss's art), fitted to a phone on
+## its side.
+const FORMATION_RECT: Rect2 = Rect2(230, 100, 1540, 836)
+## Floating numbers follow the field's scale by this much (they stay large enough to read).
+const NUMBER_SCALE_BOOST: float = 1.45
+const NUMBER_SCALE_MIN: float = 0.62
+const STRIP_ICON_PX: int = 40
+## The upright formation, in a box this size centered in the field: enemies above (back row,
+## then the front three with the middle one forward), the party below (front pair, back pair).
+const PORTRAIT_BOX: Vector2 = Vector2(700, 1144)
+const PORTRAIT_PARTY: Array[Vector2] = [Vector2(95, 590), Vector2(35, 860), Vector2(365, 590), Vector2(425, 860)]
+const PORTRAIT_ENEMIES: Array[Vector2] = [Vector2(200, 300), Vector2(50, 0), Vector2(350, 0), Vector2(0, 250), Vector2(400, 250)]
+const PORTRAIT_BOSS: Vector2 = Vector2(200, 300)
+const SOUND_HINT_TEXT: String = "CLICK ANYWHERE TO TURN ON SOUND"
+const MOBILE_SOUND_HINT_TEXT: String = "TAP ANYWHERE FOR SOUND"
+const PAUSE_TIP: String = "Pause: resume, records, settings, save and exit."
+## Long-press tips for the dock on the mobile layout (no keys to name there).
+const MOBILE_TIPS: Dictionary[StringName, String] = {
+	Bindings.GEAR: "Gear: see what each unit wears, equip pieces from the bag, sell junk.",
+	Bindings.UPGRADES: "Upgrades: buy permanent boosts, hire units, pick who fights.",
+	Bindings.ASCENSION: "Ascend: start over from stage 1 with a permanent bonus, and spend Rift Shards.",
+}
+const MOBILE_SPEED_TIP: String = "Speed: tap to step through the speeds."
 
 @onready var _party_root: Control = $Field/Party
 @onready var _enemy_root: Control = $Field/Enemies
@@ -93,6 +132,19 @@ var _blitz_callout: BlitzCallout
 ## the menu's width with them.
 var _nav_words: Dictionary[Button, String] = {}
 var _menu_full_width: float = 0.0
+## Mobile layout pieces, and each moved control's desktop place (anchors and offsets).
+var _pause_button: Button
+var _pause_panel: PauseView
+var _dock_glass: GlassPanel
+var _desktop_place: Dictionary[Control, PackedFloat32Array] = {}
+var _party_home: Array[Vector2] = []
+var _enemy_home: Array[Vector2] = []
+var _boss_slot: UnitSlotView
+var _log_open: bool = false
+var _bar_bottom: float = 0.0
+## Buttons the mobile layout moves into the pause menu (their hotkeys still work).
+var _stowed: Array[Button] = []
+var _nav_icons: Dictionary[Button, Texture2D] = {}
 
 
 func _ready() -> void:
@@ -126,6 +178,9 @@ func _ready() -> void:
 	_defeat_fx.finished.connect(_on_boss_defeat_finished)
 	for slot: UnitSlotView in _enemy_slots:
 		_slot_home[slot] = slot.position
+		_enemy_home.append(slot.position)
+	for slot: UnitSlotView in _party_slots:
+		_party_home.append(slot.position)
 	_boss_card = BossCard.new()
 	_boss_card.name = "BossCard"
 	$Overlays.add_sibling(_boss_card)
@@ -170,6 +225,7 @@ func _ready() -> void:
 	_setup_blitz()
 	_top_bar.resized.connect(_fit_top_bar)
 	_measure_top_bar()
+	_setup_mobile()
 
 
 ## Battle hotkeys (Bindings) act here, before menu navigation sees the input. An input that
@@ -178,6 +234,7 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if _sound_hint.visible and (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch):
 		_sound_hint.visible = false
+		_log.visible = true
 	if event is InputEventMouse:
 		return
 	for action: StringName in Bindings.BATTLE:
@@ -233,8 +290,10 @@ func _setup_hotkeys() -> void:
 func _refresh_hotkey_hints() -> void:
 	for action: StringName in _hotkeys:
 		_hotkeys[action].tooltip_text = "%s (%s)" % [Bindings.NAMES[action], Bindings.label(action)]
-	_speed_bar.set_hint("Speed (%s faster, %s slower)" % [Bindings.label(Bindings.SPEED_UP),
-		Bindings.label(Bindings.SPEED_DOWN)])
+		if Layout.mobile and MOBILE_TIPS.has(action):
+			_hotkeys[action].tooltip_text = MOBILE_TIPS[action]
+	_speed_bar.set_hint(MOBILE_SPEED_TIP if Layout.mobile else "Speed (%s faster, %s slower)" % [
+		Bindings.label(Bindings.SPEED_UP), Bindings.label(Bindings.SPEED_DOWN)])
 	_refresh_blitz()
 
 
@@ -251,7 +310,7 @@ func _press_hotkey(button: Button) -> void:
 		if open_panel == null or not _panel_for.values().has(open_panel):
 			return
 		open_panel.close()
-	if button.disabled or not button.is_visible_in_tree():
+	if button.disabled or (not button.is_visible_in_tree() and not _stowed.has(button)):
 		return
 	# In key mode, closing the panel hands focus back to this button.
 	if UiNav.keyboard:
@@ -307,6 +366,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_stage_label.text = "STAGE %d" % value
 			_boss_label.visible = boss
 			var regroup := _show_regroup(ev)
+			_place_chips()
 			_log.push_line("Stage %d%s begins%s." % [value, " boss fight" if boss else "", " (%s)" % regroup.to_lower() if regroup != "" else ""])
 		BattleEvent.SPAWN:
 			_spawn(ev, src, dst, value)
@@ -368,6 +428,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 				target.knock_out()
 				if _boss_ids.has(dst):
 					_begin_boss_defeat(target)
+					Layout.haptic(Layout.HAPTIC_STRONG)
 				else:
 					_sparks.spawn(HitSparkPool.Kind.KO, target.spark_anchor() - _sparks.global_position, _enemy_ids.has(dst), _fx_size(target))
 			_log.push_line("%s is down." % _name(dst))
@@ -402,6 +463,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 				if def.id == env:
 					_log.push_line("New environment unlocked: %s." % UiFormat.colored(def.display_name, Palette.color(Palette.CYAN)))
 		BattleEvent.ASCEND:
+			Layout.haptic(Layout.HAPTIC_STRONG)
 			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%d Rift Shards." % [value, Game.state.stage.stage, src])
 			if value == Data.balance.blitz_unlock_ascensions:
 				_log.push_line("%s unlocked: rush every stage to the next boss (%s)." % [UiFormat.colored("Blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.BLITZ)])
@@ -460,7 +522,8 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 		_boss_ids[id] = true
 	var slot := slots[slot_index]
 	if boss and enemy:
-		slot.position = BOSS_SLOT_POSITION
+		_boss_slot = slot
+		slot.position = _boss_position()
 	slot.occupy(id, name_text, tag, enemy, boss, max_hp, art)
 	slot.tooltip_text = _slot_tooltip(def_id, enemy, boss, slot_index)
 	_slots_by_id[id] = slot
@@ -481,7 +544,7 @@ func _warp_in(slot: UnitSlotView, boss: bool, summoned: bool) -> void:
 
 ## Effect scale for a slot: its drawn art's height against a regular unit's.
 func _fx_size(slot: UnitSlotView) -> float:
-	return clampf(slot.sprite.art_rect().size.y / FX_REFERENCE_PX, FX_SIZE_MIN, FX_SIZE_MAX)
+	return clampf(slot.sprite.art_rect().size.y / FX_REFERENCE_PX, FX_SIZE_MIN, FX_SIZE_MAX) * _field.scale.x
 
 
 ## A skill or status effect on `slot` (its art's middle and its feet).
@@ -512,6 +575,8 @@ func _slot_tooltip(def_id: StringName, enemy: bool, boss: bool, slot_index: int)
 
 func _on_drop(ev: Dictionary, tier: int) -> void:
 	var name := GearText.log_name(ev[BattleEvent.KEY_DEF], tier, _stage, Data.catalog)
+	if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) or BattleEvent.has_flag(ev, BattleEvent.FLAG_FIRST):
+		Layout.haptic(Layout.HAPTIC_MEDIUM)
 	if BattleEvent.has_flag(ev, BattleEvent.FLAG_FIRST):
 		_log.push_line("[b]Something answers from the rift: an artifact.[/b]")
 	_log.push_line("Dropped %s." % name)
@@ -520,6 +585,7 @@ func _on_drop(ev: Dictionary, tier: int) -> void:
 func _refresh_gold() -> void:
 	if Game.state != null:
 		_gold_label.text = UiFormat.int_text(Game.state.gold)
+		_place_gold()
 		_fit_top_bar()
 
 
@@ -612,6 +678,7 @@ func _clear_field() -> void:
 		_info_tween = null
 	_boss_victory_pending = false
 	_boss_def = null
+	_boss_slot = null
 	for slot: UnitSlotView in _slot_home:
 		slot.position = _slot_home[slot]
 	_slots_by_id.clear()
@@ -651,6 +718,9 @@ func _fit_top_bar() -> void:
 		return
 	var gold_end := _gold_label.position.x + _gold_label.get_minimum_size().x + MENU_GAP_PX
 	var compact := _menu_full_width > _top_bar.size.x + _menu_bar.offset_right - gold_end
+	if Layout.upright():
+		# The dock: the words go when the buttons would not fit across the screen.
+		compact = _menu_full_width > _menu_bar.size.x
 	if compact != is_top_bar_compact():
 		_show_nav_words(not compact)
 
@@ -777,3 +847,252 @@ func _log_blitz_end(ev: Dictionary) -> void:
 			_log.push_line("Blitz broken at stage %d after %d wins: the squad regroups." % [int(ev[BattleEvent.KEY_DST]), wins])
 		_:
 			_log.push_line("Blitz stopped after %d wins." % wins)
+
+
+# --- Mobile layout -------------------------------------------------------------------------
+
+## Builds the pieces only the mobile layout shows (pause button and menu, dock glass), notes
+## where the desktop layout keeps everything, and lays the screen out for the current layout.
+func _setup_mobile() -> void:
+	for control: Control in [_top_bar, $TopBar/Glass, _stage_label, _boss_label, _regroup_label, _coin, _gold_label,
+			_menu_bar, $LogPanel, _log, _sound_hint, _field]:
+		_desktop_place[control] = PackedFloat32Array([control.anchor_left, control.anchor_top, control.anchor_right,
+			control.anchor_bottom, control.offset_left, control.offset_top, control.offset_right, control.offset_bottom])
+	_dock_glass = GlassPanel.new()
+	_dock_glass.name = "DockGlass"
+	_dock_glass.frosted = false
+	_dock_glass.visible = false
+	_top_bar.add_child(_dock_glass)
+	_top_bar.move_child(_dock_glass, 1)
+	_pause_button = Button.new()
+	_pause_button.name = "PauseButton"
+	_pause_button.theme_type_variation = &"NavButton"
+	_pause_button.icon = PAUSE_ICON
+	_pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_button.tooltip_text = PAUSE_TIP
+	_pause_button.focus_mode = Control.FOCUS_NONE
+	_pause_button.visible = false
+	_pause_button.pressed.connect(Audio.play_sfx.bind(&"click"))
+	_pause_button.pressed.connect(_open_pause)
+	_top_bar.add_child(_pause_button)
+	_pause_panel = PauseView.new()
+	_pause_panel.name = "Pause"
+	$Overlays.add_child(_pause_panel)
+	_pause_panel.chosen.connect(_on_pause_choice)
+	$LogPanel.gui_input.connect(_on_log_input)
+	_stowed = [_records_button, _settings_button]
+	for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button, _auto_button, _pause_button]:
+		_nav_icons[button] = button.icon
+	Layout.changed.connect(_apply_layout)
+	_apply_layout()
+
+
+func _open_pause() -> void:
+	_pause_panel.open()
+
+
+func pause_button() -> Button:
+	return _pause_button
+
+
+func pause_panel() -> PauseView:
+	return _pause_panel
+
+
+func _on_pause_choice(id: StringName) -> void:
+	match id:
+		PauseView.GEAR:
+			_gear_panel.open()
+		PauseView.RECORDS:
+			_records_panel.open()
+		PauseView.SETTINGS:
+			_settings_panel.open()
+		PauseView.CONTROLS:
+			_controls_panel.open()
+		PauseView.MAIN_MENU:
+			_go_to_title()
+
+
+## A tap on the ticker opens it into the full log; another closes it.
+func _on_log_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if not Layout.mobile or click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_log_open = not _log_open
+	Audio.play_sfx(&"click")
+	_apply_layout()
+
+
+func is_log_open() -> bool:
+	return _log_open
+
+
+## Where the usable field starts under the top bar or strip (floating numbers stop here).
+func bar_bottom() -> float:
+	return _bar_bottom
+
+
+func _place(control: Control, anchors: Rect2, left: float, top: float, right: float, bottom: float) -> void:
+	control.anchor_left = anchors.position.x
+	control.anchor_top = anchors.position.y
+	control.anchor_right = anchors.end.x
+	control.anchor_bottom = anchors.end.y
+	control.offset_left = left
+	control.offset_top = top
+	control.offset_right = right
+	control.offset_bottom = bottom
+
+
+func _restore_place(control: Control) -> void:
+	var p := _desktop_place[control]
+	_place(control, Rect2(p[0], p[1], p[2] - p[0], p[3] - p[1]), p[4], p[5], p[6], p[7])
+
+
+## Lays the battle screen out for the current layout. Desktop: everything back where the scene
+## put it. Mobile: the strip, dock, ticker, and a field scaled (and, upright, re-formed) to fit.
+func _apply_layout() -> void:
+	var mobile := Layout.mobile
+	var narrow := Layout.upright()
+	_shake_left = 0.0
+	set_process(false)
+	_pause_button.visible = mobile
+	_dock_glass.visible = narrow
+	_speed_bar.set_compact(mobile)
+	for button: Button in _stowed:
+		button.visible = not mobile
+	($TopBar/MenuBar/Divider as Control).visible = not mobile
+	($TopBar/MenuBar/Divider2 as Control).visible = not mobile
+	for button: Button in _nav_icons:
+		button.icon = Layout.sharp_icon(_nav_icons[button])
+	_pause_button.add_theme_constant_override(&"icon_max_width", STRIP_ICON_PX)
+	for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button, _auto_button]:
+		button.theme_type_variation = &"DockButton" if mobile else &"NavButton"
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if narrow else HORIZONTAL_ALIGNMENT_LEFT
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if narrow else VERTICAL_ALIGNMENT_CENTER
+	_speed_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+	_top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE if mobile else Control.MOUSE_FILTER_STOP
+	($LogPanel as Control).mouse_filter = Control.MOUSE_FILTER_STOP if mobile else Control.MOUSE_FILTER_IGNORE
+	($LogPanel as Control).clip_contents = mobile
+	_sound_hint.text = MOBILE_SOUND_HINT_TEXT if mobile else SOUND_HINT_TEXT
+	_sound_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if mobile else HORIZONTAL_ALIGNMENT_RIGHT
+	_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if narrow else HORIZONTAL_ALIGNMENT_LEFT
+	if mobile:
+		_stage_label.add_theme_font_size_override(&"font_size", MOBILE_STAGE_SIZE)
+	else:
+		_stage_label.remove_theme_font_size_override(&"font_size")
+		_log_open = false
+	_log.tail = 1 if mobile and not _log_open else 0
+	if mobile:
+		_place_mobile(narrow)
+	else:
+		for control: Control in _desktop_place:
+			_restore_place(control)
+		_field.pivot_offset = Vector2.ZERO
+		_field.scale = Vector2.ONE
+		_bar_bottom = _desktop_place[_top_bar][7]
+		_blitz_callout.min_top = 0.0
+		($Backdrop as EnvBackdrop).place_label(EnvBackdrop.LABEL_MARGIN, true)
+	_log.visible = not (mobile and _sound_hint.visible)
+	_numbers.min_y = _bar_bottom
+	var fit := _field.scale.x
+	_numbers.size_scale = clampf(fit * NUMBER_SCALE_BOOST, NUMBER_SCALE_MIN, 1.0) if mobile else 1.0
+	_numbers.font_floor = Layout.token(&"font_min") if mobile else 0
+	for slot: UnitSlotView in _party_slots + _enemy_slots:
+		slot.set_field_scale(fit, Layout.token(&"font_min") if mobile else 0)
+	_place_slots(narrow)
+	_place_chips()
+	_place_gold()
+	if not _hotkeys.is_empty():
+		_refresh_hotkey_hints()
+	UiNav.link_row(UiNav.focusables(_menu_bar))
+	# Button sizes settle at the end of the frame (Layout grows them for thumbs): measure then.
+	_measure_top_bar.call_deferred()
+
+
+func _place_mobile(narrow: bool) -> void:
+	var view := Layout.viewport_size()
+	var inset := Layout.insets
+	var edge := Layout.margin()
+	var strip := inset.y + STRIP_HEIGHT
+	var dock_row := maxf(Layout.touch_primary(), _menu_bar.get_combined_minimum_size().y)
+	var dock := (dock_row + DOCK_PAD * 2.0 + inset.w) if narrow else 0.0
+	var ticker := TICKER_OPEN_HEIGHT if _log_open else TICKER_HEIGHT
+	var ticker_bottom := dock if narrow else inset.w
+	_bar_bottom = strip
+	# The bar hosts both the strip (top) and, upright, the dock (bottom), so it covers the screen
+	# and lets touches through; its glass is only the strip.
+	_place(_top_bar, Rect2(0, 0, 1, 1), 0, 0, 0, 0)
+	_place($TopBar/Glass, Rect2(0, 0, 1, 0), 0, 0, 0, strip)
+	_place(_dock_glass, Rect2(0, 1, 1, 0), 0, -dock, 0, 0)
+	var pause_w := Layout.touch_primary()
+	_place(_pause_button, Rect2(1, 0, 0, 0), -(inset.z + 4.0 + pause_w), inset.y, -(inset.z + 4.0), strip)
+	_place(_stage_label, Rect2(0, 0, 0, 0), inset.x + edge, inset.y + 4.0, inset.x + edge + STAGE_WIDTH, inset.y + 38.0)
+	if narrow:
+		# Gold sits right-aligned beside the pause button; the actions are the dock.
+		var gold_right := view.x - inset.z - 4.0 - pause_w - 12.0
+		_place(_gold_label, Rect2(0, 0, 0, 0), gold_right - GOLD_WIDTH, inset.y + 12.0, gold_right, inset.y + 60.0)
+		_place(_menu_bar, Rect2(0, 1, 1, 0), inset.x + 4.0, -(dock - DOCK_PAD), -(inset.z + 4.0), -(inset.w + DOCK_PAD))
+	else:
+		# One top bar: stage, gold, then the actions up to the pause button.
+		var gold_left := inset.x + edge + STAGE_WIDTH + COIN_PX + 12.0
+		_place(_gold_label, Rect2(0, 0, 0, 0), gold_left, inset.y + 12.0, gold_left + GOLD_WIDTH, inset.y + 60.0)
+		_place(_menu_bar, Rect2(1, 0, 0, 0), -(inset.z + 8.0 + pause_w) - 900.0, inset.y, -(inset.z + 8.0 + pause_w), strip)
+	_place($LogPanel, Rect2(0, 1, 1, 0), inset.x, -(ticker_bottom + ticker), -inset.z, -ticker_bottom)
+	_place(_log, Rect2(0, 0, 1, 1), 12.0, 8.0, -12.0, -6.0)
+	# The sound hint takes the ticker's line until the first tap (the field has no spare row).
+	_place(_sound_hint, Rect2(0, 1, 1, 0), inset.x, -(ticker_bottom + TICKER_HEIGHT), -inset.z, -ticker_bottom)
+	_blitz_callout.min_top = strip + 8.0
+	($Backdrop as EnvBackdrop).place_label(Vector2(inset.x + edge, strip + 4.0), not narrow)
+	# The field: the formation's box scaled into the room between the bars, about its middle.
+	var room := Rect2(inset.x, strip + FIELD_GAP, view.x - inset.x - inset.z,
+		view.y - strip - FIELD_GAP * 2.0 - ticker_bottom - TICKER_HEIGHT)
+	var box := Rect2(FIELD_SIZE * 0.5 - PORTRAIT_BOX * 0.5, PORTRAIT_BOX) if narrow else FORMATION_RECT
+	var fit := minf(minf(room.size.x / box.size.x, room.size.y / box.size.y), FIELD_SCALE_MAX)
+	var center := room.get_center() - (box.get_center() - FIELD_SIZE * 0.5) * fit
+	var shift := center - view * 0.5
+	_field.pivot_offset = FIELD_SIZE * 0.5
+	_field.scale = Vector2(fit, fit)
+	_place(_field, Rect2(0.5, 0.5, 0, 0), shift.x - FIELD_SIZE.x * 0.5, shift.y - FIELD_SIZE.y * 0.5,
+		shift.x + FIELD_SIZE.x * 0.5, shift.y + FIELD_SIZE.y * 0.5)
+
+
+## Where a boss stands in the current formation.
+func _boss_position() -> Vector2:
+	if Layout.upright():
+		return FIELD_SIZE * 0.5 - PORTRAIT_BOX * 0.5 + PORTRAIT_BOSS
+	return BOSS_SLOT_POSITION
+
+
+## Puts every slot where the current formation wants it (a boss stays on its spot).
+func _place_slots(narrow: bool) -> void:
+	var origin := FIELD_SIZE * 0.5 - PORTRAIT_BOX * 0.5
+	for i: int in _party_slots.size():
+		_party_slots[i].position = origin + PORTRAIT_PARTY[i] if narrow and i < PORTRAIT_PARTY.size() else _party_home[i]
+	for i: int in _enemy_slots.size():
+		var home := origin + PORTRAIT_ENEMIES[i] if narrow and i < PORTRAIT_ENEMIES.size() else _enemy_home[i]
+		_slot_home[_enemy_slots[i]] = home
+		_enemy_slots[i].position = home
+	if _boss_slot != null:
+		_boss_slot.position = _boss_position()
+
+
+## Mobile layout: the BOSS and REGROUP chips sit under the stage number.
+func _place_chips() -> void:
+	if not Layout.mobile or _desktop_place.is_empty():
+		return
+	var left := Layout.insets.x + Layout.margin()
+	var top := Layout.insets.y + 38.0
+	for chip: Label in [_boss_label, _regroup_label]:
+		var chip_size := chip.get_combined_minimum_size()
+		_place(chip, Rect2(0, 0, 0, 0), left, top, left + chip_size.x, top + chip_size.y)
+
+
+## Mobile layout: the coin sits just before the gold number (which is right-aligned upright).
+func _place_gold() -> void:
+	if not Layout.mobile or _desktop_place.is_empty():
+		return
+	var text_width := _gold_label.get_minimum_size().x
+	var text_left := _gold_label.offset_right - text_width if Layout.upright() else _gold_label.offset_left
+	var middle := (_gold_label.offset_top + _gold_label.offset_bottom) * 0.5
+	_place(_coin, Rect2(0, 0, 0, 0), text_left - COIN_PX - 8.0, middle - COIN_PX * 0.5, text_left - 8.0, middle + COIN_PX * 0.5)

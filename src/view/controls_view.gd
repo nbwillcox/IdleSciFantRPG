@@ -9,6 +9,10 @@ const FRAME: Vector2 = Vector2(1400, 700)
 const COLUMN_GAP: int = 64
 const NAME_WIDTH: float = 180.0
 const BIND_WIDTH: float = 190.0
+## The mobile layout stacks the two lists; when it is narrow their columns shrink to fit.
+const NARROW_COLUMN_GAP: int = 20
+const NARROW_NAME_WIDTH: float = 140.0
+const NARROW_BIND_WIDTH: float = 168.0
 const LISTEN_SECONDS: float = 6.0
 const LISTEN_KEY_TEXT: String = "PRESS A KEY"
 const LISTEN_PAD_TEXT: String = "PRESS A BUTTON"
@@ -23,6 +27,9 @@ var _reset: Button
 var _listen_action: StringName = &""
 var _listen_slot: Bindings.Slot = Bindings.Slot.KEY
 var _listen_serial: int = 0
+var _columns: BoxContainer
+var _name_cells: Array[Control] = []
+var _bind_cells: Array[Control] = []
 
 
 func title() -> String:
@@ -34,10 +41,10 @@ func frame_size() -> Vector2:
 
 
 func build() -> void:
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override(&"separation", COLUMN_GAP)
+	var columns := flow_box(Flow.STACK_MOBILE, COLUMN_GAP)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(columns)
+	_columns = columns
 	_list(columns, "MENUS", Bindings.MENU)
 	_list(columns, "BATTLE", Bindings.BATTLE)
 	var note := Label.new()
@@ -51,12 +58,25 @@ func build() -> void:
 	_reset.text = RESET_TEXT
 	_reset.pressed.connect(_on_reset)
 	row.add_child(_reset)
-	_status = Label.new()
+	_status = wrapped(Label.new())
 	_status.theme_type_variation = &"Small"
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(_status)
 	closed.connect(cancel_listening)
+
+
+func apply_layout() -> void:
+	var narrow := Layout.narrow()
+	_columns.add_theme_constant_override(&"separation", NARROW_COLUMN_GAP if Layout.mobile else COLUMN_GAP)
+	for cell: Control in _name_cells:
+		cell.custom_minimum_size = Vector2(NARROW_NAME_WIDTH if narrow else NAME_WIDTH, 0)
+	for cell: Control in _bind_cells:
+		var width := NARROW_BIND_WIDTH if narrow else BIND_WIDTH
+		if cell is Button:
+			(cell as Button).clip_text = narrow
+			Layout.set_min(cell, Vector2(width, 0))
+		else:
+			cell.custom_minimum_size = Vector2(width, 0)
 
 
 func refresh() -> void:
@@ -115,19 +135,25 @@ func _list(parent: Control, header_text: String, actions: Array[StringName]) -> 
 	parent.add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	header.add_child(_label(header_text, &"SubHeader", NAME_WIDTH))
-	header.add_child(_label("KEYBOARD", &"Small", BIND_WIDTH))
-	header.add_child(_label("CONTROLLER", &"Small", BIND_WIDTH))
+	_name_cells.append(_label(header_text, &"SubHeader", NAME_WIDTH))
+	header.add_child(_name_cells[-1])
+	for caption: String in ["KEYBOARD", "CONTROLLER"]:
+		_bind_cells.append(_label(caption, &"Small", BIND_WIDTH))
+		header.add_child(_bind_cells[-1])
 	for action: StringName in actions:
 		var row := HBoxContainer.new()
 		column.add_child(row)
-		row.add_child(_label(Bindings.NAMES[action], &"", NAME_WIDTH))
+		var name_cell := _label(Bindings.NAMES[action], &"", NAME_WIDTH)
+		name_cell.clip_text = true
+		_name_cells.append(name_cell)
+		row.add_child(name_cell)
 		for slot: Bindings.Slot in [Bindings.Slot.KEY, Bindings.Slot.PAD]:
 			var button := Button.new()
 			button.custom_minimum_size = Vector2(BIND_WIDTH, 0)
 			button.set_meta(UiNav.KEY_META, _key(action, slot))
 			button.pressed.connect(_listen.bind(action, slot))
 			row.add_child(button)
+			_bind_cells.append(button)
 			_buttons[_key(action, slot)] = button
 
 

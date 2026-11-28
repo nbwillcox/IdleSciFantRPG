@@ -11,8 +11,22 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 ## Stack
 
 - Godot 4.7.2 standard build, GDScript only
-- Compatibility renderer, 1920x1080 design
+- Compatibility renderer, 1920x1080 design on desktop; phones and tablets get their own layout
 - Web build (single-threaded) for GitHub Pages
+
+## Controls
+
+- **Mouse:** click the top bar (Gear, Upgrades, Ascend, the speeds, Blitz, Records, Settings). Hover a unit or a gear piece for its details.
+- **Keyboard / controller:** arrows or d-pad move, Enter or A confirms, Esc or B goes back. In battle: I / U / A / R open Gear, Upgrades, Ascension, Records; Esc or Start opens Settings; Page Up / Page Down (RT / LT) step the speed; B (Y) starts or stops a blitz, N (X) toggles auto blitz. Every binding can be changed in Settings → Keyboard and Controller.
+- **Phone or tablet (web build):** the game lays itself out for the screen, upright or sideways.
+  - Upright, the actions (Gear, Upgrades, Ascend, speed, Blitz, Auto) are a dock at the bottom and the log is a one-line ticker above it; tap the ticker to open the full log.
+  - Sideways, the actions sit in the top bar.
+  - The pause button (top right) opens the pause menu: Resume, Gear, Records, Settings, Keyboard and Controller, Save and Exit. The fight waits while it is open.
+  - The speed button steps 1x → 2x → 4x with each tap.
+  - Hold a finger on a unit, a gear row, or a button for its details (what hover shows on desktop).
+  - Drag any list to scroll it; a flick keeps it gliding.
+  - Settings has Reduce effects (on by default on phones) and Vibration (where the browser can vibrate).
+  - Add it to the home screen from the browser's menu to play full screen.
 
 ## Run
 
@@ -20,12 +34,12 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 - Tests (run `--import` once on a fresh clone so class names resolve):
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tests/run_all.gd`
-- Web export: `--headless --path . --export-release "Web" build/web/index.html`, then `--headless --path . --export-pack "Web Music" build/web/music.pck` (music loads after boot), then serve `build/web` with any static server.
+- Web export: `--headless --path . --export-release "Web" build/web/index.html`, then `--headless --path . --export-pack "Web Music" build/web/music.pck` (music loads after boot), copy `web/manifest.webmanifest` into `build/web`, then serve `build/web` with any static server.
 - Windows build: `--headless --path . --export-release "Windows Desktop" build/windows/IdleSciFiRPG.exe` (one self-contained exe). CI also attaches it to each workflow run as an artifact.
 - Sim cost: `-s res://tools/perf_report.gd` (microseconds per tick).
 - Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`; try a tuning without editing data with `--set=gold_base=6,regroup_victories=5` (integer fields of `data/balance.tres`).
 
-Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --ascensions=N --blitz --auto-blitz --offline=SECONDS --open=Gear|Recruit|Ascension|Settings --env=<id> --weather=N --tod=N` (`--blitz` starts a blitz rush at once and needs `--ascensions=1` or more; `--auto-blitz` turns auto blitz on and needs `--ascensions=2` or more). Any run-setup argument (or `--open=`) skips the title and starts a fresh run with saving turned off. `--title=starters|settings` opens that title-screen view; `--scheme=VIOLET` previews an accent scheme without saving it. `--nav=wake,down,right,accept,cancel` presses those keys after start-up (keyboard focus checks). Balance report: `--start=<unit id>` picks the first unit.
+Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --ascensions=N --blitz --auto-blitz --offline=SECONDS --open=Gear|Recruit|Ascension|Settings --env=<id> --weather=N --tod=N` (`--blitz` starts a blitz rush at once and needs `--ascensions=1` or more; `--auto-blitz` turns auto blitz on and needs `--ascensions=2` or more). Any run-setup argument (or `--open=`) skips the title and starts a fresh run with saving turned off. `--title=starters|settings` opens that title-screen view; `--scheme=VIOLET` previews an accent scheme without saving it. `--nav=wake,down,right,accept,cancel` presses those keys after start-up (keyboard focus checks). `--layout=mobile|desktop` forces the phone or desktop layout (the web build also reads `?layout=`). Balance report: `--start=<unit id>` picks the first unit.
 
 ## Content pipeline
 

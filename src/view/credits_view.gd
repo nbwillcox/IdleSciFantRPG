@@ -43,6 +43,16 @@ func build() -> void:
 	body.add_child(_text)
 
 
+## The mobile layout shows the whole text and lets the page scroll under the thumb (a text box
+## with its own scrollbar cannot be dragged).
+func apply_layout() -> void:
+	var mobile := Layout.mobile
+	_text.fit_content = mobile
+	_text.scroll_active = not mobile
+	_text.size_flags_vertical = Control.SIZE_FILL if mobile else Control.SIZE_EXPAND_FILL
+	_text.focus_mode = Control.FOCUS_NONE if mobile else Control.FOCUS_ALL
+
+
 func refresh() -> void:
 	var version := str(ProjectSettings.get_setting("application/config/version", ""))
 	_text.text = CREDITS % version + "\n" + Engine.get_license_text().strip_edges()

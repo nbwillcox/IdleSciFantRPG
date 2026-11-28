@@ -11,6 +11,7 @@ const VICTORY_TAG_TEXT: String = "STAGE %d  //  BOSS DEFEATED"
 const VICTORY_TEXT: String = "VICTORY"
 const FALLEN_TEXT: String = "%s has fallen."
 const NAME_FONT_SIZE: int = 72
+const NAME_FONT_MIN: int = 30 ## The mobile layout shrinks a long name to the screen, never below this.
 const TOP_SHARE: float = 0.36 ## Banner top, as a share of the control's height.
 const WIDTH: float = 1100.0
 const HEIGHT: float = 220.0
@@ -53,6 +54,13 @@ func _ready() -> void:
 	_flavor = _label(&"SubHeader")
 	_flavor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_flavor.custom_minimum_size = Vector2(WIDTH, 0.0)
+	resized.connect(_on_resized)
+
+
+## A card on screen follows the window (a phone turned mid-card).
+func _on_resized() -> void:
+	if visible:
+		_layout()
 
 
 func setup(hold_seconds: float) -> void:
@@ -115,7 +123,7 @@ func show_victory(def: EnemyDef, stage: int) -> void:
 	visible = true
 	modulate.a = 0.0
 	var still := Settings.get_bool(Settings.REDUCE_MOTION)
-	_name.pivot_offset = Vector2(WIDTH, _name.get_combined_minimum_size().y) * 0.5
+	_name.pivot_offset = Vector2(_box.size.x, _name.get_combined_minimum_size().y) * 0.5
 	_name.scale = Vector2.ONE * (1.0 if still else VICTORY_GROW)
 	_tween = create_tween()
 	_tween.set_parallel(true)
@@ -158,10 +166,24 @@ func _restyle(token: StringName, victory: bool) -> void:
 
 
 ## Centers the text block inside the band (sized to its content, so it never drifts).
+## The mobile layout narrows the block to the screen and shrinks the name to fit it.
 func _layout() -> void:
+	var width := WIDTH
+	var name_size := NAME_FONT_SIZE
+	if Layout.mobile:
+		width = minf(WIDTH, size.x - 2.0 * Layout.margin())
+		var wide := _name.get_theme_font(&"font").get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT_SIZE).x
+		if wide > width:
+			name_size = maxi(NAME_FONT_MIN, int(floorf(NAME_FONT_SIZE * width / wide)))
+	_name.add_theme_font_size_override(&"font_size", name_size)
+	_name.clip_text = Layout.mobile
+	# A phone wraps the flavor line instead of trimming it.
+	_flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if Layout.mobile else TextServer.AUTOWRAP_OFF
+	_flavor.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if Layout.mobile else TextServer.OVERRUN_TRIM_ELLIPSIS
+	_flavor.custom_minimum_size = Vector2(width, 0.0)
 	_box.reset_size()
-	_box.size = Vector2(WIDTH, _box.get_combined_minimum_size().y)
-	_box.position = Vector2((size.x - WIDTH) * 0.5, size.y * TOP_SHARE + (HEIGHT - _box.size.y) * 0.5)
+	_box.size = Vector2(width, _box.get_combined_minimum_size().y)
+	_box.position = Vector2((size.x - width) * 0.5, size.y * TOP_SHARE + (HEIGHT - _box.size.y) * 0.5)
 	queue_redraw()
 
 

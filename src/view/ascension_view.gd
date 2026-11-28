@@ -11,6 +11,7 @@ const EMBLEM: Texture2D = preload("res://assets/ui/icons/ascend.svg")
 const EMBLEM_SIZE: Vector2 = Vector2(84, 84)
 const PROGRESS_HEIGHT: float = 6.0
 const PERK_GAP: int = 12
+const ASCEND_HEIGHT: float = 64.0
 
 var _status: Label
 var _bonus: Label
@@ -41,17 +42,17 @@ func build() -> void:
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(info)
-	_status = _label(&"SubHeader")
-	_bonus = _label(&"NameLabel")
-	_shards = _label(&"CapsLabel")
+	_status = wrapped(_label(&"SubHeader"))
+	_bonus = wrapped(_label(&"NameLabel"))
+	_shards = wrapped(_label(&"CapsLabel"))
 	_shards.add_theme_font_size_override(&"font_size", 22)
 	info.add_child(_status)
 	info.add_child(_bonus)
 	info.add_child(_shards)
-	var resets := _label(&"Small")
+	var resets := wrapped(_label(&"Small"))
 	resets.text = RESETS_TEXT
 	info.add_child(resets)
-	var keeps := _label(&"Small")
+	var keeps := wrapped(_label(&"Small"))
 	keeps.text = KEEPS_TEXT
 	info.add_child(keeps)
 	_lore = _label(&"LogLabel")
@@ -59,11 +60,11 @@ func build() -> void:
 	_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(_lore)
 	body.add_child(HoloRule.new())
-	var perk_header := _label(&"SubHeader")
+	var perk_header := wrapped(_label(&"SubHeader"))
 	perk_header.text = "RIFT PERKS  ·  BOUGHT WITH SHARDS, KEPT FOREVER"
 	body.add_child(perk_header)
-	var perks := HBoxContainer.new()
-	perks.add_theme_constant_override(&"separation", PERK_GAP)
+	# A row of cards on desktop; a list on the mobile layout.
+	var perks := flow_box(Flow.STACK_MOBILE, PERK_GAP)
 	perks.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(perks)
 	for def: RiftPerkDef in Data.catalog.perks:
@@ -74,9 +75,15 @@ func build() -> void:
 	_progress.custom_minimum_size = Vector2(0, PROGRESS_HEIGHT)
 	body.add_child(_progress)
 	_button = Button.new()
-	_button.custom_minimum_size = Vector2(0, 64)
+	_button.custom_minimum_size = Vector2(0, ASCEND_HEIGHT)
 	_button.pressed.connect(_on_pressed)
 	body.add_child(_button)
+
+
+## The Ascend button is a primary action: taller on the mobile layout.
+func apply_layout() -> void:
+	Layout.set_min(_button, Vector2(0, maxf(ASCEND_HEIGHT, Layout.touch_primary())))
+	_emblem.visible = not Layout.narrow()
 
 
 func open() -> void:
@@ -114,8 +121,13 @@ func _perk_card(def: RiftPerkDef) -> Control:
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"CardPanel"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Desktop: text over the buy button. Mobile layout: text beside it.
+	var outer := flow_box(Flow.ROW_MOBILE)
+	card.add_child(outer)
 	var column := VBoxContainer.new()
-	card.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(column)
 	var name_label := _label(&"NameLabel")
 	name_label.text = def.display_name
 	column.add_child(name_label)
@@ -130,7 +142,7 @@ func _perk_card(def: RiftPerkDef) -> Control:
 	var buy := Button.new()
 	buy.pressed.connect(Game.buy_perk.bind(def.id))
 	buy.pressed.connect(Audio.play_sfx.bind(&"click"))
-	column.add_child(buy)
+	outer.add_child(buy)
 	_perk_buttons[def.id] = buy
 	card.tooltip_text = def.description
 	return card

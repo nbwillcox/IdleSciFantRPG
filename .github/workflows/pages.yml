@@ -51,6 +51,7 @@ jobs:
           mkdir -p build/web
           ./godot --headless --path . --export-release "Web" build/web/index.html
           ./godot --headless --path . --export-pack "Web Music" build/web/music.pck
+          cp web/manifest.webmanifest build/web/
 
       - name: Build art gallery (every image under assets/, served at /gallery/)
         run: ./godot --headless --path . -s res://tools/gen_gallery.gd -- --out=build/web/gallery

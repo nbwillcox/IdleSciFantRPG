@@ -23,6 +23,13 @@ const MENU_PADDING: int = 22
 const ARM_SECONDS: float = 4.0
 const NEW_TEXT: String = "NEW GAME"
 const NEW_ARMED_TEXT: String = "ERASE RUN AND START OVER?"
+## Mobile layout (Layout): the logo and menu center on the screen (side by side on a phone held
+## sideways), the logo shrinks, and the menu narrows to the safe area.
+const MOBILE_TITLE_SIZE: int = 58
+const MOBILE_GAP: int = 28
+const SIDE_MENU_WIDTH: float = 400.0
+const SIDE_MENU_MIN: float = 300.0
+const MOBILE_TITLE_MIN: int = 36
 
 var _backdrop: TitleBackdrop
 var _continue: Button
@@ -41,6 +48,10 @@ var _footer: Label
 var _new_armed: bool = false
 var _arm_serial: int = 0
 var _seed: int = 0
+var _stack: BoxContainer
+var _title_label: Label
+var _rule: HoloRule
+var _menu_column: VBoxContainer
 
 
 func _ready() -> void:
@@ -56,9 +67,11 @@ func _ready() -> void:
 	if env != null:
 		_backdrop.plate = env.plate
 		Audio.play_family(env.music_family)
-	var stack := VBoxContainer.new()
+	var stack := BoxContainer.new()
+	stack.vertical = true
 	stack.add_theme_constant_override(&"separation", LOGO_GAP)
 	add_child(stack)
+	_stack = stack
 	_build_logo(stack)
 	_build_menu(stack)
 	# Logo and menu sit as one block, centered vertically on the left, at any aspect ratio.
@@ -94,6 +107,8 @@ func _ready() -> void:
 		panel.visibility_changed.connect(_on_panel_visibility.bind(panel))
 	_refresh_menu()
 	UiNav.enter(_menu)
+	Layout.changed.connect(_apply_layout)
+	_apply_layout()
 	_fade_in()
 	# Dev-only previews: --title=starters or --title=settings.
 	match Game.dev_arg("--title="):
@@ -103,6 +118,66 @@ func _ready() -> void:
 				_on_new_game()
 		"settings":
 			_on_settings()
+
+
+## Desktop: the block sits on the left, as built. Mobile layout: centered in the safe area,
+## side by side on a phone held sideways, with a smaller logo and wrapping menu entries.
+func _apply_layout() -> void:
+	var mobile := Layout.mobile
+	var narrow := Layout.upright()
+	var safe := Layout.safe_rect()
+	var menu_width := MENU_WIDTH
+	var title_size := MOBILE_TITLE_SIZE
+	if narrow:
+		menu_width = minf(MENU_WIDTH, safe.size.x - 2.0 * (Layout.margin() + MENU_PADDING))
+	elif mobile:
+		# Side by side: the menu and the logo split the room, and the logo shrinks to its half.
+		var room := safe.size.x - 2.0 * Layout.margin() - MOBILE_GAP - 2.0 * MENU_PADDING
+		menu_width = clampf(room * 0.5, SIDE_MENU_MIN, SIDE_MENU_WIDTH)
+		var logo_room := room - menu_width - MENU_PADDING
+		var wide := _title_label.get_theme_font(&"font").get_string_size(GAME_TITLE, HORIZONTAL_ALIGNMENT_LEFT, -1, MOBILE_TITLE_SIZE).x
+		if wide > logo_room:
+			title_size = maxi(MOBILE_TITLE_MIN, int(floorf(MOBILE_TITLE_SIZE * logo_room / wide)))
+	_stack.vertical = not mobile or narrow
+	_stack.add_theme_constant_override(&"separation", MOBILE_GAP if mobile else LOGO_GAP)
+	_menu_column.custom_minimum_size = Vector2(menu_width, 0)
+	_rule.custom_minimum_size = Vector2(menu_width if narrow or not mobile else 0.0, 2)
+	_logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER if mobile and not narrow else Control.SIZE_FILL
+	_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER if mobile and not narrow else Control.SIZE_FILL
+	if mobile:
+		_title_label.add_theme_font_size_override(&"font_size", title_size)
+	else:
+		_title_label.remove_theme_font_size_override(&"font_size")
+	for button: Control in _menu_buttons:
+		(button as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if mobile else TextServer.AUTOWRAP_OFF
+	_continue_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if mobile else TextServer.AUTOWRAP_OFF
+	_stack.reset_size()
+	if mobile:
+		_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+		var nudge := Vector2(safe.get_center() - Layout.viewport_size() * 0.5)
+		_stack.offset_left += nudge.x
+		_stack.offset_right += nudge.x
+		_stack.offset_top += nudge.y
+		_stack.offset_bottom += nudge.y
+	else:
+		# Desktop places the block as it always has: sized with Continue showing, so the menu
+		# does not move between a first visit and a return.
+		var detail_row := _continue_detail.get_parent() as Control
+		var had_save := _continue.visible
+		_continue.visible = true
+		detail_row.visible = true
+		_stack.reset_size()
+		_stack.grow_horizontal = Control.GROW_DIRECTION_END
+		_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, int(MENU_LEFT) - MENU_PADDING)
+		_continue.visible = had_save
+		detail_row.visible = had_save
+	_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, FOOTER_MARGIN if not mobile else int(Layout.margin()))
+	if mobile:
+		_footer.offset_left -= Layout.insets.z
+		_footer.offset_right -= Layout.insets.z
+		_footer.offset_top -= Layout.insets.w
+		_footer.offset_bottom -= Layout.insets.w
 
 
 func _build_logo(parent: Control) -> void:
@@ -125,11 +200,13 @@ func _build_logo(parent: Control) -> void:
 	holo.shader = HOLO_TEXT
 	title.material = holo
 	logo.add_child(title)
+	_title_label = title
 	UiTheme.applied.connect(_tint_logo.bind(holo))
 	_tint_logo(holo)
 	var rule := HoloRule.new()
 	rule.custom_minimum_size = Vector2(MENU_WIDTH, 2)
 	logo.add_child(rule)
+	_rule = rule
 	var tagline := Label.new()
 	tagline.theme_type_variation = &"SubHeader"
 	tagline.text = GAME_TAGLINE
@@ -152,8 +229,10 @@ func _build_menu(parent: Control) -> void:
 	column.custom_minimum_size = Vector2(MENU_WIDTH, 0)
 	column.add_theme_constant_override(&"separation", 4)
 	panel.add_child(column)
+	_menu_column = column
 	_continue = _menu_button(column, "CONTINUE", _on_continue)
 	_continue_detail = Label.new()
+	_continue_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_continue_detail.theme_type_variation = &"Small"
 	_continue_detail.add_theme_constant_override(&"margin_left", 30)
 	var detail_row := MarginContainer.new()

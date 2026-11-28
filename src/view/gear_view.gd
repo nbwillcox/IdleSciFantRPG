@@ -11,11 +11,13 @@ const EQUIP_TEXT: String = "EQUIP"
 const PULSE_SPEED: float = 3.0
 const PULSE_DEPTH: float = 0.3
 const PORTRAIT_HEIGHT: float = 230.0
+const MOBILE_PORTRAIT_HEIGHT: float = 150.0
 const EQUIP_META: StringName = &"equip_button"
 const SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag for about 10x what other gear fetches. Worn artifacts are kept. Press twice to confirm."
 
 var _selected: int = 0
-var _unit_bar: HBoxContainer
+var _unit_bar: HFlowContainer
+var _left: VBoxContainer
 var _equipped: VBoxContainer
 var _bag_title: Label
 var _bag_list: VBoxContainer
@@ -35,14 +37,16 @@ func title() -> String:
 
 
 func build() -> void:
-	_unit_bar = HBoxContainer.new()
+	# The unit buttons wrap onto more rows when they run out of width (a full roster, a phone).
+	_unit_bar = HFlowContainer.new()
 	body.add_child(_unit_bar)
-	var columns := HBoxContainer.new()
+	var columns := flow_box()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(columns)
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(EQUIPPED_WIDTH, 0)
 	columns.add_child(left)
+	_left = left
 	_portrait = HoloPortrait.new()
 	_portrait.custom_minimum_size = Vector2(0, PORTRAIT_HEIGHT)
 	left.add_child(_portrait)
@@ -54,15 +58,13 @@ func build() -> void:
 	columns.add_child(right)
 	_bag_title = _sub_header("")
 	right.add_child(_bag_title)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
+	var scroll := list_scroll()
 	right.add_child(scroll)
 	_bag_list = VBoxContainer.new()
 	_bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_bag_list)
-	var bottom := HBoxContainer.new()
+	# One row on desktop; the sell buttons wrap under the toggle when the panel is narrow.
+	var bottom := HFlowContainer.new()
 	body.add_child(bottom)
 	_auto = CheckButton.new()
 	_auto.text = "Auto-equip upgrades"
@@ -79,6 +81,16 @@ func build() -> void:
 	_sell_artifacts.pressed.connect(_on_sell_artifacts)
 	bottom.add_child(_sell_artifacts)
 	closed.connect(func() -> void: _artifacts_armed = false)
+
+
+## The mobile layout drops the fixed column width and shortens the portrait.
+func apply_layout() -> void:
+	var mobile := Layout.mobile
+	_left.custom_minimum_size = Vector2(0.0 if mobile else EQUIPPED_WIDTH, 0)
+	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
+	_portrait.custom_minimum_size = Vector2(0, MOBILE_PORTRAIT_HEIGHT if mobile else PORTRAIT_HEIGHT)
+	if _built and visible and Game.state != null:
+		rebuild()
 
 
 func refresh() -> void:
@@ -154,7 +166,8 @@ func _fill_unit_bar(state: GameState) -> void:
 		button.button_pressed = index == _selected
 		button.set_meta(UiNav.KEY_META, "unit:%d" % index)
 		button.custom_minimum_size = UNIT_BUTTON_SIZE
-		button.text = "%s  Lv %d" % [Data.catalog.find_unit(unit.def_id).display_name, unit.level]
+		var unit_name := Data.catalog.find_unit(unit.def_id).display_name
+		button.text = "%s  Lv %d" % [unit_name.get_slice(" ", 0) if Layout.narrow() else unit_name, unit.level]
 		button.pressed.connect(_select.bind(index))
 		button.tooltip_text = UnitText.unit_tooltip(Data.catalog.find_unit(unit.def_id), unit.level, Data.balance)
 		_unit_bar.add_child(button)
@@ -265,6 +278,4 @@ func _small(text: String) -> Label:
 
 ## Lets a label wrap inside its column instead of widening the panel past the screen edge.
 func _wrapping(label: Label) -> Label:
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return label
+	return wrapped(label)

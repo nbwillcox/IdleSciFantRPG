@@ -39,6 +39,9 @@ var state: GameState
 var loop: StageLoop
 var speed_index: int = 0
 var running: bool = false
+## The pause menu is open: the tick driver waits (no ticks, no hold countdown). Presentation
+## only, like hold(): ticks and results are the same with or without it.
+var paused: bool = false
 ## False until the player dismisses the first-run explainer. Saved with the settings.
 var intro_seen: bool = true
 ## Auto blitz: rushes start by themselves (from blitz_auto_ascensions). Saved with the settings.
@@ -377,7 +380,7 @@ func item_score(unit_index: int, item: GearItem) -> int:
 # --- Tick driver ------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if not running:
+	if not running or paused:
 		return
 	var b := Data.balance
 	if _catchup_left > 0:

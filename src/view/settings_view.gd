@@ -12,6 +12,10 @@ signal controls_requested
 
 const FRAME: Vector2 = Vector2(1280, 700)
 const LABEL_WIDTH: float = 230.0
+const NARROW_LABEL_WIDTH: float = 170.0
+const NARROW_COLUMN_GAP: int = 20
+const SWATCH_COLUMNS: int = 3
+const NARROW_SWATCH_COLUMNS: int = 2
 const VALUE_WIDTH: float = 70.0
 const SLIDER_STEP: float = 5.0
 const COLUMN_GAP: int = 56
@@ -26,8 +30,14 @@ const TOGGLES: Array[Array] = [
 	[&"heavy_hit_shake", "Screen shake on heavy hits"],
 	[&"damage_numbers", "Floating damage numbers"],
 	[&"reduce_motion", "Reduce motion"],
+	[&"reduce_effects", "Reduce effects"],
+	[&"haptics", "Vibration"],
 	[&"fullscreen", "Full screen"],
 ]
+const TOGGLE_TIPS: Dictionary[StringName, String] = {
+	&"reduce_effects": "Lighter drawing for phones: menus without the blur, no weather, no blitz streaks.",
+	&"haptics": "A short buzz on taps and on big moments (a boss falling, an ascension, an artifact).",
+}
 
 ## True inside a run (battle scene); false on the title screen.
 var in_game: bool = true
@@ -36,6 +46,9 @@ var _sliders: Dictionary[StringName, HSlider] = {}
 var _values: Dictionary[StringName, Label] = {}
 var _checks: Dictionary[StringName, CheckButton] = {}
 var _swatches: Dictionary[StringName, Button] = {}
+var _columns: BoxContainer
+var _swatch_grid: GridContainer
+var _slider_labels: Array[Label] = []
 var _run_header: Label
 var _main_menu: Button
 var _gallery: Button
@@ -56,10 +69,10 @@ func frame_size() -> Vector2:
 
 
 func build() -> void:
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override(&"separation", COLUMN_GAP)
+	var columns := flow_box(Flow.STACK_NARROW, COLUMN_GAP)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(columns)
+	_columns = columns
 	var left := _column(columns)
 	var right := _column(columns)
 	left.add_child(_header("AUDIO"))
@@ -70,6 +83,7 @@ func build() -> void:
 	for entry: Array in TOGGLES:
 		var check := CheckButton.new()
 		check.text = entry[1]
+		check.tooltip_text = TOGGLE_TIPS.get(entry[0], "")
 		check.toggled.connect(_on_toggled.bind(entry[0]))
 		left.add_child(check)
 		_checks[entry[0]] = check
@@ -85,8 +99,9 @@ func build() -> void:
 	_left_controls.append(controls)
 	right.add_child(_header("ACCENT COLOR"))
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = SWATCH_COLUMNS
 	right.add_child(grid)
+	_swatch_grid = grid
 	var group := ButtonGroup.new()
 	for id: StringName in UiTheme.scheme_ids():
 		var swatch := Button.new()
@@ -136,13 +151,33 @@ func build() -> void:
 	UiTheme.applied.connect(_refresh_swatch_state)
 
 
+## A phone held upright stacks the two columns, with narrower labels and two swatches a row.
+func apply_layout() -> void:
+	var narrow := Layout.narrow()
+	_columns.add_theme_constant_override(&"separation", NARROW_COLUMN_GAP if narrow else COLUMN_GAP)
+	_swatch_grid.columns = NARROW_SWATCH_COLUMNS if narrow else SWATCH_COLUMNS
+	for label: Label in _slider_labels:
+		label.custom_minimum_size = Vector2(NARROW_LABEL_WIDTH if narrow else LABEL_WIDTH, 0)
+	if visible:
+		_show_device_toggles()
+
+
+## Reduce effects shows on the mobile layout, Vibration where the device can vibrate, and Full
+## screen on desktop builds.
+func _show_device_toggles() -> void:
+	_checks[Settings.FULLSCREEN].visible = not OS.has_feature("web")
+	_checks[Settings.REDUCE_EFFECTS].visible = Layout.mobile
+	_checks[Settings.HAPTICS].visible = Layout.can_vibrate()
+	UiNav.link_column(_left_controls, false)
+
+
 func refresh() -> void:
 	for key: StringName in _sliders:
 		_sliders[key].set_value_no_signal(Settings.get_int(key))
 		_values[key].text = "%d%%" % Settings.get_int(key)
 	for key: StringName in _checks:
 		_checks[key].set_pressed_no_signal(Settings.get_bool(key))
-	_checks[Settings.FULLSCREEN].visible = not OS.has_feature("web")
+	_show_device_toggles()
 	_refresh_swatch_state()
 	_run_header.text = "RUN" if in_game else "DATA"
 	_main_menu.visible = in_game
@@ -237,6 +272,7 @@ func _slider_row(parent: Control, key: StringName, label_text: String) -> void:
 	label.text = label_text
 	label.custom_minimum_size = Vector2(LABEL_WIDTH, 0)
 	row.add_child(label)
+	_slider_labels.append(label)
 	var slider := HSlider.new()
 	slider.min_value = 0
 	slider.max_value = IntMath.PERCENT

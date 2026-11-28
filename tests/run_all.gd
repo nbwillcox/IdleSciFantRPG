@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless test runner. Runs every test_* method in res://tests/test_*.gd.
 ## A test fails on a failed check, or on any engine or script error logged while it runs.
+## A test that waits for frames (a coroutine) is awaited.
 ## Exit code 0 when everything passes, 1 otherwise.
 
 const TEST_DIR: String = "res://tests/"
@@ -51,7 +52,7 @@ func _run() -> void:
 				continue
 			var suite: RefCounted = script.new()
 			var errors_before: int = counter.count
-			suite.call(method_name)
+			await suite.call(method_name)
 			var failures: PackedStringArray = suite.get("failures")
 			var checks: int = suite.get("checks")
 			var label := "%s::%s" % [file.get_basename(), method_name]

@@ -86,6 +86,11 @@ nm = {"l": 16, "t": 6, "r": 16, "b": 6}
 out.append(box("StyleBoxFlat_nav_normal", P["INK"], 0.0, margin=nm))
 out.append(box("StyleBoxFlat_nav_hover", A, 0.1, A, 1.0, 2, radius=2, margin=nm, sides={"bottom": 2}))
 out.append(box("StyleBoxFlat_nav_pressed", A, 0.2, A, 1.0, 2, radius=2, margin=nm, sides={"bottom": 2}))
+# Dock buttons (the mobile layout's action bar): the nav look with tight sides, so six fit a phone.
+dm = {"l": 6, "t": 6, "r": 6, "b": 6}
+out.append(box("StyleBoxFlat_dock_normal", P["INK"], 0.0, margin=dm))
+out.append(box("StyleBoxFlat_dock_hover", A, 0.1, A, 1.0, 2, radius=2, margin=dm, sides={"bottom": 2}))
+out.append(box("StyleBoxFlat_dock_pressed", A, 0.2, A, 1.0, 2, radius=2, margin=dm, sides={"bottom": 2}))
 mm = {"l": 28, "t": 14, "r": 28, "b": 14}
 out.append(box("StyleBoxFlat_menu_normal", P["INK"], 0.0, A, 0.0, 3, radius=0, margin=mm, sides={"left": 3}))
 out.append(box("StyleBoxFlat_menu_hover", A, 0.12, A, 1.0, 3, radius=0, margin=mm, sides={"left": 3}))
@@ -172,6 +177,12 @@ res += [
     "NavButton/font_sizes/font_size = 20",
     "NavButton/fonts/font = " + CAPS,
 ] + button_styles("NavButton", "nav") + [
+    'DockButton/base_type = &"NavButton"',
+    "DockButton/constants/h_separation = 4",
+    "DockButton/constants/icon_max_width = 40",
+    "DockButton/font_sizes/font_size = 22",
+    'DockButton/fonts/font = ExtResource("f_semibold")',
+] + [line.replace("StyleBoxFlat_nav_", "StyleBoxFlat_dock_") for line in button_styles("DockButton", "nav")] + [
     'TitleButton/base_type = &"Button"',
     "TitleButton/colors/font_color = " + c(P["TEXT"]),
     "TitleButton/colors/font_hover_color = " + c(P["TEXT"]),
@@ -244,6 +255,13 @@ res += [
     "LogText/font_sizes/bold_font_size = 23",
     "LogText/font_sizes/normal_font_size = 23",
 ]
+# Mobile layout tokens (ARCHITECTURE.md section 12), in logical pixels of the phone canvas, read by
+# the Layout autoload. A phone's short side is compact_base logical px wide (a tablet's
+# regular_base), so on the narrowest phone (360 CSS px) touch_min is 48 CSS px and font_min 14.7.
+# Under narrow_max logical px of safe width, side-by-side panel columns stack.
+M = {"compact_base": 540, "regular_base": 720, "touch_min": 72, "touch_primary": 84, "font_min": 22,
+     "margin": 16, "narrow_max": 900}
+res += ["Mobile/constants/%s = %d" % (k, v) for k, v in M.items()]
 res += ["Palette/colors/%s = %s" % (k, c(v)) for k, v in P.items()]
 res += ["Rarity/colors/%s = %s" % (k, c(v)) for k, v in R.items()]
 res += ["Scheme/colors/%s = %s" % (k, c(v)) for k, v in S.items()]

@@ -16,10 +16,12 @@ const DONE_TEXT: String = "BLITZ COMPLETE"
 const BROKEN_TEXT: String = "BLITZ BROKEN"
 const GOAL_TEXT: String = "RUSH TO THE STAGE %d BOSS"
 const TO_GO_TEXT: String = "%s  »  STAGE %d BOSS  ·  %d TO GO"
+const NARROW_TO_GO_TEXT: String = "STAGE %d BOSS  ·  %d TO GO" ## A phone held upright has no room for the name.
 const AUTO_TEXT: String = "AUTO BLITZ" ## The chip's name for a rush while auto blitz is on.
 const SUMMARY_TEXT: String = "%d WINS  ·  %d LEVEL-UPS  ·  %d S"
 const WIPED_TEXT: String = "WIPED AT STAGE %d"
 const TITLE_FONT_SIZE: int = 84
+const TITLE_FONT_MIN: int = 34 ## The mobile layout shrinks the title to the screen, never below this.
 const TOP_SHARE: float = 0.105 ## The block's top, as a share of the height (under the top bar).
 const LINE_GAP: int = 4
 const TITLE_HOLD_S: float = 0.8
@@ -38,6 +40,8 @@ var _running: bool = false
 var _target: int = 0
 var _stage: int = 0
 var _started_ms: int = 0
+## The block never sits above this y (the mobile layout's top strip is taller than the share).
+var min_top: float = 0.0
 
 
 func _ready() -> void:
@@ -61,6 +65,13 @@ func _ready() -> void:
 	_box.add_child(_chip)
 	Events.sim_event.connect(_on_sim_event)
 	Events.blitz_changed.connect(sync)
+	resized.connect(_on_resized)
+
+
+## A callout on screen follows the window (a phone turned mid-rush).
+func _on_resized() -> void:
+	if visible:
+		_layout()
 
 
 func is_showing() -> bool:
@@ -148,6 +159,8 @@ func _settle_to_chip() -> void:
 
 func _show_to_go() -> void:
 	_chip.text = TO_GO_TEXT % [AUTO_TEXT if Game.auto_blitz else TITLE_TEXT, _target, maxi(1, _target - _stage)]
+	if Layout.upright():
+		_chip.text = NARROW_TO_GO_TEXT % [_target, maxi(1, _target - _stage)]
 	_chip.visible = true
 	_layout()
 
@@ -217,6 +230,13 @@ func _style(token: StringName, chip_type: StringName) -> void:
 
 ## Centers the block across the top of the field (sized to its content).
 func _layout() -> void:
+	var title_size := TITLE_FONT_SIZE
+	if Layout.mobile:
+		var room := size.x - 2.0 * Layout.margin()
+		var wide := _title.get_theme_font(&"font").get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_FONT_SIZE).x
+		if wide > room:
+			title_size = maxi(TITLE_FONT_MIN, int(floorf(TITLE_FONT_SIZE * room / wide)))
+	_title.add_theme_font_size_override(&"font_size", title_size)
 	_box.reset_size()
 	_box.size = _box.get_combined_minimum_size()
-	_box.position = Vector2((size.x - _box.size.x) * 0.5, size.y * TOP_SHARE)
+	_box.position = Vector2((size.x - _box.size.x) * 0.5, maxf(size.y * TOP_SHARE, min_top))
