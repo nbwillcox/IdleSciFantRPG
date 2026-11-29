@@ -10,7 +10,7 @@ signal applied
 const GLASS_SHADER: Shader = preload("res://src/fx/glass.gdshader")
 const GLASS_SOLID_SHADER: Shader = preload("res://src/fx/glass_solid.gdshader")
 const SCHEME_TYPE: StringName = &"Scheme"
-const SKIP_TYPES: Array[StringName] = [&"Scheme", &"Rarity"]
+const SKIP_TYPES: Array[StringName] = [&"Scheme", &"Rarity", &"Rift"]
 ## Menu order for the accent swatches (default first); ids must exist as Scheme colors.
 const SCHEME_ORDER: Array[StringName] = [&"CYAN", &"AZURE", &"VIOLET", &"EMERALD", &"ICE"]
 const RGB_EPSILON: float = 0.003

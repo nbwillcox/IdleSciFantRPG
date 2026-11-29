@@ -16,8 +16,8 @@ extends Node
 ##
 ## Dev-only user args (after `--` on the command line): --seed=N, --party=N, --stage=N,
 ## --level=N, --gold=N, --regroup=N (wins still owed after a wipe), --ascensions=N, --blitz
-## (starts a rush at once), --auto-blitz, --new. Any of them starts a fresh run and turns
-## saving off.
+## (starts a rush at once), --auto-blitz, --shards=N, --perks=id:level,id:level (Rift Perk
+## levels), --new. Any of them starts a fresh run and turns saving off.
 ## --offline=N simulates N seconds away at start (preview of the catch-up summary).
 
 const SEED_ARG: String = "--seed="
@@ -31,9 +31,12 @@ const ARTIFACTS_ARG: String = "--artifacts="
 const ASCENSIONS_ARG: String = "--ascensions="
 const BLITZ_ARG: String = "--blitz"
 const AUTO_BLITZ_ARG: String = "--auto-blitz"
+const SHARDS_ARG: String = "--shards="
+const PERKS_ARG: String = "--perks="
 const USEC_PER_MS: int = 1000
 const SECONDS_PER_HOUR: int = 3600
-const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG, ASCENSIONS_ARG, BLITZ_ARG, AUTO_BLITZ_ARG]
+const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG, ASCENSIONS_ARG, BLITZ_ARG, AUTO_BLITZ_ARG,
+	SHARDS_ARG, PERKS_ARG]
 
 var state: GameState
 var loop: StageLoop
@@ -294,13 +297,23 @@ func reset_run() -> void:
 ## Offline catch-up cap: offline_cap_s plus the Long Watch perk.
 func offline_cap_seconds() -> int:
 	var hours := 0 if state == null else RiftPerks.bonus(state, Data.catalog, DefEnums.PerkEffect.OFFLINE_HOURS)
+	return offline_cap_for(hours)
+
+
+## The offline catch-up cap with `hours` of Long Watch (the Ascension screen shows the next level's).
+func offline_cap_for(hours: int) -> int:
 	return Data.balance.offline_cap_s + hours * SECONDS_PER_HOUR
 
 
-func buy_perk(id: StringName) -> void:
-	if RiftPerks.buy(state, id, Data.catalog) != RiftPerks.Result.OK:
-		return
+## Buys one level of a Rift Perk (RiftPerks.buy checks the price again and spends it once) and
+## saves at once, since shards are hard to earn. Returns the result.
+func buy_perk(id: StringName) -> RiftPerks.Result:
+	var result := RiftPerks.buy(state, id, Data.catalog)
+	if result != RiftPerks.Result.OK:
+		return result
 	Events.state_changed.emit()
+	SaveService.save_now()
+	return result
 
 
 func ascend() -> void:
@@ -321,6 +334,7 @@ func ascend() -> void:
 		Events.sim_event.emit(BattleEvent.make(BattleEvent.SELL, loop.total_ticks, sale.size(), BattleEvent.NONE, sale_gold, BattleEvent.FLAG_ASCEND))
 	_flush()
 	Events.state_changed.emit()
+	SaveService.save_now()
 
 
 ## Starts a blitz rush to the next boss, or stops the one running (the BLITZ button). Stopping
@@ -517,6 +531,8 @@ func _new_run() -> void:
 	state.gold = _arg_int(GOLD_ARG, 0)
 	state.stage.regroup_left = _arg_int(REGROUP_ARG, 0)
 	state.ascension.count = maxi(0, _arg_int(ASCENSIONS_ARG, 0))
+	state.shards = maxi(0, _arg_int(SHARDS_ARG, 0))
+	_set_dev_perks(dev_arg(PERKS_ARG))
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))
 	_add_dev_artifacts(_arg_int(ARTIFACTS_ARG, 0))
@@ -541,6 +557,16 @@ func _add_dev_artifacts(count: int) -> void:
 		state.inventory.add(item, Data.balance.inventory_max, Data.balance)
 		if i == 0:
 			EquipRules.equip(state, 0, item.uid)
+
+
+## Dev-only: Rift Perk levels from "id:level,id:level" (unknown ids are skipped, levels capped).
+func _set_dev_perks(spec: String) -> void:
+	for part: String in spec.split(",", false):
+		var def := Data.catalog.find_perk(StringName(part.get_slice(":", 0)))
+		if def == null or not part.get_slice(":", 1).is_valid_int():
+			continue
+		var level := maxi(0, part.get_slice(":", 1).to_int())
+		state.perks[def.id] = mini(level, def.max_level) if def.max_level > 0 else level
 
 
 ## Dev-only: value of a `--name=value` user arg, or "".

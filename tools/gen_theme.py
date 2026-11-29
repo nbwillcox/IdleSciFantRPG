@@ -10,6 +10,9 @@ P = {"INK": "0B0F1E", "PANEL": "141B33", "TEXT": "FFFFFF", "TEXT_2": "C9D6FF",
 R = {"COMMON": "B8C2D6", "GOOD": "7DFF5A", "RARE": "3DA9FF", "MAJESTIC": "B26BFF",
      "LEGENDARY": "FFE14D", "GLOWING": "FF2E3A"}
 # Accent schemes the player can pick. None collides with enemy magenta, gold amber, or heal lime.
+# The Ascension chamber's own palette (fixed, never recolored by the accent scheme).
+RIFT = {"BG": "070D17", "PANEL": "101827", "BORDER": "284351", "TEAL": "35E7C0", "VIOLET": "B46BFF",
+        "AMBER": "E7B65A", "TEXT": "F3F6FF", "TEXT_2": "B4C2D6"}
 S = {"CYAN": "00F0FF", "AZURE": "4DA6FF", "VIOLET": "A78BFF", "EMERALD": "2BF5B0", "ICE": "DDEFFF"}
 A = P["CYAN"]
 
@@ -264,6 +267,7 @@ M = {"compact_base": 540, "regular_base": 720, "touch_min": 72, "touch_primary":
 res += ["Mobile/constants/%s = %d" % (k, v) for k, v in M.items()]
 res += ["Palette/colors/%s = %s" % (k, c(v)) for k, v in P.items()]
 res += ["Rarity/colors/%s = %s" % (k, c(v)) for k, v in R.items()]
+res += ["Rift/colors/%s = %s" % (k, c(v)) for k, v in RIFT.items()]
 res += ["Scheme/colors/%s = %s" % (k, c(v)) for k, v in S.items()]
 out.append("\n".join(res) + "\n")
 open(sys.argv[1], "w", newline="\n").write("\n".join(out))

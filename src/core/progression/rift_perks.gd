@@ -59,12 +59,32 @@ static func shards_for_ascending(state: GameState, b: BalanceConfig) -> int:
 ## The stage a new run begins at: start_stage plus the START_STAGE perk, but never past
 ## the best stage ever reached minus the wipe knock-back (so a skip never lands on a wall).
 static func run_start_stage(state: GameState, catalog: Catalog, b: BalanceConfig) -> int:
-	var skip := b.start_stage + bonus(state, catalog, DefEnums.PerkEffect.START_STAGE)
-	return clampi(skip, b.start_stage, maxi(b.start_stage, state.best_stage - b.wipe_knockback))
+	return start_stage_with(state, b, bonus(state, catalog, DefEnums.PerkEffect.START_STAGE))
+
+
+## run_start_stage() for a START_STAGE bonus of `stages` (the Ascension screen asks what the
+## next Rift Momentum level would give).
+static func start_stage_with(state: GameState, b: BalanceConfig, stages: int) -> int:
+	return clampi(b.start_stage + stages, b.start_stage, start_stage_cap(state, b))
+
+
+## The deepest stage a new run may begin at: the best stage ever reached minus the wipe
+## knock-back.
+static func start_stage_cap(state: GameState, b: BalanceConfig) -> int:
+	return maxi(b.start_stage, state.best_stage - b.wipe_knockback)
 
 
 ## The level units start a new run at: start_level plus the START_LEVEL perk, kept below the
 ## ascension requirement so every run still has to earn its next ascension.
 static func run_start_level(state: GameState, catalog: Catalog, b: BalanceConfig) -> int:
-	var level_value := b.start_level + bonus(state, catalog, DefEnums.PerkEffect.START_LEVEL)
-	return clampi(level_value, b.start_level, maxi(b.start_level, b.ascension_min_level - 1))
+	return start_level_with(b, bonus(state, catalog, DefEnums.PerkEffect.START_LEVEL))
+
+
+## run_start_level() for a START_LEVEL bonus of `levels`.
+static func start_level_with(b: BalanceConfig, levels: int) -> int:
+	return clampi(b.start_level + levels, b.start_level, start_level_cap(b))
+
+
+## The highest level units may begin a run at: one below the ascension requirement.
+static func start_level_cap(b: BalanceConfig) -> int:
+	return maxi(b.start_level, b.ascension_min_level - 1)

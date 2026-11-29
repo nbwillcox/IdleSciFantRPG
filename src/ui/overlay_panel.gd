@@ -41,6 +41,7 @@ const OPEN_SCALE: float = 0.985
 
 var body: VBoxContainer
 var _title: Label
+var _header_row: HBoxContainer
 var _frame: Control
 var _close_button: Button
 var _last_key: String = ""
@@ -67,7 +68,13 @@ func _ready() -> void:
 	_frame = Control.new()
 	_frame.custom_minimum_size = frame_size()
 	center.add_child(_frame)
-	GlassPanel.attach(_frame)
+	var surface := frame_surface()
+	if surface == null:
+		GlassPanel.attach(_frame)
+	else:
+		surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_frame.add_child(surface)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_margin = margin
@@ -76,6 +83,7 @@ func _ready() -> void:
 	column.add_theme_constant_override(&"separation", BODY_GAP)
 	margin.add_child(column)
 	var header := HBoxContainer.new()
+	_header_row = header
 	column.add_child(header)
 	_title = Label.new()
 	_title.theme_type_variation = &"HeaderLabel"
@@ -149,6 +157,16 @@ func close_button() -> Button:
 	return _close_button
 
 
+## The header row (title, then close). Subclasses may add to it in build().
+func header() -> HBoxContainer:
+	return _header_row
+
+
+## The header's title label.
+func title_label() -> Label:
+	return _title
+
+
 ## refresh(), keeping key-mode focus on the same row (nav_key metadata) or in the same place.
 func rebuild() -> void:
 	var held := UiNav.hold_focus(self)
@@ -159,6 +177,22 @@ func rebuild() -> void:
 ## Override: the glass frame's size.
 func frame_size() -> Vector2:
 	return FRAME_SIZE
+
+
+## Override: a background for the frame instead of the holo glass (null keeps the glass). It
+## fills the frame and ignores the mouse.
+func frame_surface() -> Control:
+	return null
+
+
+## Override: the frame's inner margin on desktop.
+func frame_margin() -> int:
+	return FRAME_MARGIN
+
+
+## Override: true lets the body scroll on desktop too, when it is taller than the frame.
+func scrolls_on_desktop() -> bool:
+	return false
 
 
 ## Override: the panel title.
@@ -241,9 +275,10 @@ func _fit_layout() -> void:
 	_center.offset_bottom = -inset.w
 	_frame.custom_minimum_size = (Layout.safe_rect().size - Vector2.ONE * MOBILE_GAP * 2.0) if mobile else frame_size()
 	for side: String in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		_margin.add_theme_constant_override(side, MOBILE_MARGIN if mobile else FRAME_MARGIN)
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if mobile else ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.clip_contents = mobile
+		_margin.add_theme_constant_override(side, MOBILE_MARGIN if mobile else frame_margin())
+	var page := mobile or scrolls_on_desktop()
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if page else ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.clip_contents = page
 	for list: ScrollContainer in _lists:
 		list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if mobile else ScrollContainer.SCROLL_MODE_AUTO
 	for box: BoxContainer in _flows:
