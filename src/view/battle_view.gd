@@ -58,6 +58,7 @@ const PORTRAIT_BOSS: Vector2 = Vector2(200, 300)
 const SOUND_HINT_TEXT: String = "CLICK ANYWHERE TO TURN ON SOUND"
 const MOBILE_SOUND_HINT_TEXT: String = "TAP ANYWHERE FOR SOUND"
 const PAUSE_TIP: String = "Pause: resume, records, settings, save and exit."
+const GOLD_TIP: String = "Gold: %s"
 ## Long-press tips for the dock on the mobile layout (no keys to name there).
 const MOBILE_TIPS: Dictionary[StringName, String] = {
 	Bindings.GEAR: "Gear: see what each unit wears, equip pieces from the bag, sell junk.",
@@ -387,8 +388,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 				if _boss_ids.has(src):
 					shake_field()
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
-					_float_text(target, str(value), Palette.MAGENTA)
-			_log.push_line("%s hits %s for %d." % [_name(src), _name(dst), value])
+					_float_text(target, UiFormat.short_text(value), Palette.MAGENTA)
+			_log.push_line("%s hits %s for %s." % [_name(src), _name(dst), UiFormat.short_text(value)])
 		BattleEvent.SKILL:
 			var user: UnitSlotView = _slots_by_id.get(src)
 			var skill := Data.catalog.find_skill(ev.get(BattleEvent.KEY_DEF, &""))
@@ -401,23 +402,23 @@ func _on_sim_event(ev: Dictionary) -> void:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null:
 				target.apply_heal(value)
-				_float_text(target, "+%d" % value, Palette.LIME)
+				_float_text(target, "+" + UiFormat.short_text(value), Palette.LIME)
 				_skill_effect(SkillFxPool.Kind.HEAL, target)
-			_log.push_line("%s mends %s for %d." % [_name(src), _name(dst), value])
+			_log.push_line("%s mends %s for %s." % [_name(src), _name(dst), UiFormat.short_text(value)])
 		BattleEvent.SHIELD:
 			var shielded: UnitSlotView = _slots_by_id.get(dst)
 			if shielded != null:
 				shielded.add_shield(value)
-				_float_text(shielded, "+%d SHIELD" % value, Palette.TEXT, CALLOUT_FONT_SIZE)
+				_float_text(shielded, "+%s SHIELD" % UiFormat.short_text(value), Palette.TEXT, CALLOUT_FONT_SIZE)
 				_skill_effect(SkillFxPool.Kind.SHIELD, shielded)
-			_log.push_line("%s raises a shield of %d." % [_name(dst), value])
+			_log.push_line("%s raises a shield of %s." % [_name(dst), UiFormat.short_text(value)])
 		BattleEvent.ABSORB:
 			var guard: UnitSlotView = _slots_by_id.get(dst)
 			if guard != null:
 				guard.absorb(value)
 				_sparks.spawn(HitSparkPool.Kind.GUARD, guard.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(guard))
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
-					_float_text(guard, str(value), Palette.TEXT_2, DODGE_FONT_SIZE)
+					_float_text(guard, UiFormat.short_text(value), Palette.TEXT_2, DODGE_FONT_SIZE)
 		BattleEvent.DODGE:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			if target != null and Settings.get_bool(Settings.DAMAGE_NUMBERS):
@@ -453,7 +454,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			if enemy != null:
 				_skill_fx.spawn(SkillFxPool.Kind.COIN, enemy.number_anchor() - _skill_fx.global_position, enemy.feet_anchor() - _skill_fx.global_position, true, _fx_size(enemy))
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
-					_float_text(enemy, "+%d" % value, Palette.AMBER)
+					_float_text(enemy, "+" + UiFormat.short_text(value), Palette.AMBER)
 		BattleEvent.DROP:
 			_on_drop(ev, value)
 		BattleEvent.DISCARD:
@@ -465,14 +466,14 @@ func _on_sim_event(ev: Dictionary) -> void:
 					_log.push_line("New environment unlocked: %s." % UiFormat.colored(def.display_name, Palette.color(Palette.CYAN)))
 		BattleEvent.ASCEND:
 			Layout.haptic(Layout.HAPTIC_STRONG)
-			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%d Rift Shards." % [value, Game.state.stage.stage, src])
+			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%s Rift Shards." % [value, Game.state.stage.stage, UiFormat.short_text(src)])
 			if value == Data.balance.blitz_unlock_ascensions:
 				_log.push_line("%s unlocked: rush every stage to the next boss (%s)." % [UiFormat.colored("Blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.BLITZ)])
 			if value == Data.balance.blitz_auto_ascensions:
 				_log.push_line("%s unlocked: AUTO starts every rush by itself, boss to boss (%s)." % [UiFormat.colored("Auto blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.AUTO_BLITZ)])
 		BattleEvent.SELL:
 			var what := ("artifact%s" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) else "junk piece%s") % ("" if src == 1 else "s")
-			_log.push_line("Sold %d %s for %s gold." % [src, what, UiFormat.colored(UiFormat.int_text(value), Palette.color(Palette.AMBER))])
+			_log.push_line("Sold %d %s for %s gold." % [src, what, UiFormat.colored(UiFormat.short_text(value), Palette.color(Palette.AMBER))])
 		BattleEvent.RECRUIT:
 			var def := Data.catalog.find_unit(ev[BattleEvent.KEY_DEF])
 			_log.push_line("%s joins the roster." % (def.display_name if def != null else "A recruit"))
@@ -583,11 +584,12 @@ func _on_drop(ev: Dictionary, tier: int) -> void:
 	_log.push_line("Dropped %s." % name)
 
 
+## The readout's box is sized for the widest short number (_apply_layout), so a new total
+## never moves the coin or the menu beside it; the full figure is in its tooltip.
 func _refresh_gold() -> void:
 	if Game.state != null:
-		_gold_label.text = UiFormat.int_text(Game.state.gold)
-		_place_gold()
-		_fit_top_bar()
+		_gold_label.text = UiFormat.short_text(Game.state.gold)
+		_gold_label.tooltip_text = GOLD_TIP % UiFormat.int_text(Game.state.gold)
 
 
 func _on_level_up(party_slot: int, level: int) -> void:
@@ -717,7 +719,7 @@ func _measure_top_bar() -> void:
 func _fit_top_bar() -> void:
 	if _nav_words.is_empty():
 		return
-	var gold_end := _gold_label.position.x + _gold_label.get_minimum_size().x + MENU_GAP_PX
+	var gold_end := _gold_label.position.x + _gold_label.get_combined_minimum_size().x + MENU_GAP_PX
 	var compact := _menu_full_width > _top_bar.size.x + _menu_bar.offset_right - gold_end
 	if Layout.upright():
 		# The dock: the words go when the buttons would not fit across the screen.
@@ -842,7 +844,7 @@ func _log_blitz_end(ev: Dictionary) -> void:
 	var wins := int(summary.get("stages_cleared", 0))
 	match int(ev[BattleEvent.KEY_SRC]):
 		Blitz.End.BOSS:
-			var gold := UiFormat.colored(UiFormat.int_text(int(summary.get("gold", 0))), Palette.color(Palette.AMBER))
+			var gold := UiFormat.colored(UiFormat.short_text(int(summary.get("gold", 0))), Palette.color(Palette.AMBER))
 			_log.push_line("Blitz complete: %d wins, %d level-ups, +%s gold. The stage %d boss awaits." % [wins, int(summary.get("level_ups", 0)), gold, int(summary.get("end_stage", 0))])
 		Blitz.End.WIPE:
 			_log.push_line("Blitz broken at stage %d after %d wins: the squad regroups." % [int(ev[BattleEvent.KEY_DST]), wins])
@@ -990,7 +992,7 @@ func _apply_layout() -> void:
 	($LogPanel as Control).clip_contents = mobile
 	_sound_hint.text = MOBILE_SOUND_HINT_TEXT if mobile else SOUND_HINT_TEXT
 	_sound_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if mobile else HORIZONTAL_ALIGNMENT_RIGHT
-	_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if narrow else HORIZONTAL_ALIGNMENT_LEFT
+	UiFormat.reserve_width(_gold_label, ["%s"])
 	if mobile:
 		_stage_label.add_theme_font_size_override(&"font_size", MOBILE_STAGE_SIZE)
 	else:
@@ -1043,9 +1045,11 @@ func _place_mobile(narrow: bool) -> void:
 	_place(_pause_button, Rect2(1, 0, 0, 0), -(inset.z + 4.0 + pause_w), inset.y, -(inset.z + 4.0), strip)
 	_place(_stage_label, Rect2(0, 0, 0, 0), inset.x + edge, inset.y + 4.0, inset.x + edge + STAGE_WIDTH, inset.y + 38.0)
 	if narrow:
-		# Gold sits right-aligned beside the pause button; the actions are the dock.
+		# Gold sits beside the pause button in a box as wide as the widest short number, so
+		# the coin before it stays put; the actions are the dock.
 		var gold_right := view.x - inset.z - 4.0 - pause_w - 12.0
-		_place(_gold_label, Rect2(0, 0, 0, 0), gold_right - GOLD_WIDTH, inset.y + 12.0, gold_right, inset.y + 60.0)
+		var gold_left := gold_right - _gold_label.get_combined_minimum_size().x
+		_place(_gold_label, Rect2(0, 0, 0, 0), gold_left, inset.y + 12.0, gold_right, inset.y + 60.0)
 		_place(_menu_bar, Rect2(0, 1, 1, 0), inset.x + 4.0, -(dock - DOCK_PAD), -(inset.z + 4.0), -(inset.w + DOCK_PAD))
 	else:
 		# One top bar: stage, gold, then the actions up to the pause button.
@@ -1102,11 +1106,10 @@ func _place_chips() -> void:
 		_place(chip, Rect2(0, 0, 0, 0), left, top, left + chip_size.x, top + chip_size.y)
 
 
-## Mobile layout: the coin sits just before the gold number (which is right-aligned upright).
+## Mobile layout: the coin sits just before the gold readout's box.
 func _place_gold() -> void:
 	if not Layout.mobile or _desktop_place.is_empty():
 		return
-	var text_width := _gold_label.get_minimum_size().x
-	var text_left := _gold_label.offset_right - text_width if Layout.upright() else _gold_label.offset_left
+	var text_left := _gold_label.offset_left
 	var middle := (_gold_label.offset_top + _gold_label.offset_bottom) * 0.5
 	_place(_coin, Rect2(0, 0, 0, 0), text_left - COIN_PX - 8.0, middle - COIN_PX * 0.5, text_left - 8.0, middle + COIN_PX * 0.5)

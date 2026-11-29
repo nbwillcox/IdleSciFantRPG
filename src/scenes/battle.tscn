@@ -222,6 +222,7 @@ offset_left = 534.0
 offset_top = 16.0
 offset_right = 852.0
 offset_bottom = 68.0
+mouse_filter = 1
 theme_type_variation = &"GoldLabel"
 text = "0"
 vertical_alignment = 1
