@@ -16,6 +16,8 @@ var next_item_uid: int = 1
 var unlocked_envs: Array[StringName] = []
 var artifacts_seen: bool = false
 var auto_equip: bool = true
+var auto_sell_junk: bool = false ## Sell junk as it drops (from auto_sell_ascensions).
+var auto_sell_artifacts: bool = false ## Sell bag artifacts as they drop (from auto_sell_ascensions).
 var upgrades: Dictionary[StringName, int] = {} ## Permanent upgrade levels by UpgradeDef id.
 var shards: int = 0 ## Rift Shards, earned by ascending, spent on Rift Perks.
 var perks: Dictionary[StringName, int] = {} ## Rift Perk levels by RiftPerkDef id.
@@ -64,6 +66,7 @@ func to_dict() -> Dictionary:
 		"ascensions": ascension.count, "level": highest_level(), "roster": units,
 		"party": Array(party), "hires": hires, "gear": bag, "next_item_uid": next_item_uid,
 		"unlocked_envs": envs, "artifacts_seen": artifacts_seen, "auto_equip": auto_equip,
+		"auto_sell_junk": auto_sell_junk, "auto_sell_artifacts": auto_sell_artifacts,
 		"upgrades": bought, "shards": shards, "perks": perk_levels,
 		"run_start_stage": run_start_stage, "run_best_stage": run_best_stage, "records": _records_dict(),
 		"rng_states": rng.to_dict(),
@@ -92,6 +95,8 @@ static func from_dict(d: Dictionary) -> GameState:
 		state.unlocked_envs.append(StringName(str(id)))
 	state.artifacts_seen = bool(d.get("artifacts_seen", false))
 	state.auto_equip = bool(d.get("auto_equip", true))
+	state.auto_sell_junk = bool(d.get("auto_sell_junk", false))
+	state.auto_sell_artifacts = bool(d.get("auto_sell_artifacts", false))
 	var bought: Dictionary = d.get("upgrades", {})
 	for id: Variant in bought:
 		state.upgrades[StringName(str(id))] = int(bought[id])

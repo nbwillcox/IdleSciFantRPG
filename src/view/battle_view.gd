@@ -471,9 +471,18 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_log.push_line("%s unlocked: rush every stage to the next boss (%s)." % [UiFormat.colored("Blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.BLITZ)])
 			if value == Data.balance.blitz_auto_ascensions:
 				_log.push_line("%s unlocked: AUTO starts every rush by itself, boss to boss (%s)." % [UiFormat.colored("Auto blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.AUTO_BLITZ)])
+			if value == Data.balance.auto_sell_ascensions:
+				_log.push_line("%s unlocked: turn it on in Gear to sell junk and spare artifacts as they drop." % UiFormat.colored("Auto-sell", Palette.color(Palette.CYAN)))
+			if value == Data.balance.keep_artifacts_ascensions:
+				_log.push_line("%s unlocked: from now on, ascending keeps worn artifacts and sells the bag's artifacts and junk." % UiFormat.colored("Artifact keeping", Palette.color(Palette.CYAN)))
 		BattleEvent.SELL:
-			var what := ("artifact%s" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) else "junk piece%s") % ("" if src == 1 else "s")
-			_log.push_line("Sold %d %s for %s gold." % [src, what, UiFormat.colored(UiFormat.short_text(value), Palette.color(Palette.AMBER))])
+			var gold := UiFormat.colored(UiFormat.short_text(value), Palette.color(Palette.AMBER))
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_ASCEND):
+				_log.push_line("Ascending sold %d bag piece%s for %s gold; worn artifacts stay on." % [src, "" if src == 1 else "s", gold])
+			else:
+				var what := ("artifact%s" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) else "junk piece%s") % ("" if src == 1 else "s")
+				var verb := "Auto-sold" if BattleEvent.has_flag(ev, BattleEvent.FLAG_AUTO) else "Sold"
+				_log.push_line("%s %d %s for %s gold." % [verb, src, what, gold])
 		BattleEvent.RECRUIT:
 			var def := Data.catalog.find_unit(ev[BattleEvent.KEY_DEF])
 			_log.push_line("%s joins the roster." % (def.display_name if def != null else "A recruit"))

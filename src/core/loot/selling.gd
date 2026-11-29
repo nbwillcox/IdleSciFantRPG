@@ -4,6 +4,9 @@ extends RefCounted
 ## improve any roster unit, by the same score auto-equip uses. Artifacts are never junk; they
 ## sell on their own button, and their rarity's sell_pct makes them worth about 10x anything else.
 ## Price: (sell_base + sell_per_item_level x item level) x the rarity's sell_pct.
+## From auto_sell_ascensions the player can have junk and bag artifacts sell as they drop
+## (StageLoop, after auto-equip has taken any upgrade). From keep_artifacts_ascensions,
+## ascending sells the bag's artifacts and junk and keeps worn artifacts (AscensionRules).
 
 
 static func value(item: GearItem, catalog: Catalog, b: BalanceConfig) -> int:
@@ -45,6 +48,28 @@ static func artifacts(state: GameState) -> Array[GearItem]:
 	return out
 
 
+## True once the player can turn auto-sell on.
+static func auto_sell_unlocked(state: GameState, b: BalanceConfig) -> bool:
+	return state.ascension.count >= b.auto_sell_ascensions
+
+
+## True once ascending keeps worn artifacts and sells the bag's artifacts and junk.
+static func keeps_artifacts(state: GameState, b: BalanceConfig) -> bool:
+	return state.ascension.count >= b.keep_artifacts_ascensions
+
+
+## What ascending now would sell: every bag artifact and every junk piece (nothing before
+## keep_artifacts_ascensions). Ordinary pieces some unit could use are reset as before.
+static func ascension_sale(state: GameState, catalog: Catalog, b: BalanceConfig) -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	if not keeps_artifacts(state, b):
+		return out
+	for item: GearItem in state.inventory.items:
+		if item.special or is_junk(state, item, catalog, b):
+			out.append(item)
+	return out
+
+
 static func total_value(items: Array[GearItem], catalog: Catalog, b: BalanceConfig) -> int:
 	var total: int = 0
 	for item: GearItem in items:
@@ -60,6 +85,11 @@ static func sell_junk(state: GameState, catalog: Catalog, b: BalanceConfig) -> P
 ## Sells every artifact in the bag for gold. Returns [pieces sold, gold earned].
 static func sell_artifacts(state: GameState, catalog: Catalog, b: BalanceConfig) -> PackedInt32Array:
 	return _sell(state, artifacts(state), catalog, b)
+
+
+## Sells what ascending sells (ascension_sale). Returns [pieces sold, gold earned].
+static func sell_for_ascension(state: GameState, catalog: Catalog, b: BalanceConfig) -> PackedInt32Array:
+	return _sell(state, ascension_sale(state, catalog, b), catalog, b)
 
 
 static func _sell(state: GameState, items: Array[GearItem], catalog: Catalog, b: BalanceConfig) -> PackedInt32Array:

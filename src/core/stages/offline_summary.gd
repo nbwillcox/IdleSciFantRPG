@@ -21,7 +21,7 @@ func add(ev: Dictionary) -> void:
 		BattleEvent.KO:
 			if BattleEvent.has_flag(ev, BattleEvent.FLAG_ENEMY):
 				kills += 1
-		BattleEvent.GOLD:
+		BattleEvent.GOLD, BattleEvent.SELL:
 			gold += int(ev[BattleEvent.KEY_VALUE])
 		BattleEvent.DROP:
 			drops += 1

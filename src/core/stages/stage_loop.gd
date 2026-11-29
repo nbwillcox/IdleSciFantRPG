@@ -192,6 +192,17 @@ func _roll_loot() -> void:
 	if state.auto_equip:
 		for change: PackedInt32Array in EquipRules.auto_equip(state, catalog, balance):
 			_emit(BattleEvent.EQUIP, change[0], change[1], change[2], 0)
+	# Auto-sell runs after auto-equip, so an upgrade is worn before the rest is sold.
+	if Selling.auto_sell_unlocked(state, balance):
+		if state.auto_sell_junk:
+			_sold(Selling.sell_junk(state, catalog, balance), BattleEvent.FLAG_AUTO)
+		if state.auto_sell_artifacts:
+			_sold(Selling.sell_artifacts(state, catalog, balance), BattleEvent.FLAG_AUTO | BattleEvent.FLAG_ARTIFACT)
+
+
+func _sold(result: PackedInt32Array, flags: int) -> void:
+	if result[0] > 0:
+		_emit(BattleEvent.SELL, result[0], BattleEvent.NONE, result[1], flags)
 
 
 func _unlock_environments() -> void:

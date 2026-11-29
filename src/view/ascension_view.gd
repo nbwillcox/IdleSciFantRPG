@@ -7,6 +7,14 @@ const CONFIRM_TEXT: String = "CONFIRM: ASCEND NOW"
 const ASCEND_TEXT: String = "ASCEND"
 const RESETS_TEXT: String = "Resets: unit levels and XP, all gear, and the stage counter."
 const KEEPS_TEXT: String = "Keeps: your roster, environments, gold, upgrades, Rift Perks, and every ascension bonus."
+## From keep_artifacts_ascensions, worn artifacts stay on and the bag's artifacts and junk sell.
+const RESETS_KEEPING_TEXT: String = "Resets: unit levels and XP, the stage counter, and all gear but worn artifacts."
+const KEEPS_KEEPING_TEXT: String = "Keeps: your roster, worn artifacts, environments, gold, upgrades, Rift Perks, and every ascension bonus."
+## The numbers get a short line of their own, so they never rewrap the sentence above them.
+const SALE_TEXT: String = "Sells first: the bag's artifacts and junk.\n%d pieces for %s gold."
+const NO_SALE_TEXT: String = "Sells first: the bag's artifacts and junk.\nNothing to sell right now."
+const SALE_TIP: String = "%s gold"
+const KEEP_LATER_TEXT: String = "From ascension %d, ascending keeps worn artifacts and sells the bag's artifacts and junk."
 const EMBLEM: Texture2D = preload("res://assets/ui/icons/ascend.svg")
 const EMBLEM_SIZE: Vector2 = Vector2(84, 84)
 const PROGRESS_HEIGHT: float = 6.0
@@ -25,6 +33,10 @@ const COST_TIP: String = "Next level: %s Rift Shards."
 
 var _status: Label
 var _bonus: Label
+var _resets: Label
+var _keeps: Label
+## What ascending sells first (from keep_artifacts_ascensions), or when that starts.
+var _sale: Label
 ## Shards, what ascending pays, and the rate: chips, so a growing count never rewraps the line.
 var _shards: HFlowContainer
 var _shards_chip: Label
@@ -65,12 +77,15 @@ func build() -> void:
 	info.add_child(_status)
 	info.add_child(_bonus)
 	info.add_child(_shards)
-	var resets := wrapped(_label(&"Small"))
-	resets.text = RESETS_TEXT
-	info.add_child(resets)
-	var keeps := wrapped(_label(&"Small"))
-	keeps.text = KEEPS_TEXT
-	info.add_child(keeps)
+	_resets = wrapped(_label(&"Small"))
+	_resets.text = RESETS_TEXT
+	info.add_child(_resets)
+	_keeps = wrapped(_label(&"Small"))
+	_keeps.text = KEEPS_TEXT
+	info.add_child(_keeps)
+	_sale = wrapped(_label(&"Small"))
+	_sale.mouse_filter = Control.MOUSE_FILTER_PASS
+	info.add_child(_sale)
 	_lore = _label(&"LogLabel")
 	_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -128,6 +143,7 @@ func refresh() -> void:
 	_pays_chip.tooltip_text = PAYS_TIP % UiFormat.int_text(pays)
 	_rate_chip.text = RATE_TEXT % b.shard_stage_divisor
 	_lore.text = Game.ascension_lore(count + 1)
+	_refresh_keeping(state, b)
 	_emblem.self_modulate = Palette.color(Palette.CYAN) if ready else Palette.color(Palette.TEXT_2) * Color(1, 1, 1, 0.5)
 	_progress.set_values(mini(state.highest_level(), b.ascension_min_level), b.ascension_min_level)
 	_button.disabled = not ready
@@ -171,6 +187,22 @@ func _perk_card(def: RiftPerkDef) -> Control:
 	_perk_buttons[def.id] = buy
 	card.tooltip_text = def.description
 	return card
+
+
+## The resets and keeps lines, and what ascending sells first, once worn artifacts stay on.
+func _refresh_keeping(state: GameState, b: BalanceConfig) -> void:
+	var keeping := Selling.keeps_artifacts(state, b)
+	_resets.text = RESETS_KEEPING_TEXT if keeping else RESETS_TEXT
+	_keeps.text = KEEPS_KEEPING_TEXT if keeping else KEEPS_TEXT
+	_sale.tooltip_text = ""
+	if not keeping:
+		_sale.text = KEEP_LATER_TEXT % b.keep_artifacts_ascensions
+		return
+	var sale := Selling.ascension_sale(state, Data.catalog, b)
+	var gold := Selling.total_value(sale, Data.catalog, b)
+	_sale.text = SALE_TEXT % [sale.size(), UiFormat.short_text(gold)] if not sale.is_empty() else NO_SALE_TEXT
+	if not sale.is_empty():
+		_sale.tooltip_text = SALE_TIP % UiFormat.int_text(gold)
 
 
 func _on_pressed() -> void:

@@ -181,6 +181,26 @@ func set_auto_equip(enabled: bool) -> void:
 	Events.state_changed.emit()
 
 
+## Auto-sell toggles (from auto_sell_ascensions; StageLoop sells as drops land). Turning one on
+## also sells what it covers now. Does nothing before the unlock.
+func set_auto_sell_junk(enabled: bool) -> void:
+	if enabled and not Selling.auto_sell_unlocked(state, Data.balance):
+		return
+	state.auto_sell_junk = enabled
+	if enabled:
+		_report_sale(Selling.sell_junk(state, Data.catalog, Data.balance), BattleEvent.FLAG_AUTO)
+	Events.state_changed.emit()
+
+
+func set_auto_sell_artifacts(enabled: bool) -> void:
+	if enabled and not Selling.auto_sell_unlocked(state, Data.balance):
+		return
+	state.auto_sell_artifacts = enabled
+	if enabled:
+		_report_sale(Selling.sell_artifacts(state, Data.catalog, Data.balance), BattleEvent.FLAG_AUTO | BattleEvent.FLAG_ARTIFACT)
+	Events.state_changed.emit()
+
+
 func recruit(def_id: StringName) -> void:
 	var cost := Recruiting.next_cost(state, Data.balance)
 	if Recruiting.hire(state, def_id, Data.catalog, Data.balance) != Recruiting.Result.OK:
@@ -287,6 +307,9 @@ func ascend() -> void:
 	if not AscensionRules.can_ascend(state, Data.balance):
 		return
 	stop_blitz() # A rush ends with its run.
+	# What ascending sells (from keep_artifacts_ascensions), measured before it happens.
+	var sale := Selling.ascension_sale(state, Data.catalog, Data.balance)
+	var sale_gold := Selling.total_value(sale, Data.catalog, Data.balance)
 	var shards := AscensionRules.ascend(state, Data.balance, Data.catalog)
 	if shards < 0:
 		return
@@ -294,6 +317,8 @@ func ascend() -> void:
 	_hold_left = 0.0
 	loop.restart_battle()
 	Events.sim_event.emit(BattleEvent.make(BattleEvent.ASCEND, loop.total_ticks, shards, BattleEvent.NONE, state.ascension.count, 0))
+	if not sale.is_empty():
+		Events.sim_event.emit(BattleEvent.make(BattleEvent.SELL, loop.total_ticks, sale.size(), BattleEvent.NONE, sale_gold, BattleEvent.FLAG_ASCEND))
 	_flush()
 	Events.state_changed.emit()
 

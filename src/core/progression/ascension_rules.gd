@@ -3,8 +3,10 @@ extends RefCounted
 ## Ascension (ARCHITECTURE.md section 8). Optional once any unit reaches ascension_min_level.
 ## Pays Rift Shards for the stages this run pushed, then resets levels, XP, gear, and the
 ## stage counter (new runs may start deeper and stronger through Rift Perks). Keeps the
-## roster, environments, gold, upgrades, perks, and the ascension count. The stat bonus
-## stacks additively: 100 + bonus_pct x ascensions.
+## roster, environments, gold, upgrades, perks, and the ascension count. From
+## keep_artifacts_ascensions it also keeps worn artifacts, and sells the bag's artifacts and
+## junk first (Selling.ascension_sale). The stat bonus stacks additively: 100 + bonus_pct x
+## ascensions.
 
 
 static func stat_pct(ascensions: int, b: BalanceConfig) -> int:
@@ -26,6 +28,9 @@ static func ascend(state: GameState, b: BalanceConfig, catalog: Catalog = null) 
 	if not can_ascend(state, b):
 		return -1
 	var shards := RiftPerks.shards_for_ascending(state, b)
+	var keep := Selling.keeps_artifacts(state, b)
+	if keep and catalog != null:
+		Selling.sell_for_ascension(state, catalog, b)
 	state.shards += shards
 	state.ascension.count += 1
 	var start_level := RiftPerks.run_start_level(state, catalog, b) if catalog != null else b.start_level
@@ -34,7 +39,9 @@ static func ascend(state: GameState, b: BalanceConfig, catalog: Catalog = null) 
 		unit.level = start_level
 		unit.xp = 0
 		for slot: int in unit.gear.size():
-			unit.gear[slot] = null
+			var worn: GearItem = unit.gear[slot]
+			if not (keep and worn != null and worn.special):
+				unit.gear[slot] = null
 	state.inventory.items.clear()
 	state.stage.stage = start_stage
 	state.stage.regroup_left = 0

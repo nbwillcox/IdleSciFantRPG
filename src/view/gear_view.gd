@@ -17,6 +17,10 @@ const PORTRAIT_MIN_HEIGHT: float = 110.0
 const EQUIP_META: StringName = &"equip_button"
 const SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag for about 10x what other gear fetches. Worn artifacts are kept. Press twice to confirm."
 const SELL_TIP: String = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
+const AUTO_SELL_JUNK_TEXT: String = "Auto-sell junk"
+const AUTO_SELL_ARTIFACTS_TEXT: String = "Auto-sell artifacts"
+const AUTO_SELL_JUNK_TIP: String = "Sells junk as it drops: bag pieces no unit on your roster would use. Artifacts are kept."
+const AUTO_SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag as it drops. Auto-equip puts on any upgrade first, and worn artifacts are kept."
 ## Button texts: %d a count, %s a short number (UiFormat.short_text). Each button keeps the width
 ## of its widest text, so a new total never moves the row.
 const SELL_JUNK_TEXT: String = "SELL ALL JUNK  (%d  ·  +%s GOLD)"
@@ -39,6 +43,12 @@ var _equipped: VBoxContainer
 var _bag_title: Label
 var _bag_list: VBoxContainer
 var _auto: CheckButton
+## Auto-sell toggles, shown from auto_sell_ascensions.
+var _auto_sell_junk: CheckButton
+var _auto_sell_artifacts: CheckButton
+## Holds both auto-sell toggles: one row that wraps whole onto its own line (a column on a
+## narrow layout).
+var _auto_sell_row: BoxContainer
 var _portrait: HoloPortrait
 var _sell: Button
 var _sell_artifacts: Button
@@ -76,6 +86,13 @@ func build() -> void:
 	_sell_artifacts.set_meta(UiNav.KEY_META, "sell_artifacts")
 	_sell_artifacts.pressed.connect(_on_sell_artifacts)
 	_actions.add_child(_sell_artifacts)
+	# The auto-sell toggles (from auto_sell_ascensions) come last, together: they wrap under
+	# the buttons.
+	_auto_sell_row = flow_box(Flow.STACK_NARROW)
+	_auto_sell_row.visible = false
+	_actions.add_child(_auto_sell_row)
+	_auto_sell_junk = _toggle(AUTO_SELL_JUNK_TEXT, AUTO_SELL_JUNK_TIP, Game.set_auto_sell_junk)
+	_auto_sell_artifacts = _toggle(AUTO_SELL_ARTIFACTS_TEXT, AUTO_SELL_ARTIFACTS_TIP, Game.set_auto_sell_artifacts)
 	var columns := flow_box()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(columns)
@@ -156,6 +173,10 @@ func refresh() -> void:
 	_portrait.queue_redraw()
 	_fill_bag(state)
 	_auto.set_pressed_no_signal(state.auto_equip)
+	var auto_sell := Selling.auto_sell_unlocked(state, Data.balance)
+	_auto_sell_row.visible = auto_sell
+	_auto_sell_junk.set_pressed_no_signal(state.auto_sell_junk)
+	_auto_sell_artifacts.set_pressed_no_signal(state.auto_sell_artifacts)
 	var junk_count := Selling.junk(state, Data.catalog, Data.balance).size()
 	_sell.disabled = junk_count == 0
 	var junk_value := Selling.junk_value(state, Data.catalog, Data.balance)
@@ -195,7 +216,8 @@ func default_focus() -> Control:
 
 func content_key() -> String:
 	var state := Game.state
-	var parts := PackedStringArray([str(_selected), str(state.auto_equip)])
+	var parts := PackedStringArray([str(_selected), str(state.auto_equip), str(state.auto_sell_junk),
+		str(state.auto_sell_artifacts), str(Selling.auto_sell_unlocked(state, Data.balance))])
 	for unit: Unit in state.roster:
 		parts.append(str(unit.level))
 		for item: GearItem in unit.gear:
@@ -318,6 +340,16 @@ func _item_name_label(item: GearItem) -> Label:
 	if item.special:
 		_glowing.append(label)
 	return label
+
+
+## An auto-sell toggle in the action row.
+func _toggle(text: String, tip: String, on_toggled: Callable) -> CheckButton:
+	var toggle := CheckButton.new()
+	toggle.text = text
+	toggle.tooltip_text = tip
+	toggle.toggled.connect(on_toggled)
+	_auto_sell_row.add_child(toggle)
+	return toggle
 
 
 func _select(index: int) -> void:

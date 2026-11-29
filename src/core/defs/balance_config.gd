@@ -105,6 +105,8 @@ extends Resource
 @export var ascension_bonus_pct: int = 0
 @export var ascension_xp_pct: int = 0 ## Each ascension adds this % to all XP earned (additive).
 @export var shard_stage_divisor: int = 0 ## Ascending pays 1 Rift Shard per this many stages pushed this run. ## Per ascension, additive, on every stat.
+@export var auto_sell_ascensions: int = 0 ## Auto-sell (junk and bag artifacts as they drop) unlocks at this many ascensions.
+@export var keep_artifacts_ascensions: int = 0 ## From this many ascensions, ascending keeps worn artifacts and sells the bag's artifacts and junk.
 
 @export_group("Blitz")
 @export var blitz_unlock_ascensions: int = 0 ## Blitz unlocks once the run has ascended this many times.
@@ -195,6 +197,8 @@ func validate() -> PackedStringArray:
 		problems.append("shard_stage_divisor must be > 0")
 	if blitz_unlock_ascensions < 0 or blitz_speed <= 0 or blitz_sfx_gap_pct < IntMath.PERCENT:
 		problems.append("blitz_unlock_ascensions >= 0, blitz_speed > 0, blitz_sfx_gap_pct >= 100")
+	if auto_sell_ascensions < 0 or keep_artifacts_ascensions < 0:
+		problems.append("auto_sell_ascensions and keep_artifacts_ascensions must be >= 0")
 	if blitz_auto_ascensions < blitz_unlock_ascensions:
 		problems.append("blitz_auto_ascensions must be >= blitz_unlock_ascensions")
 	if starter_choices <= 0:

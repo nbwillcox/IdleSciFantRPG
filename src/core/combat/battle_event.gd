@@ -78,6 +78,8 @@ const FLAG_RESERVE: int = 1 << 2
 const FLAG_ARTIFACT: int = 1 << 3
 const FLAG_FIRST: int = 1 << 4
 const FLAG_REGROUP: int = 1 << 5
+const FLAG_AUTO: int = 1 << 6 ## A SELL by auto-sell, as a drop landed.
+const FLAG_ASCEND: int = 1 << 7 ## A SELL made by ascending (the bag's artifacts and junk).
 
 
 static func make(kind: StringName, tick: int, src: int, dst: int, value: int, flags: int) -> Dictionary:
