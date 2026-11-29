@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
-## Short numbers (ARCHITECTURE.md section 12): UiFormat.short_text, the form every on-screen
-## quantity takes, the full figures for tooltips, and boxes that keep the widest value's width.
+## Short numbers (ARCHITECTURE.md section 12): every on-screen quantity goes through
+## UiFormat.short_text, full figures go in tooltips, and a number growing from 0 to 1e12 never
+## moves, resizes, or rewraps anything around it, on desktop or on a phone.
 ##
 ## Tests that wait for a frame are coroutines (the runner awaits them).
 
@@ -103,3 +104,137 @@ func test_reserved_width_never_grows() -> void:
 	check_eq(both, ceilf(button.get_minimum_size().x), "the widest format wins")
 	label.queue_free()
 	button.queue_free()
+
+
+## Puts gold, shards, records, and the next costs at about `value` (display checks only).
+func _set_values(value: int) -> void:
+	var state := Game.state
+	state.gold = value
+	state.shards = value
+	for def: UpgradeDef in catalog.upgrades:
+		var n := 0
+		while n < UPGRADE_LEVEL_CAP and Upgrades.cost_at(def, n) < value:
+			n += 1
+		state.upgrades[def.id] = n
+	state.hires = 0
+	while state.hires < HIRE_CAP and Recruiting.next_cost(state, balance) < value:
+		state.hires += 1
+	for def: RiftPerkDef in catalog.perks:
+		var n := 0
+		var cap := def.max_level - 1 if def.max_level > 0 else PERK_LEVEL_CAP
+		while n < cap and RiftPerks.cost_at(def, n) < value:
+			n += 1
+		state.perks[def.id] = n
+	for record: StringName in [Records.GOLD, Records.KILLS, Records.BOSSES, Records.VICTORIES, Records.WIPES,
+			Records.DROPS, Records.SKILLS, Records.TICKS]:
+		state.records[record] = value
+
+
+## Every visible control under `node` with its rect, keyed by child-index path (rebuilt rows get
+## new names but keep their place).
+func _rects(node: Node, path: String, out: Dictionary[String, Rect2]) -> void:
+	for i: int in node.get_child_count():
+		var control := node.get_child(i) as Control
+		if control == null or not control.is_visible_in_tree():
+			continue
+		var here := "%s/%d:%s" % [path, i, control.get_class()]
+		out[here] = Rect2(control.get_global_rect().position.round(), control.get_global_rect().size.round())
+		_rects(control, here, out)
+
+
+## Opens `panel` ("" for none) and checks that no control under `root_path` moves or resizes
+## between the thresholds.
+func _holds_still(view: Control, panel: String, where: String) -> void:
+	var first: Dictionary[String, Rect2] = {}
+	var moved := PackedStringArray()
+	if panel.is_empty():
+		# A control the bar lets grow keeps its size when its number shrinks again: lay the bar
+		# out afresh at the smallest value, so growth from there shows.
+		_set_values(THRESHOLDS[0])
+		Events.state_changed.emit()
+		view.call(&"_apply_layout")
+		await _frames()
+	for value: int in THRESHOLDS:
+		_set_values(value)
+		Events.state_changed.emit()
+		await _frames()
+		var target: Node = view.get_node("TopBar") if panel.is_empty() else (view.get_node("Overlays/" + panel) as OverlayPanel).body
+		var rects: Dictionary[String, Rect2] = {}
+		_rects(target, "", rects)
+		if first.is_empty():
+			first = rects
+			continue
+		for key: String in first:
+			if rects.has(key) and rects[key] != first[key] and moved.size() < 3:
+				moved.append("%s %s -> %s at %d" % [key.get_slice(":", key.get_slice_count(":") - 1), first[key], rects[key], value])
+		check_eq(rects.size(), first.size(), "%s %s: same controls at %d" % [where, panel, value])
+	check(moved.is_empty(), "%s %s holds still from 0 to 1e12 %s" % [where, panel if not panel.is_empty() else "top bar", moved])
+
+
+func _check_screens(view: Control, where: String) -> void:
+	await _holds_still(view, "", where)
+	for panel: String in PANELS:
+		var overlay := view.get_node("Overlays/" + panel) as OverlayPanel
+		overlay.open()
+		await _holds_still(view, panel, where)
+		overlay.close()
+
+
+## What _set_values() changes, to put back afterwards (Game.state is shared by the tests).
+func _snapshot() -> Dictionary:
+	var state := Game.state
+	return {"gold": state.gold, "shards": state.shards, "hires": state.hires, "upgrades": state.upgrades.duplicate(),
+		"perks": state.perks.duplicate(), "records": state.records.duplicate()}
+
+
+func _restore(snapshot: Dictionary) -> void:
+	var state := Game.state
+	state.gold = snapshot["gold"]
+	state.shards = snapshot["shards"]
+	state.hires = snapshot["hires"]
+	state.upgrades.assign(snapshot["upgrades"])
+	state.perks.assign(snapshot["perks"])
+	state.records.assign(snapshot["records"])
+
+
+func test_screens_hold_still_as_numbers_grow() -> void:
+	var view := _open()
+	Game.stop()
+	var saved := _snapshot()
+	await _frames()
+	await _check_screens(view, "desktop")
+	Layout.simulate(PHONE)
+	await _frames()
+	await _check_screens(view, "phone")
+	Layout.simulate(PHONE_SIDEWAYS)
+	await _frames()
+	await _holds_still(view, "", "phone sideways")
+	_restore(saved)
+	_close(view)
+
+
+func test_one_number_reads_the_same_everywhere() -> void:
+	var view := _open()
+	Game.stop()
+	var saved := _snapshot()
+	var state := Game.state
+	state.gold = 1234567
+	state.records[Records.GOLD] = 1234567
+	Events.state_changed.emit()
+	var gold_label := view.get_node("TopBar/GoldLabel") as Label
+	check_eq(gold_label.text, "1.2M", "top bar")
+	check(gold_label.tooltip_text.contains("1,234,567"), "the tooltip has the full figure")
+	check(gold_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "and the readout takes the pointer to show it")
+	var upgrades := view.get_node("Overlays/Recruit") as OverlayPanel
+	upgrades.open()
+	check(str(upgrades.call(&"summary_text")).contains("YOU HAVE 1.2M GOLD"), "Upgrades summary")
+	upgrades.close()
+	var records := view.get_node("Overlays/Records") as OverlayPanel
+	records.open()
+	var values: Dictionary = records.get(&"_values")
+	check_eq((values["GOLD EARNED"] as Label).text, "1.2M", "Records")
+	records.close()
+	var damage := view.get_node("DamageNumbers") as DamageNumberPool
+	check(damage != null, "floating numbers exist")
+	_restore(saved)
+	_close(view)
