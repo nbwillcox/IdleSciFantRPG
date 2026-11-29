@@ -291,7 +291,7 @@ func test_gear_rebuild_keeps_focus_and_lists_follow_focus() -> void:
 	check(not card.tooltip_text.is_empty() and UiNav.ring.tip_text() == card.tooltip_text, "the focused piece shows its card's tooltip")
 	state.inventory.items.append(LootRoller.make_item(blade, catalog.rarity(3), 90, 999, rng, balance))
 	Events.state_changed.emit()
-	check(_focus() != null and _focus() != third, "the bag rebuilt")
+	check(_focus() != null and third.has_focus(), "a new piece in the bag leaves the focused row alone")
 	check_eq(str(_focus().get_meta(UiNav.KEY_META, "")) if _focus() != null else "", key, "focus follows the same piece")
 	var uid := key.trim_prefix("bag:").to_int()
 	for item: GearItem in state.inventory.items:

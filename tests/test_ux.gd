@@ -121,13 +121,16 @@ func test_panels_keep_rows_while_only_gold_ticks() -> void:
 	Game.state.gold = 10
 	var panel: OverlayPanel = view.get_node("Overlays/Recruit")
 	panel.open()
-	var first_row: Node = panel.body.get_child(1).get_child(0)
+	var first_row: Node = panel.call("recruit_rows")[0]
+	var card: UpgradeCard = panel.call("card", catalog.upgrades[0].id)
 	Game.state.gold = 20
 	Events.state_changed.emit()
 	check(is_instance_valid(first_row) and first_row.get_parent() != null, "rows survive a gold tick")
-	check(str(panel.call(&"summary_text")).contains("YOU HAVE 20 GOLD"), "gold text still updates")
+	check(str(panel.call(&"summary_text")).contains("20 GOLD"), "gold text still updates")
+	check(card.buy_button().disabled, "nothing affordable yet")
 	Game.state.gold = 1_000_000
 	Events.state_changed.emit()
-	check(first_row.is_queued_for_deletion(), "rebuilt once something became affordable")
+	check(not first_row.is_queued_for_deletion(), "the rows stay; affordability updates in place")
+	check(not card.buy_button().disabled and card.status_text() == UpgradeCard.AVAILABLE_TEXT, "the card says it is affordable")
 	panel.close()
 	_close(view)

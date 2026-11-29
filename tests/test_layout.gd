@@ -197,9 +197,14 @@ func test_desktop_keeps_its_canvas_and_theme() -> void:
 	check((view.get_node("TopBar/MenuBar/RecordsButton") as Button).visible, "records stays in the top bar")
 	check(not (view.get_node("TopBar/MenuBar/SpeedBar") as SpeedBar).is_compact(), "three speed buttons")
 	check_eq((view.get_node("TopBar/MenuBar/GearButton") as Button).theme_type_variation, &"NavButton", "nav buttons keep their style")
-	var gear: OverlayPanel = view.get_node("Overlays/Gear")
-	check(not gear.scrolls_as_page(), "desktop panels do not page-scroll")
-	check_eq(gear.frame().custom_minimum_size, OverlayPanel.FRAME_SIZE, "desktop frame size")
+	var records: OverlayPanel = view.get_node("Overlays/Records")
+	check(not records.scrolls_as_page(), "desktop panels do not page-scroll")
+	check_eq(records.frame().custom_minimum_size, records.frame_size(), "desktop frame size")
+	# The Ascension family (Gear, Upgrades): 90% of the window up to RiftPanel.MAX_FRAME, and
+	# the page scrolls only when the window is too short for it.
+	for name: String in ["Gear", "Recruit"]:
+		var rift: OverlayPanel = view.get_node("Overlays/" + name)
+		check_eq(rift.frame().custom_minimum_size, RiftPanel.MAX_FRAME, "%s frame size at 1920x1080" % name)
 	_close(view)
 
 
@@ -461,10 +466,7 @@ func test_dragging_a_list_scrolls_it_glides_and_does_not_click() -> void:
 	panel.open()
 	await _frames(3)
 	var tips := Layout.tips
-	var buy: Button = null
-	for control: Control in _taps(panel.body):
-		if buy == null and control is Button and (control as Button).text.begins_with("BUY"):
-			buy = control
+	var buy: Button = (panel.call("card", catalog.upgrades[0].id) as UpgradeCard).buy_button()
 	var at := buy.get_global_rect().get_center()
 	var scroll := TouchTips.scroll_for(buy)
 	check(scroll != null, "the panel's page can scroll")
@@ -531,23 +533,33 @@ func test_gear_sell_buttons_show_without_scrolling_on_phones() -> void:
 		var panel: OverlayPanel = view.get_node("Overlays/Gear")
 		panel.open()
 		await _frames(3)
-		var row: Control = panel.call("action_row")
+		var block: Control = panel.call("management")
+		var tabs: Control = panel.get("_tabs")
 		var frame := panel.frame().get_global_rect()
-		check_eq(row.get_index(), 1, _label(css, "the sell row sits right under the unit buttons"))
-		check_eq(_taps(row).size(), 3, _label(css, "auto-equip, Sell All Junk, and Sell Artifacts all show"))
-		for button: Control in _taps(row):
-			check(frame.grow(SLACK).encloses(button.get_global_rect()), _label(css, "%s shows without scrolling (%s in %s)" % [(button as Button).text, button.get_global_rect(), frame]))
-		# The first press of Sell Artifacts asks to confirm with a longer label: it must fit too.
-		var artifacts: Button = row.get_child(2)
-		artifacts.pressed.emit()
+		check_eq(block.get_index(), tabs.get_index() + 1, _label(css, "the management block sits right under the unit tabs"))
+		var controls: Array[Control] = [panel.call("auto_equip_switch"), panel.call("auto_junk_switch"), panel.call("auto_artifacts_switch"),
+			panel.call("sell_junk_button"), panel.call("sell_artifacts_button")]
+		for control: Control in controls:
+			if not control.visible:
+				# Locked auto-sell switches give their room up on phones; the scope line says when.
+				check(str((panel.get("_automation_label") as Label).text).contains("UNLOCKS AT ASCENSION"), _label(css, "%s is hidden only while locked" % control.name))
+				continue
+			check(frame.grow(SLACK).encloses(control.get_global_rect()), _label(css, "%s shows without scrolling (%s in %s)" % [control.name, control.get_global_rect(), frame]))
+		# Selling artifacts asks first; the dialog and its buttons fit the phone.
+		var artifacts_before := Selling.artifacts(Game.state).size()
+		(panel.call("sell_artifacts_button") as Button).pressed.emit()
 		await _frames()
-		check(artifacts.text.begins_with("CONFIRM"), _label(css, "Sell Artifacts asks to confirm"))
-		check(frame.grow(SLACK).encloses(artifacts.get_global_rect()), _label(css, "the confirm label fits (%s in %s)" % [artifacts.get_global_rect(), frame]))
+		var confirm: SellConfirm = panel.call("confirm_panel")
+		check(confirm.visible and Selling.artifacts(Game.state).size() == artifacts_before, _label(css, "Sell Artifacts asks first and sells nothing yet"))
+		var safe := Layout.safe_rect().grow(SLACK)
+		for button: Button in [confirm.cancel_button(), confirm.confirm_button()]:
+			check(safe.encloses(button.get_global_rect()), _label(css, "%s fits on screen (%s in %s)" % [button.text, button.get_global_rect(), safe]))
+		confirm.close()
 		var bag: Control = null
 		for control: Control in _taps(panel.body):
 			if control is Button and (control as Button).text == "EQUIP" and bag == null:
 				bag = control
-		check(bag != null and bag.global_position.y > row.get_global_rect().end.y, _label(css, "the bag comes after the sell row"))
+		check(bag != null and bag.global_position.y > block.get_global_rect().end.y, _label(css, "the bag comes after the management block"))
 		_close(view)
 	var desktop := _open(BATTLE_SCENE)
 	Game.stop()
@@ -557,32 +569,25 @@ func test_gear_sell_buttons_show_without_scrolling_on_phones() -> void:
 	var gear: OverlayPanel = desktop.get_node("Overlays/Gear")
 	gear.open()
 	await _frames()
-	var actions: Control = gear.call("action_row")
-	check_eq(actions.get_index(), 1, "desktop has the sell row under the unit buttons too")
+	var footer: Control = gear.call("management")
 	var desktop_frame := gear.frame().get_global_rect()
-	for button: Control in _taps(actions):
-		check(desktop_frame.encloses(button.get_global_rect()), "desktop: %s inside the frame" % (button as Button).text)
-	check(actions.get_global_rect().end.y <= (gear.body.get_child(2) as Control).global_position.y + SLACK, "and above the gear lists")
-	# Worn artifacts' wrapped stat lines must not push the panel past its frame: the portrait
-	# gives up height first, and only then do the worn pieces scroll.
-	var portrait: Control = gear.get("_portrait")
-	var worn: ScrollContainer = gear.get("_worn_scroll")
-	check_eq(portrait.size.y, 230.0, "desktop: full-height portrait while the worn pieces are short")
+	check_eq(footer.get_index(), gear.body.get_child_count() - 1, "desktop: the management footer comes last")
+	for control: Control in [gear.call("auto_equip_switch"), gear.call("sell_junk_button"), gear.call("sell_artifacts_button")]:
+		check(desktop_frame.encloses(control.get_global_rect()), "desktop: %s inside the frame" % control.name)
+	# Worn artifacts' wrapped stat lines never push the panel past its frame: the worn pieces
+	# scroll inside their column.
 	var rng := RandomNumberGenerator.new()
 	var unit := Game.state.roster[0]
 	unit.gear[DefEnums.GearSlot.WEAPON] = LootRoller.make_item(catalog.find_gear(&"arc_blade"), catalog.rarity(6), 300, 9300, rng, balance)
-	Events.state_changed.emit()
-	await _frames(4)
-	check(not worn.get_v_scroll_bar().visible, "desktop: one worn artifact needs no scrollbar (portrait %d px)" % portrait.size.y)
-	check(portrait.size.y >= 110.0 and portrait.size.y <= 230.0, "desktop: the portrait stays within its range")
-	check(gear.body.get_global_rect().end.y <= gear.frame().get_global_rect().end.y + SLACK, "desktop: one artifact keeps the panel inside its frame")
 	unit.gear[DefEnums.GearSlot.ARMOR] = LootRoller.make_item(catalog.find_gear(&"plated_coat"), catalog.rarity(6), 300, 9301, rng, balance)
 	unit.gear[DefEnums.GearSlot.ACCESSORY] = LootRoller.make_item(catalog.find_gear(&"ember_sigil"), catalog.rarity(6), 300, 9302, rng, balance)
 	Events.state_changed.emit()
 	await _frames(4)
-	check_eq(portrait.size.y, 110.0, "desktop: three worn artifacts shrink the portrait to its floor")
 	desktop_frame = gear.frame().get_global_rect()
-	var room: float = gear.frame_size().y - 2.0 * OverlayPanel.FRAME_MARGIN
+	var room: float = gear.frame_size().y - 2.0 * gear.frame_margin()
 	check(gear.body.get_combined_minimum_size().y <= room, "desktop: worn artifacts keep the panel inside its frame (%d <= %d)" % [gear.body.get_combined_minimum_size().y, room])
-	check(gear.body.get_global_rect().end.y <= desktop_frame.end.y + SLACK, "desktop: nothing hangs below the frame (%s in %s)" % [gear.body.get_global_rect(), desktop_frame])
+	check(footer.get_global_rect().end.y <= desktop_frame.end.y + SLACK, "desktop: the footer stays inside the frame (%s in %s)" % [footer.get_global_rect(), desktop_frame])
+	for slot: int in DefEnums.GearSlot.size():
+		unit.gear[slot] = null
 	_close(desktop)
+

@@ -92,6 +92,30 @@ static func sell_for_ascension(state: GameState, catalog: Catalog, b: BalanceCon
 	return _sell(state, ascension_sale(state, catalog, b), catalog, b)
 
 
+## The bag pieces a manual bulk sale of this kind covers now: junk, or (with `artifacts`) every
+## bag artifact. Worn pieces are never in the bag, so never covered.
+static func eligible(state: GameState, artifacts_only: bool, catalog: Catalog, b: BalanceConfig) -> Array[GearItem]:
+	return artifacts(state) if artifacts_only else junk(state, catalog, b)
+
+
+## Sells exactly the pieces with these uids, if every one is still in the bag and still eligible
+## for this kind of sale; otherwise sells nothing (the player confirmed a different set). Pieces
+## that became eligible after the confirmation are not sold. Returns [pieces sold, gold earned],
+## or [-1, 0] when the set changed.
+static func sell_confirmed(state: GameState, uids: PackedInt32Array, artifacts_only: bool, catalog: Catalog,
+		b: BalanceConfig) -> PackedInt32Array:
+	var now: Dictionary[int, GearItem] = {}
+	for item: GearItem in eligible(state, artifacts_only, catalog, b):
+		now[item.uid] = item
+	var picked: Array[GearItem] = []
+	for uid: int in uids:
+		if not now.has(uid):
+			return PackedInt32Array([-1, 0])
+		if not picked.has(now[uid]): # A repeated uid counts once.
+			picked.append(now[uid])
+	return _sell(state, picked, catalog, b)
+
+
 static func _sell(state: GameState, items: Array[GearItem], catalog: Catalog, b: BalanceConfig) -> PackedInt32Array:
 	var gold := total_value(items, catalog, b)
 	for item: GearItem in items:

@@ -182,7 +182,8 @@ func test_gear_toggles_show_from_the_unlock_and_sell_at_once() -> void:
 	var junk_toggle := gear.get(&"_auto_sell_junk") as CheckButton
 	state.ascension.count = balance.auto_sell_ascensions - 1
 	gear.open()
-	check(not junk_toggle.is_visible_in_tree(), "hidden before the unlock")
+	check(junk_toggle.is_visible_in_tree() and junk_toggle.disabled, "shown but locked before the unlock")
+	check_eq((junk_toggle as RiftSwitch).state_text(), "LOCKED", "the switch says it is locked, in words")
 	Game.set_auto_sell_junk(true)
 	check(not state.auto_sell_junk, "cannot be switched on before the unlock")
 	gear.close()
@@ -190,7 +191,8 @@ func test_gear_toggles_show_from_the_unlock_and_sell_at_once() -> void:
 	state.auto_sell_junk = false
 	state.inventory.items.append(_item(&"arc_blade", ARTIFACT_TIER, 5, 9900))
 	gear.open()
-	check(junk_toggle.is_visible_in_tree() and (gear.get(&"_auto_sell_artifacts") as CheckButton).is_visible_in_tree(), "both shown at the unlock")
+	check(not junk_toggle.disabled and not (gear.get(&"_auto_sell_artifacts") as CheckButton).disabled, "both switch at the unlock")
+	check(not state.auto_sell_artifacts, "opening the screen switches nothing on")
 	var sold: Array[Dictionary] = []
 	var listen := func(ev: Dictionary) -> void:
 		if ev[BattleEvent.KEY_KIND] == BattleEvent.SELL:

@@ -1,0 +1,78 @@
+extends SceneTree
+## Screenshots of the Gear and Upgrades screens in the approved concepts' states
+## (tests/fixtures/concept_fixtures.gd), for visual checks. Saving is off; the sim is stopped.
+##
+## Usage: <godot> --path . --resolution 1920x1080 -s res://tools/capture_menus.gd --
+##   --panel=Gear|Recruit --out=<png> [--css=390x844] [--unit=N] [--filter=N] [--confirm=junk|artifacts]
+##   [--empty] [--full] [--details] [--wait=N]
+## --css simulates a phone of that CSS size (the mobile layout); without it the window is used.
+
+const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
+const FIXTURES: String = "res://tests/fixtures/concept_fixtures.gd"
+
+var _args: Dictionary = {}
+var _frames: int = 0
+var _wait: int = 20
+var _panel: Control
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		var cut := arg.trim_prefix("--")
+		_args[cut.get_slice("=", 0)] = cut.get_slice("=", 1) if cut.contains("=") else "1"
+	_wait = int(_args.get("wait", "20"))
+	_setup.call_deferred()
+
+
+func _setup() -> void:
+	root.get_node("SaveService").set("enabled", false)
+	var settings := root.get_node("Settings")
+	settings.set("persist", false)
+	settings.call("reset_to_defaults")
+	root.get_node("UiTheme").call("apply")
+	if _args.has("css"):
+		var css := Vector2(float(str(_args["css"]).get_slice("x", 0)), float(str(_args["css"]).get_slice("x", 1)))
+		root.get_node("Layout").call("simulate", css, true)
+	var view: Control = (load(BATTLE_SCENE) as PackedScene).instantiate()
+	root.add_child(view)
+	var game := root.get_node("Game")
+	game.call("stop")
+	var data := root.get_node("Data")
+	var catalog: Catalog = data.get("catalog")
+	var b: BalanceConfig = data.get("balance")
+	var fixtures: GDScript = load(FIXTURES)
+	var which := str(_args.get("panel", "Gear"))
+	var state: GameState = fixtures.call("gear_state" if which == "Gear" else "upgrades_state", catalog, b)
+	if _args.has("empty"):
+		state.inventory.items.clear()
+	if _args.has("full"):
+		var rng := RandomNumberGenerator.new()
+		while state.inventory.items.size() < b.inventory_max:
+			state.inventory.items.append(LootRoller.make_item(catalog.gear[0], catalog.rarity(1), 5, state.next_item_uid, rng, b))
+			state.next_item_uid += 1
+	game.set("state", state)
+	game.set("loop", StageLoop.new(b, catalog, state))
+	root.get_node("Events").get("state_changed").emit()
+	_panel = view.get_node("Overlays/" + which)
+	_panel.call("open")
+	if _args.has("unit"):
+		_panel.call("select_unit", int(_args["unit"]))
+	if _args.has("filter"):
+		_panel.call("set_filter", int(_args["filter"]))
+	if _args.has("details"):
+		(_panel.get("_details_toggle") as Button).button_pressed = true
+	if _args.has("confirm"):
+		var button: Button = _panel.call("sell_junk_button" if _args["confirm"] == "junk" else "sell_artifacts_button")
+		button.pressed.emit()
+	process_frame.connect(_tick)
+
+
+func _tick() -> void:
+	_frames += 1
+	if _frames < _wait:
+		return
+	var image := root.get_texture().get_image()
+	var out := str(_args.get("out", "user://capture.png"))
+	image.save_png(out)
+	print("saved ", out, " ", image.get_size())
+	quit()

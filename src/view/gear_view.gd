@@ -1,223 +1,397 @@
-extends OverlayPanel
-## Gear screen: pick a roster unit, see what it wears, and equip pieces from the bag.
-## Scores come from Game (core rules); this view only lists and sends equip commands.
-## Keys: the unit bar is a row; worn pieces are focusable so their tooltips show; the bag
-## scrolls to the focused piece.
+extends RiftPanel
+## The Gear screen (ARCHITECTURE.md sections 3 and 12), in the Ascension chamber's family
+## (RiftPanel). Header: emblem, GEAR, bag occupancy, gold. Under it one tab per roster unit (a
+## grid that wraps for a full roster). About two thirds of the width is the inventory (filters,
+## a sort, and a list that scrolls inside: GearRow per bag piece, each with its score change
+## against the selected unit's worn piece in that slot); one third is the selected unit on its
+## platform and its three worn pieces (GearSlotCard). A management footer holds the automation
+## switches (RiftSwitch; every one is a run setting for the whole squad) and the bulk sales,
+## which confirm first (SellConfirm).
+##
+## Every rule comes from core: scores (GearMath, the auto-equip score), equipping (Game.equip,
+## EquipRules: the swapped-out piece goes back to the bag), selling (Selling via Game), and the
+## auto-sell unlock. Filters and sorts change only what is listed (GearSort). Rows are reused per
+## piece (uid), so focus and the list's scroll stay put when loot lands or a piece is equipped.
+##
+## Mobile layout: the tabs wrap two or three to a row, the management block comes right under
+## them (no scrolling to reach a sale), then the unit and its worn pieces (bonus stats folded
+## behind a toggle), then the inventory; the page scrolls as one.
 
-const UNIT_BUTTON_SIZE: Vector2 = Vector2(0, 52)
-const EQUIPPED_WIDTH: float = 600.0
-const EMPTY_TEXT: String = "Empty"
-const EQUIP_TEXT: String = "EQUIP"
-const PULSE_SPEED: float = 3.0
-const PULSE_DEPTH: float = 0.3
-const PORTRAIT_HEIGHT: float = 230.0
-const MOBILE_PORTRAIT_HEIGHT: float = 150.0
-## Desktop: the portrait gives up height, down to this, before the worn pieces have to scroll.
-const PORTRAIT_MIN_HEIGHT: float = 110.0
-const EQUIP_META: StringName = &"equip_button"
-const SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag for about 10x what other gear fetches. Worn artifacts are kept. Press twice to confirm."
-const SELL_TIP: String = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
-const AUTO_SELL_JUNK_TEXT: String = "Auto-sell junk"
-const AUTO_SELL_ARTIFACTS_TEXT: String = "Auto-sell artifacts"
-const AUTO_SELL_JUNK_TIP: String = "Sells junk as it drops: bag pieces no unit on your roster would use. Artifacts are kept."
-const AUTO_SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag as it drops. Auto-equip puts on any upgrade first, and worn artifacts are kept."
-## Button texts: %d a count, %s a short number (UiFormat.short_text). Each button keeps the width
-## of its widest text, so a new total never moves the row.
-const SELL_JUNK_TEXT: String = "SELL ALL JUNK  (%d  ·  +%s GOLD)"
+const SUBTITLE: String = "Equip your squad. Refine your arsenal."
+const BAG_TEXT: String = "BAG  %s / %s"
+const BAG_FULL_TEXT: String = "BAG  %s / %s  ·  FULL"
+const GOLD_TEXT: String = "%s GOLD"
+const GOLD_TIP: String = "Gold on hand: %s"
+const TAB_TEXT: String = "%s  ·  LV %s"
+const ITEMS_TEXT: String = "%d / %d items"
+const ITEMS_FULL_TEXT: String = "%d / %d items  ·  full"
+const COMPARE_TEXT: String = "Compared with %s's equipped gear. SCORE is this unit's auto-equip score."
+const EMPTY_TITLE: String = "BAG EMPTY"
+const EMPTY_LINE: String = "Gear drops from battles and lands here."
+const NO_MATCH_TITLE: String = "NO %s"
+const NO_MATCH_LINE: String = "Nothing in the bag fits this filter. %d other %s under All."
+const FULL_TITLE: String = "BAG FULL"
+const FULL_LINE: String = "When gear drops into a full bag, the bag's lowest-scoring piece is discarded (it may be the new one). Sell junk to make room."
+const AUTO_EQUIP_TEXT: String = "AUTO-EQUIP UPGRADES"
+const AUTO_JUNK_TEXT: String = "AUTO-SELL JUNK"
+const AUTO_ARTIFACTS_TEXT: String = "AUTO-SELL ARTIFACTS"
+const SCOPE_TEXT: String = "Whole squad  ·  saved with your run"
+const AUTOMATION_TEXT: String = "AUTOMATION  ·  WHOLE SQUAD  ·  SAVED WITH YOUR RUN"
+const AUTOMATION_LOCKED_TEXT: String = "AUTOMATION  ·  WHOLE SQUAD  ·  AUTO-SELL UNLOCKS AT ASCENSION %d"
+const AUTO_EQUIP_TIP: String = "Puts on any bag piece that would raise a unit's score in its slot, active party first, then reserves. Runs when gear drops and when you turn it on."
+const AUTO_JUNK_TIP: String = "Sells junk as it drops: bag pieces no unit on your roster would score higher with. Artifacts are kept. Turning it on sells today's junk at once."
+const AUTO_ARTIFACTS_TIP: String = "Sells every artifact in the bag as it drops, after auto-equip. Equipped artifacts are kept. You confirm before it turns on."
+const LOCKED_REASON: String = "Unlocks at ascension %d (you have %d)"
+const SELL_JUNK_TEXT: String = "SELL ALL JUNK  ·  %s  ·"
 const NO_JUNK_TEXT: String = "NO JUNK TO SELL"
-const SELL_ARTIFACTS_TEXT: String = "SELL ARTIFACTS  (%d  ·  +%s GOLD)"
-const CONFIRM_ARTIFACTS_TEXT: String = "CONFIRM: SELL %d FOR %s GOLD?"
+const SELL_ARTIFACTS_TEXT: String = "SELL ARTIFACTS  ·  %s  ·"
 const NO_ARTIFACTS_TEXT: String = "NO ARTIFACTS TO SELL"
-const VALUE_TIP: String = "\nTotal: %s gold."
-## A unit button's level, and a bag row's score change, keep room for this many digits.
-const LEVEL_TEXT: String = "%s  Lv %s"
-const LEVEL_DIGITS: int = 3
-const CHANGE_FORMATS: PackedStringArray = ["+%s", "-%s"]
+## The mobile layout: shorter captions with the same count and price.
+const SELL_JUNK_SHORT: String = "SELL %s JUNK"
+const SELL_ARTIFACTS_SHORT: String = "SELL %s ARTIFACTS"
+const NO_JUNK_SHORT: String = "NO JUNK"
+const NO_ARTIFACTS_SHORT: String = "NO ARTIFACTS"
+const SALES_NOTE: String = "Sales apply to bag items only. Equipped gear is never sold."
+const DETAILS_SHOW: String = "SHOW STAT DETAILS"
+const DETAILS_HIDE: String = "HIDE STAT DETAILS"
+const SORT_TEXT: String = "SORT: %s"
+const PEDESTAL: Vector2 = Vector2(124, 124)
+const MOBILE_PEDESTAL: Vector2 = Vector2(112, 120)
+const TAB_HEIGHT: float = 56.0
+const TAB_COLUMNS_MAX: int = 5
 
 var _selected: int = 0
-var _unit_bar: HFlowContainer
-var _left: VBoxContainer
-var _actions: HFlowContainer
-var _worn_scroll: ScrollContainer
-var _equipped: VBoxContainer
-var _bag_title: Label
+var _filter: GearSort.Filter = GearSort.Filter.ALL
+var _sort: GearSort.Sort = GearSort.Sort.TYPE
+var _bag_chip: Label
+var _tabs: GridContainer
+var _tab_group: ButtonGroup
+var _columns: BoxContainer
+var _inv_col: VBoxContainer
+var _inv_head: HBoxContainer
+var _filter_row: BoxContainer
+var _filter_group: ButtonGroup
+var _filters: Array[Button] = []
+var _sort_picker: OptionButton
+var _full_notice: PanelContainer
+var _empty_notice: PanelContainer
+var _bag_scroll: ScrollContainer
+## The bag's rows, one GearRow per listed piece (kept under this name for the nav tests).
 var _bag_list: VBoxContainer
-var _auto: CheckButton
-## Auto-sell toggles, shown from auto_sell_ascensions.
-var _auto_sell_junk: CheckButton
-var _auto_sell_artifacts: CheckButton
-## Holds both auto-sell toggles: one row that wraps whole onto its own line (a column on a
-## narrow layout).
-var _auto_sell_row: BoxContainer
-var _portrait: HoloPortrait
-var _sell: Button
-var _sell_artifacts: Button
-## True after the first press of the artifact button; the second press sells. Any change to
-## the bag (or closing the panel) asks again.
-var _artifacts_armed: bool = false
-var _glowing: Array[CanvasItem] = []
-var _time: float = 0.0
+## Rows by piece: "uid#n" (n counts repeats, should two pieces ever share a uid).
+var _rows: Dictionary[String, GearRow] = {}
+var _compare_note: Label
+var _divider: ColorRect
+var _side_col: VBoxContainer
+var _who: HBoxContainer
+var _pedestal: UnitPedestal
+var _who_name: Label
+var _who_role: Label
+var _details_toggle: Button
+var _worn_scroll: ScrollContainer
+var _worn: VBoxContainer
+var _cards: Array[GearSlotCard] = []
+var _footer: VBoxContainer
+var _switch_row: BoxContainer
+var _auto: RiftSwitch
+var _auto_sell_junk: RiftSwitch
+var _auto_sell_artifacts: RiftSwitch
+var _automation_label: Label
+var _switch_rules: Array[ColorRect] = []
+var _sales_row: BoxContainer
+var _sell: RiftPriceButton
+var _sell_artifacts: RiftPriceButton
+var _sales_rule: ColorRect
+var _sales_note: Label
+var _confirm_panel: SellConfirm
 
 
 func title() -> String:
 	return "GEAR"
 
 
-func build() -> void:
-	# The unit buttons wrap onto more rows when they run out of width (a full roster, a phone).
-	_unit_bar = HFlowContainer.new()
-	body.add_child(_unit_bar)
-	# The action row (auto-equip and the sell buttons) sits under the unit buttons, above the
-	# gear lists, so selling never needs a scroll. One row on desktop; the sell buttons wrap
-	# under the toggle when the panel is narrow.
-	_actions = HFlowContainer.new()
-	body.add_child(_actions)
-	_auto = CheckButton.new()
-	_auto.text = "Auto-equip upgrades"
-	_auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_auto.toggled.connect(Game.set_auto_equip)
-	_actions.add_child(_auto)
-	_sell = Button.new()
-	_sell.tooltip_text = SELL_TIP
-	_sell.pressed.connect(Game.sell_junk)
-	_actions.add_child(_sell)
-	_sell_artifacts = Button.new()
-	_sell_artifacts.tooltip_text = SELL_ARTIFACTS_TIP
-	_sell_artifacts.set_meta(UiNav.KEY_META, "sell_artifacts")
-	_sell_artifacts.pressed.connect(_on_sell_artifacts)
-	_actions.add_child(_sell_artifacts)
-	# The auto-sell toggles (from auto_sell_ascensions) come last, together: they wrap under
-	# the buttons.
-	_auto_sell_row = flow_box(Flow.STACK_NARROW)
-	_auto_sell_row.visible = false
-	_actions.add_child(_auto_sell_row)
-	_auto_sell_junk = _toggle(AUTO_SELL_JUNK_TEXT, AUTO_SELL_JUNK_TIP, Game.set_auto_sell_junk)
-	_auto_sell_artifacts = _toggle(AUTO_SELL_ARTIFACTS_TEXT, AUTO_SELL_ARTIFACTS_TIP, Game.set_auto_sell_artifacts)
-	var columns := flow_box()
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(columns)
-	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(EQUIPPED_WIDTH, 0)
-	columns.add_child(left)
-	_left = left
-	_portrait = HoloPortrait.new()
-	_portrait.custom_minimum_size = Vector2(0, PORTRAIT_HEIGHT)
-	left.add_child(_portrait)
-	left.add_child(_sub_header("EQUIPPED"))
-	# Worn artifacts' stat lines wrap and make the cards taller than the panel has room for.
-	# The portrait shrinks to make room (_fit_portrait); past that the worn pieces scroll
-	# inside the panel instead of running past the frame.
-	_worn_scroll = list_scroll()
-	left.add_child(_worn_scroll)
-	_equipped = VBoxContainer.new()
-	_equipped.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_worn_scroll.add_child(_equipped)
-	_worn_scroll.resized.connect(_queue_fit_portrait)
-	_equipped.minimum_size_changed.connect(_queue_fit_portrait)
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_child(right)
-	_bag_title = _sub_header("")
-	right.add_child(_bag_title)
-	var scroll := list_scroll()
-	right.add_child(scroll)
+func emblem_icon() -> String:
+	return "gear_brass_cuirass.svg"
+
+
+func subtitle_text() -> String:
+	return SUBTITLE
+
+
+func build_content() -> void:
+	body.add_theme_constant_override(&"separation", 12)
+	_bag_chip = add_chip()
+	_tab_group = ButtonGroup.new()
+	_tabs = GridContainer.new()
+	_tabs.name = "Tabs"
+	_tabs.add_theme_constant_override(&"h_separation", 14)
+	_tabs.add_theme_constant_override(&"v_separation", 10)
+	body.add_child(_tabs)
+	_columns = BoxContainer.new()
+	_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columns.add_theme_constant_override(&"separation", COLUMN_GAP)
+	body.add_child(_columns)
+	_build_inventory()
+	_divider = RiftStyle.rule(true)
+	_columns.add_child(_divider)
+	_build_side()
+	_build_footer()
+	closed.connect(_on_closed)
+
+
+func _build_inventory() -> void:
+	_inv_col = VBoxContainer.new()
+	_inv_col.name = "Inventory"
+	_inv_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_inv_col.size_flags_stretch_ratio = 2.0
+	_inv_col.add_theme_constant_override(&"separation", 10)
+	_columns.add_child(_inv_col)
+	_inv_head = RiftKit.section_head("layers.svg", "INVENTORY", "")
+	_inv_col.add_child(_inv_head)
+	_filter_row = BoxContainer.new()
+	_filter_row.name = "Filters"
+	_filter_row.add_theme_constant_override(&"separation", 12)
+	_inv_col.add_child(_filter_row)
+	var chips := HFlowContainer.new()
+	chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chips.add_theme_constant_override(&"h_separation", 12)
+	chips.add_theme_constant_override(&"v_separation", 8)
+	_filter_row.add_child(chips)
+	_filter_group = ButtonGroup.new()
+	for filter: int in GearSort.Filter.size():
+		var button := RiftKit.tab_button(GearSort.FILTER_NAMES[filter], _filter_group, 17)
+		button.clip_text = false
+		button.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		button.name = "Filter_%s" % GearSort.FILTER_NAMES[filter]
+		button.button_pressed = filter == _filter
+		button.set_meta(UiNav.KEY_META, "filter:%d" % filter)
+		button.accessibility_name = "Show %s" % GearSort.FILTER_NOUNS[filter]
+		Layout.set_min(button, Vector2(120, 46))
+		button.pressed.connect(_on_filter.bind(filter))
+		chips.add_child(button)
+		_filters.append(button)
+	_sort_picker = OptionButton.new()
+	_sort_picker.name = "Sort"
+	for sort: int in GearSort.Sort.size():
+		_sort_picker.add_item(SORT_TEXT % GearSort.SORT_NAMES[sort], sort)
+	_sort_picker.select(_sort)
+	_sort_picker.accessibility_name = "Sort the bag"
+	_sort_picker.set_meta(UiNav.KEY_META, "sort")
+	RiftStyle.style_button(_sort_picker, Palette.RIFT_TEAL, 17)
+	_sort_picker.add_theme_icon_override(&"arrow", IconSources.texture("chevron_down.svg", 0.75))
+	_sort_picker.add_theme_color_override(&"icon_normal_color", RiftStyle.color(Palette.RIFT_TEXT))
+	_sort_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Layout.set_min(_sort_picker, Vector2(210, 46))
+	_sort_picker.item_selected.connect(_on_sort)
+	_filter_row.add_child(_sort_picker)
+	_full_notice = RiftKit.notice("warning.svg", Palette.RIFT_AMBER)
+	_full_notice.name = "FullNotice"
+	RiftKit.set_notice(_full_notice, "warning.svg", Palette.RIFT_AMBER, FULL_TITLE, FULL_LINE)
+	_inv_col.add_child(_full_notice)
+	_empty_notice = RiftKit.notice("info.svg", Palette.RIFT_TEAL)
+	_empty_notice.name = "EmptyNotice"
+	_inv_col.add_child(_empty_notice)
+	_bag_scroll = rift_list()
+	_bag_scroll.name = "BagScroll"
+	_inv_col.add_child(_bag_scroll)
 	_bag_list = VBoxContainer.new()
+	_bag_list.name = "BagList"
 	_bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_bag_list)
-	closed.connect(func() -> void: _artifacts_armed = false)
+	_bag_list.add_theme_constant_override(&"separation", 10)
+	_bag_scroll.add_child(_bag_list)
+	_compare_note = RiftStyle.para("", 18, RiftStyle.color(Palette.RIFT_TEXT_2))
+	_compare_note.name = "CompareNote"
+	_inv_col.add_child(_compare_note)
 
 
-## The mobile layout drops the fixed column width and shortens the portrait. The sell buttons
-## get room for their widest texts in the current fonts.
-func apply_layout() -> void:
+func _build_side() -> void:
+	_side_col = VBoxContainer.new()
+	_side_col.name = "Equipped"
+	_side_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side_col.size_flags_stretch_ratio = 1.0
+	_side_col.add_theme_constant_override(&"separation", 8)
+	_columns.add_child(_side_col)
+	_who = HBoxContainer.new()
+	_who.add_theme_constant_override(&"separation", 16)
+	_side_col.add_child(_who)
+	_pedestal = UnitPedestal.new()
+	_pedestal.custom_minimum_size = PEDESTAL
+	_who.add_child(_pedestal)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override(&"separation", 2)
+	_who.add_child(words)
+	words.add_child(RiftStyle.text("EQUIPPED", RiftStyle.HEADING, 26, RiftStyle.color(Palette.RIFT_TEAL)))
+	words.add_child(RiftStyle.rule(false, 0.6))
+	_who_name = RiftStyle.para("", 28, RiftStyle.color(Palette.RIFT_TEXT))
+	_who_name.theme_type_variation = RiftStyle.NAME
+	words.add_child(_who_name)
+	_who_role = RiftStyle.para("", 20, RiftStyle.color(Palette.RIFT_TEXT_2))
+	words.add_child(_who_role)
+	_details_toggle = Button.new()
+	_details_toggle.name = "DetailsToggle"
+	_details_toggle.toggle_mode = true
+	_details_toggle.text = DETAILS_SHOW
+	RiftStyle.style_button(_details_toggle, Palette.RIFT_TEAL, 17)
+	_details_toggle.toggled.connect(_on_details_toggled)
+	_side_col.add_child(_details_toggle)
+	_worn_scroll = rift_list()
+	_worn_scroll.name = "WornScroll"
+	_side_col.add_child(_worn_scroll)
+	_worn = VBoxContainer.new()
+	_worn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_worn.add_theme_constant_override(&"separation", 10)
+	_worn_scroll.add_child(_worn)
+	for slot: int in DefEnums.GearSlot.size():
+		var card := GearSlotCard.new(slot)
+		_worn.add_child(card)
+		_cards.append(card)
+
+
+func _build_footer() -> void:
+	_footer = VBoxContainer.new()
+	_footer.name = "Management"
+	_footer.add_theme_constant_override(&"separation", 8)
+	body.add_child(_footer)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override(&"separation", 14)
+	head.add_child(RiftStyle.rule())
+	_automation_label = RiftStyle.text(AUTOMATION_TEXT, RiftStyle.CAPS, 14, RiftStyle.color(Palette.RIFT_TEXT_2))
+	_automation_label.name = "AutomationScope"
+	_automation_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_automation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_automation_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_automation_label.size_flags_stretch_ratio = 3.0
+	head.add_child(_automation_label)
+	head.add_child(RiftStyle.rule())
+	_footer.add_child(head)
+	_switch_row = BoxContainer.new()
+	_switch_row.name = "Switches"
+	_switch_row.add_theme_constant_override(&"separation", 18)
+	_footer.add_child(_switch_row)
+	_auto = _switch(AUTO_EQUIP_TEXT, AUTO_EQUIP_TIP, "AutoEquip")
+	_auto.toggled.connect(_on_auto_equip)
+	_auto_sell_junk = _switch(AUTO_JUNK_TEXT, AUTO_JUNK_TIP, "AutoSellJunk")
+	_auto_sell_junk.toggled.connect(_on_auto_junk)
+	_auto_sell_artifacts = _switch(AUTO_ARTIFACTS_TEXT, AUTO_ARTIFACTS_TIP, "AutoSellArtifacts")
+	_auto_sell_artifacts.toggled.connect(_on_auto_artifacts)
+	_footer.add_child(RiftStyle.rule(false, 0.6))
+	_sales_row = BoxContainer.new()
+	_sales_row.name = "Sales"
+	_sales_row.add_theme_constant_override(&"separation", 18)
+	_footer.add_child(_sales_row)
+	_sell = RiftPriceButton.new("coin.svg", Palette.RIFT_AMBER, Palette.RIFT_AMBER, 21)
+	_sell.name = "SellJunk"
+	_sell.set_meta(UiNav.KEY_META, "sell_junk")
+	_sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sell.pressed.connect(_open_sale.bind(SellConfirm.Kind.JUNK))
+	_sales_row.add_child(_sell)
+	_sell_artifacts = RiftPriceButton.new("coin.svg", Palette.RIFT_AMBER, Palette.RIFT_AMBER, 21)
+	_sell_artifacts.name = "SellArtifacts"
+	_sell_artifacts.set_meta(UiNav.KEY_META, "sell_artifacts")
+	_sell_artifacts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sell_artifacts.pressed.connect(_open_sale.bind(SellConfirm.Kind.ARTIFACTS))
+	_sales_row.add_child(_sell_artifacts)
+	_sales_rule = RiftStyle.rule(true)
+	_sales_row.add_child(_sales_rule)
+	_sales_note = RiftStyle.para(SALES_NOTE, 18, RiftStyle.color(Palette.RIFT_TEXT_2))
+	_sales_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sales_row.add_child(_sales_note)
+
+
+## An automation switch in the switch row (the scope reads once, above the row).
+func _switch(label: String, tip: String, node_name: String) -> RiftSwitch:
+	if _switch_row.get_child_count() > 0:
+		var line := RiftStyle.rule(true, 0.7)
+		_switch_row.add_child(line)
+		_switch_rules.append(line)
+	var toggle := RiftSwitch.new(label, 20)
+	toggle.name = node_name
+	toggle.tooltip_text = tip
+	toggle.scope = SCOPE_TEXT
+	toggle.set_meta(UiNav.KEY_META, node_name)
+	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_switch_row.add_child(toggle)
+	return toggle
+
+
+# --- Layout -----------------------------------------------------------------------------
+
+func layout_content() -> void:
 	var mobile := Layout.mobile
-	var count := UiFormat.DIGIT_SLOT.repeat(2) # The bag holds under 100 pieces.
-	UiFormat.reserve_width(_sell, [SELL_JUNK_TEXT.replace("%d", count), NO_JUNK_TEXT])
-	UiFormat.reserve_width(_sell_artifacts, [SELL_ARTIFACTS_TEXT.replace("%d", count),
-		CONFIRM_ARTIFACTS_TEXT.replace("%d", count), NO_ARTIFACTS_TEXT])
-	_left.custom_minimum_size = Vector2(0.0 if mobile else EQUIPPED_WIDTH, 0)
-	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
-	_portrait.custom_minimum_size = Vector2(0, MOBILE_PORTRAIT_HEIGHT if mobile else PORTRAIT_HEIGHT)
+	var narrow := Layout.narrow()
+	_columns.vertical = mobile
+	_columns.size_flags_vertical = Control.SIZE_FILL if mobile else Control.SIZE_EXPAND_FILL
+	_columns.add_theme_constant_override(&"separation", 20 if mobile else COLUMN_GAP)
+	_columns.move_child(_side_col, 0 if mobile else _columns.get_child_count() - 1)
+	_divider.visible = not mobile
+	# Mobile: the management block right under the tabs; desktop: a footer at the bottom.
+	body.move_child(_footer, _tabs.get_index() + 1 if mobile else body.get_child_count() - 1)
+	_filter_row.vertical = narrow
+	# The switches and sales stack on a narrow phone; side by side elsewhere (on the mobile
+	# layout the switch names wrap, so three fit a phone on its side).
+	_switch_row.vertical = narrow
+	for line: ColorRect in _switch_rules:
+		line.visible = not narrow
+	# Mobile: the sales come first in the block, then the switches (the sales are what a phone
+	# reaches for); desktop: the switches, then the sales, as in the concept.
+	# The scope line closes the block on mobile, so it never pushes a button below the fold.
+	var scope_row := _automation_label.get_parent()
+	_footer.move_child(scope_row, _footer.get_child_count() - 1 if mobile else 0)
+	_footer.move_child(_sales_row, 0 if mobile else _footer.get_child_count() - 1)
+	_footer.move_child(_switch_row, 2 if mobile else 1)
+	_sales_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if mobile else HORIZONTAL_ALIGNMENT_LEFT
+	_details_toggle.visible = mobile
+	_pedestal.custom_minimum_size = MOBILE_PEDESTAL if mobile else PEDESTAL
+	_side_col.size_flags_vertical = Control.SIZE_FILL if mobile else Control.SIZE_EXPAND_FILL
+	_apply_details()
+	for row: GearRow in _rows.values():
+		row.set_compact(mobile)
+	for toggle: RiftSwitch in [_auto, _auto_sell_junk, _auto_sell_artifacts]:
+		# A long setting name wraps on a narrow screen instead of pushing the pill off it.
+		toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if mobile else TextServer.AUTOWRAP_OFF
+		toggle.refit()
+	for button: RiftPriceButton in [_sell, _sell_artifacts]:
+		Layout.set_min(button, Vector2(0, maxf(RiftPriceButton.HEIGHT, Layout.touch_primary())))
+	_sell.reserve([(SELL_JUNK_SHORT if mobile else SELL_JUNK_TEXT).replace("%s", "##")], [NO_JUNK_SHORT if mobile else NO_JUNK_TEXT])
+	_sell_artifacts.reserve([(SELL_ARTIFACTS_SHORT if mobile else SELL_ARTIFACTS_TEXT).replace("%s", "##")],
+		[NO_ARTIFACTS_SHORT if mobile else NO_ARTIFACTS_TEXT])
+	# The two sale buttons sit side by side wherever both fit (a phone on its side too); otherwise
+	# they stack. Mobile: the note leaves the row and closes the block with the scope line, so no
+	# button waits below the fold for it.
+	var room := _inner_width()
+	var both := _sell.custom_minimum_size.x + _sell_artifacts.custom_minimum_size.x + float(_sales_row.get_theme_constant(&"separation"))
+	_sales_row.vertical = mobile and both > room
+	_sales_rule.visible = not mobile
+	var note_home: Control = _footer if mobile else _sales_row
+	if _sales_note.get_parent() != note_home:
+		_sales_note.reparent(note_home, false)
+	if mobile:
+		_footer.move_child(_sales_note, _automation_label.get_parent().get_index())
+	for line: Control in [_automation_label.get_parent().get_child(0), _automation_label.get_parent().get_child(2)]:
+		line.visible = not narrow
+	UiFormat.reserve_width(amount_label(), [GOLD_TEXT])
+	UiFormat.reserve_width(_bag_chip, [BAG_FULL_TEXT.replace("%s", "##")])
 	if _built and visible and Game.state != null:
 		rebuild()
 
 
-func _queue_fit_portrait() -> void:
-	_fit_portrait.call_deferred()
+## Desktop: up to five tabs a row with full names. Mobile: first names (the level reads in the
+## equipped header and the tab's accessible name), four a row on a narrow phone, five on its side.
+func _tab_columns(count: int) -> int:
+	if not Layout.mobile:
+		return clampi(count, 1, TAB_COLUMNS_MAX)
+	return clampi(count, 1, 4 if Layout.narrow() else TAB_COLUMNS_MAX)
 
 
-## Desktop: the portrait is PORTRAIT_HEIGHT tall unless the worn pieces need the room; then it
-## shrinks, never under PORTRAIT_MIN_HEIGHT. The portrait and the worn list share a fixed height
-## (the list takes what the portrait leaves), so this settles in one step.
-func _fit_portrait() -> void:
-	if Layout.mobile or not is_visible_in_tree():
-		return
-	var room := _portrait.size.y + _worn_scroll.size.y
-	var want := clampf(room - _equipped.get_combined_minimum_size().y, PORTRAIT_MIN_HEIGHT, PORTRAIT_HEIGHT)
-	if absf(_portrait.custom_minimum_size.y - want) > 0.5:
-		_portrait.custom_minimum_size = Vector2(0, want)
+# --- State --------------------------------------------------------------------------------
 
-
-## The row with the auto-equip toggle and the sell buttons.
-func action_row() -> Control:
-	return _actions
-
-
-func refresh() -> void:
-	var state := Game.state
-	_selected = clampi(_selected, 0, state.roster.size() - 1)
-	_glowing.clear()
-	_fill_unit_bar(state)
-	_fill_equipped(state.roster[_selected])
-	_portrait.texture = Data.catalog.find_unit(state.roster[_selected].def_id).sprite
-	_portrait.queue_redraw()
-	_fill_bag(state)
-	_auto.set_pressed_no_signal(state.auto_equip)
-	var auto_sell := Selling.auto_sell_unlocked(state, Data.balance)
-	_auto_sell_row.visible = auto_sell
-	_auto_sell_junk.set_pressed_no_signal(state.auto_sell_junk)
-	_auto_sell_artifacts.set_pressed_no_signal(state.auto_sell_artifacts)
-	var junk_count := Selling.junk(state, Data.catalog, Data.balance).size()
-	_sell.disabled = junk_count == 0
-	var junk_value := Selling.junk_value(state, Data.catalog, Data.balance)
-	_sell.text = SELL_JUNK_TEXT % [junk_count, UiFormat.short_text(junk_value)] if junk_count > 0 else NO_JUNK_TEXT
-	_sell.tooltip_text = SELL_TIP + (VALUE_TIP % UiFormat.int_text(junk_value) if junk_count > 0 else "")
-	_artifacts_armed = false
-	_refresh_artifact_button(state)
-
-
-func _refresh_artifact_button(state: GameState) -> void:
-	var artifacts := Selling.artifacts(state)
-	_sell_artifacts.disabled = artifacts.is_empty()
-	_sell_artifacts.visible = not artifacts.is_empty() or state.artifacts_seen
-	var value := Selling.total_value(artifacts, Data.catalog, Data.balance)
-	var gold := UiFormat.short_text(value)
-	_sell_artifacts.tooltip_text = SELL_ARTIFACTS_TIP + ("" if artifacts.is_empty() else VALUE_TIP % UiFormat.int_text(value))
-	if artifacts.is_empty():
-		_sell_artifacts.text = NO_ARTIFACTS_TEXT
-	elif _artifacts_armed:
-		_sell_artifacts.text = CONFIRM_ARTIFACTS_TEXT % [artifacts.size(), gold]
-	else:
-		_sell_artifacts.text = SELL_ARTIFACTS_TEXT % [artifacts.size(), gold]
-
-
-func _on_sell_artifacts() -> void:
-	if not _artifacts_armed:
-		_artifacts_armed = true
-		_refresh_artifact_button(Game.state)
-		return
-	_artifacts_armed = false
-	Game.sell_artifacts()
-
-
-func default_focus() -> Control:
-	return _unit_bar.get_child(_selected) as Control if _selected < _unit_bar.get_child_count() else null
-
-
+## Changes whenever anything listed changes (gold alone only updates the readout).
 func content_key() -> String:
 	var state := Game.state
-	var parts := PackedStringArray([str(_selected), str(state.auto_equip), str(state.auto_sell_junk),
-		str(state.auto_sell_artifacts), str(Selling.auto_sell_unlocked(state, Data.balance))])
+	var parts := PackedStringArray([str(_selected), str(_filter), str(_sort), str(state.auto_equip), str(state.auto_sell_junk),
+		str(state.auto_sell_artifacts), str(state.ascension.count), str(state.roster.size())])
 	for unit: Unit in state.roster:
 		parts.append(str(unit.level))
 		for item: GearItem in unit.gear:
@@ -227,129 +401,185 @@ func content_key() -> String:
 	return ",".join(parts)
 
 
-func _process(delta: float) -> void:
-	if _glowing.is_empty():
-		return
-	_time += delta
-	var glow := 1.0 + PULSE_DEPTH * (0.5 + 0.5 * sin(_time * PULSE_SPEED))
-	for item: CanvasItem in _glowing:
-		item.self_modulate = Color(glow, glow, glow)
+func refresh_light() -> void:
+	var gold := Game.state.gold
+	set_amount(GOLD_TEXT % UiFormat.short_text(gold), GOLD_TIP % UiFormat.int_text(gold))
 
 
-func _fill_unit_bar(state: GameState) -> void:
-	clear_children(_unit_bar)
-	for index: int in state.roster.size():
-		var unit := state.roster[index]
-		var button := Button.new()
-		button.toggle_mode = true
-		button.button_pressed = index == _selected
-		button.set_meta(UiNav.KEY_META, "unit:%d" % index)
-		button.custom_minimum_size = UNIT_BUTTON_SIZE
-		var unit_name := Data.catalog.find_unit(unit.def_id).display_name
-		var shown_name := unit_name.get_slice(" ", 0) if Layout.narrow() else unit_name
-		button.text = LEVEL_TEXT % [shown_name, unit.level]
-		button.pressed.connect(_select.bind(index))
-		button.tooltip_text = UnitText.unit_tooltip(Data.catalog.find_unit(unit.def_id), unit.level, Data.balance)
-		_unit_bar.add_child(button)
-		# Room for a three-digit level, so a level-up never rewraps the unit buttons.
-		UiFormat.reserve_width(button, [LEVEL_TEXT % [shown_name, UiFormat.DIGIT_SLOT.repeat(LEVEL_DIGITS)]])
-	var row: Array[Control] = []
-	row.assign(_unit_bar.get_children())
-	UiNav.link_row(row)
-
-
-func _fill_equipped(unit: Unit) -> void:
-	clear_children(_equipped)
-	for slot: int in DefEnums.GearSlot.size():
-		var card := PanelContainer.new()
-		card.theme_type_variation = &"CardPanel"
-		# Focusable so keys can show the worn piece's tooltip.
-		card.focus_mode = Control.FOCUS_ALL
-		card.set_meta(UiNav.KEY_META, "worn:%d" % slot)
-		var column := VBoxContainer.new()
-		card.add_child(column)
-		column.add_child(_small(UiFormat.slot_name(slot).to_upper()))
-		var item: GearItem = unit.gear[slot]
-		column.add_child(_item_name_label(item))
-		if item != null:
-			column.add_child(_wrapping(_small(GearText.stat_line(item))))
-			card.tooltip_text = "%s\nScore for this unit: %s" % [GearText.tooltip(item, Data.catalog, Data.balance), UiFormat.int_text(Game.item_score(_selected, item))]
-		_equipped.add_child(card)
-
-
-func _fill_bag(state: GameState) -> void:
-	clear_children(_bag_list)
-	_bag_title.text = "BAG  %d / %d" % [state.inventory.items.size(), Data.balance.inventory_max]
+func refresh() -> void:
+	var state := Game.state
+	var b := Data.balance
+	var catalog := Data.catalog
+	_selected = clampi(_selected, 0, state.roster.size() - 1)
+	refresh_light()
+	var bag := state.inventory.items.size()
+	var full := bag >= b.inventory_max
+	_bag_chip.text = (BAG_FULL_TEXT if full else BAG_TEXT) % [str(bag), str(b.inventory_max)]
+	_bag_chip.add_theme_color_override(&"font_color", RiftStyle.color(Palette.RIFT_AMBER if full else Palette.RIFT_TEXT))
+	_bag_chip.tooltip_text = "Bag: %d of %d spaces used." % [bag, b.inventory_max]
+	(_inv_head.get_node("Caption") as Label).text = (ITEMS_FULL_TEXT if full else ITEMS_TEXT) % [bag, b.inventory_max]
+	(_inv_head.get_node("Caption") as Label).visible = true
+	_full_notice.visible = full
+	_fill_tabs(state)
 	var unit := state.roster[_selected]
-	var scored: Array[Array] = []
-	for item: GearItem in state.inventory.items:
-		scored.append([Game.item_score(_selected, item), item])
-	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var buttons: Array[Control] = []
-	for entry: Array in scored:
-		var item: GearItem = entry[1]
+	var def := catalog.find_unit(unit.def_id)
+	_pedestal.texture = def.sprite
+	_who_name.text = TAB_TEXT % [def.display_name, UiFormat.short_text(unit.level)]
+	_who_role.text = "%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)]
+	for card: GearSlotCard in _cards:
+		var worn: GearItem = unit.gear[card.slot]
+		card.show_item(worn, GearSort.score(state, _selected, worn, catalog, b), def.display_name, catalog, b)
+	_fill_bag(state, def.display_name)
+	_compare_note.text = COMPARE_TEXT % def.display_name
+	_refresh_automation(state, b)
+	_refresh_sales(state, catalog, b)
+	_link_focus()
+
+
+func _fill_tabs(state: GameState) -> void:
+	var count := state.roster.size()
+	while _tabs.get_child_count() < count:
+		var tab := RiftKit.tab_button("", _tab_group, 20)
+		var index := _tabs.get_child_count()
+		tab.name = "Tab_%d" % index
+		tab.set_meta(UiNav.KEY_META, "unit:%d" % index)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Layout.set_min(tab, Vector2(0, TAB_HEIGHT))
+		tab.pressed.connect(_select.bind(index))
+		_tabs.add_child(tab)
+	while _tabs.get_child_count() > count:
+		var extra := _tabs.get_child(_tabs.get_child_count() - 1)
+		_tabs.remove_child(extra)
+		extra.queue_free()
+	_tabs.columns = _tab_columns(count)
+	for index: int in count:
+		var unit := state.roster[index]
+		var def := Data.catalog.find_unit(unit.def_id)
+		var tab := _tabs.get_child(index) as Button
+		tab.text = def.display_name.get_slice(" ", 0) if Layout.mobile else TAB_TEXT % [def.display_name, UiFormat.short_text(unit.level)]
+		tab.set_pressed_no_signal(index == _selected)
+		tab.tooltip_text = UnitText.unit_tooltip(def, unit.level, Data.balance)
+		tab.accessibility_name = "%s, level %d" % [def.display_name, unit.level]
+		tab.accessibility_description = "Shows this unit's equipped gear and compares the bag with it."
+
+
+func _fill_bag(state: GameState, unit_name: String) -> void:
+	var catalog := Data.catalog
+	var b := Data.balance
+	var listed := GearSort.listed(state, _selected, _filter, _sort, catalog, b)
+	var keys := PackedStringArray()
+	var seen: Dictionary[int, int] = {}
+	for item: GearItem in listed:
+		seen[item.uid] = seen.get(item.uid, 0) + 1
+		keys.append("%d#%d" % [item.uid, seen[item.uid]])
+	for key: String in _rows.keys():
+		if not keys.has(key):
+			var gone := _rows[key]
+			_rows.erase(key)
+			_bag_list.remove_child(gone)
+			gone.queue_free()
+	var unit := state.roster[_selected]
+	for index: int in listed.size():
+		var item := listed[index]
+		var row: GearRow = _rows.get(keys[index])
+		if row == null:
+			row = GearRow.new()
+			row.equip_pressed.connect(_on_equip)
+			_rows[keys[index]] = row
+			_bag_list.add_child(row)
+			row.set_compact(Layout.mobile)
 		var worn: GearItem = unit.gear[item.slot]
-		var worn_score: int = Game.item_score(_selected, worn) if worn != null else 0
-		var row := _bag_row(item, entry[0] - worn_score)
-		row.tooltip_text = "%s\nScore for this unit: %s (worn: %s)" % [GearText.tooltip(item, Data.catalog, Data.balance), UiFormat.int_text(entry[0]), UiFormat.int_text(worn_score)]
-		if Selling.is_junk(state, item, Data.catalog, Data.balance):
-			row.tooltip_text += "\nJunk: no unit would use it. Sells for %s gold." % UiFormat.int_text(Selling.value(item, Data.catalog, Data.balance))
-		_bag_list.add_child(row)
-		buttons.append(row.get_meta(EQUIP_META) as Control)
-	UiNav.link_column(buttons, false)
+		var worn_score := GearSort.score(state, _selected, worn, catalog, b)
+		var item_score := GearSort.score(state, _selected, item, catalog, b)
+		row.show_item(item, item_score - worn_score, item_score, worn, worn_score, Selling.is_junk(state, item, catalog, b), unit_name, catalog, b)
+		_bag_list.move_child(row, index)
+	var empty := listed.is_empty()
+	_empty_notice.visible = empty
+	_bag_scroll.visible = not empty
+	if not empty:
+		return
+	var bag := state.inventory.items.size()
+	if bag == 0:
+		RiftKit.set_notice(_empty_notice, "info.svg", Palette.RIFT_TEAL, EMPTY_TITLE, EMPTY_LINE)
+	else:
+		RiftKit.set_notice(_empty_notice, "info.svg", Palette.RIFT_TEAL, NO_MATCH_TITLE % GearSort.FILTER_NAMES[_filter],
+			NO_MATCH_LINE % [bag, "piece is" if bag == 1 else "pieces are"])
 
 
-func _bag_row(item: GearItem, delta: int) -> Control:
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"CardPanel"
-	var row := HBoxContainer.new()
-	card.add_child(row)
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(text)
-	text.add_child(_item_name_label(item))
-	text.add_child(_wrapping(_small(GearText.stat_line(item, true))))
-	var change := Label.new()
-	change.theme_type_variation = &"SubHeader"
-	change.text = ("+" + UiFormat.short_text(delta)) if delta > 0 else UiFormat.short_text(delta)
-	change.add_theme_color_override(&"font_color", Palette.color(Palette.LIME if delta > 0 else Palette.TEXT_2))
-	# A fixed, right-aligned column: every row's EQUIP button lines up.
-	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(change)
-	UiFormat.reserve_width(change, CHANGE_FORMATS)
-
-	var equip := Button.new()
-	equip.text = EQUIP_TEXT
-	equip.set_meta(UiNav.KEY_META, "bag:%d" % item.uid)
-	equip.pressed.connect(Game.equip.bind(_selected, item.uid))
-	row.add_child(equip)
-	card.set_meta(EQUIP_META, equip)
-	return card
+func _refresh_automation(state: GameState, b: BalanceConfig) -> void:
+	_auto.show_state(state.auto_equip)
+	var unlocked := Selling.auto_sell_unlocked(state, b)
+	var reason := "" if unlocked else LOCKED_REASON % [b.auto_sell_ascensions, state.ascension.count]
+	_auto_sell_junk.show_state(state.auto_sell_junk, reason)
+	_auto_sell_artifacts.show_state(state.auto_sell_artifacts, reason)
+	# On a phone the locked switches give their room to the rest (the scope line says when they
+	# unlock); on desktop they show, locked.
+	for toggle: RiftSwitch in [_auto_sell_junk, _auto_sell_artifacts]:
+		toggle.visible = unlocked or not Layout.mobile
+	for line: ColorRect in _switch_rules:
+		line.visible = not Layout.narrow()
+	_automation_label.text = AUTOMATION_TEXT if unlocked else AUTOMATION_LOCKED_TEXT % b.auto_sell_ascensions
 
 
-func _item_name_label(item: GearItem) -> Label:
-	var label := Label.new()
-	label.theme_type_variation = &"NameLabel"
-	if item == null:
-		label.text = EMPTY_TEXT
-		label.add_theme_color_override(&"font_color", Palette.color(Palette.TEXT_2))
-		return label
-	label.text = GearText.item_name(item, Data.catalog)
-	_wrapping(label)
-	label.add_theme_color_override(&"font_color", GearText.rarity_color(item.tier, Data.catalog))
-	if item.special:
-		_glowing.append(label)
-	return label
+func _refresh_sales(state: GameState, catalog: Catalog, b: BalanceConfig) -> void:
+	var narrow := Layout.mobile
+	var junk := Selling.junk(state, catalog, b)
+	var junk_gold := Selling.total_value(junk, catalog, b)
+	_sell.disabled = junk.is_empty()
+	if junk.is_empty():
+		_sell.show_word(NO_JUNK_SHORT if narrow else NO_JUNK_TEXT)
+		_sell.tooltip_text = "No bag piece is junk: every one would raise some unit's score."
+	else:
+		_sell.show_price((SELL_JUNK_SHORT if narrow else SELL_JUNK_TEXT) % UiFormat.short_text(junk.size()), "+%s" % UiFormat.short_text(junk_gold))
+		_sell.tooltip_text = "Sell %d junk pieces for %s gold. You confirm first." % [junk.size(), UiFormat.int_text(junk_gold)]
+	_sell.accessibility_name = "Sell all junk" if not junk.is_empty() else "No junk to sell"
+	_sell.accessibility_description = _sell.tooltip_text
+	var artifacts := Selling.artifacts(state)
+	var artifact_gold := Selling.total_value(artifacts, catalog, b)
+	_sell_artifacts.disabled = artifacts.is_empty()
+	if artifacts.is_empty():
+		_sell_artifacts.show_word(NO_ARTIFACTS_SHORT if narrow else NO_ARTIFACTS_TEXT)
+		_sell_artifacts.tooltip_text = "No artifacts in the bag. Equipped artifacts are never sold."
+	else:
+		_sell_artifacts.show_price((SELL_ARTIFACTS_SHORT if narrow else SELL_ARTIFACTS_TEXT) % UiFormat.short_text(artifacts.size()),
+			"+%s" % UiFormat.short_text(artifact_gold))
+		_sell_artifacts.tooltip_text = "Sell the bag's %d artifacts for %s gold. Equipped artifacts are kept. You confirm first." % [artifacts.size(), UiFormat.int_text(artifact_gold)]
+	_sell_artifacts.accessibility_name = "Sell bag artifacts" if not artifacts.is_empty() else "No artifacts to sell"
+	_sell_artifacts.accessibility_description = _sell_artifacts.tooltip_text
 
 
-## An auto-sell toggle in the action row.
-func _toggle(text: String, tip: String, on_toggled: Callable) -> CheckButton:
-	var toggle := CheckButton.new()
-	toggle.text = text
-	toggle.tooltip_text = tip
-	toggle.toggled.connect(on_toggled)
-	_auto_sell_row.add_child(toggle)
-	return toggle
+func _link_focus() -> void:
+	var tabs: Array[Control] = []
+	tabs.assign(_tabs.get_children())
+	UiNav.link_row(tabs, false)
+	var filters: Array[Control] = []
+	filters.assign(_filters)
+	filters.append(_sort_picker)
+	UiNav.link_row(filters, false)
+	var equips: Array[Control] = []
+	for row: Node in _bag_list.get_children():
+		equips.append((row as GearRow).equip_button())
+	UiNav.link_column(equips, false)
+	var worn: Array[Control] = []
+	worn.assign(_cards)
+	UiNav.link_column(worn, false)
+
+
+func _apply_details() -> void:
+	var show_all := not Layout.mobile or _details_toggle.button_pressed
+	for card: GearSlotCard in _cards:
+		card.set_details(show_all)
+
+
+# --- Actions -------------------------------------------------------------------------------
+
+func default_focus() -> Control:
+	return _tabs.get_child(_selected) as Control if _selected < _tabs.get_child_count() else close_button()
+
+
+## Selects roster unit `index` (its tab, the worn pieces and every comparison follow).
+func select_unit(index: int) -> void:
+	_select(index)
 
 
 func _select(index: int) -> void:
@@ -358,20 +588,147 @@ func _select(index: int) -> void:
 	rebuild()
 
 
-func _sub_header(text: String) -> Label:
-	var label := Label.new()
-	label.theme_type_variation = &"SubHeader"
-	label.text = text
-	return label
+func _on_filter(filter: int) -> void:
+	_filter = filter as GearSort.Filter
+	_last_key = content_key()
+	rebuild()
 
 
-func _small(text: String) -> Label:
-	var label := Label.new()
-	label.theme_type_variation = &"Small"
-	label.text = text
-	return label
+func _on_sort(index: int) -> void:
+	_sort = _sort_picker.get_item_id(index) as GearSort.Sort
+	_last_key = content_key()
+	rebuild()
 
 
-## Lets a label wrap inside its column instead of widening the panel past the screen edge.
-func _wrapping(label: Label) -> Label:
-	return wrapped(label)
+## EQUIP on a bag row: the piece must still be in the bag (Game.equip checks); the list keeps
+## its scroll and focus moves to the row now in the same place.
+func _on_equip(uid: int) -> void:
+	Audio.play_sfx(&"click")
+	Game.equip(_selected, uid)
+
+
+func _on_auto_equip(on: bool) -> void:
+	Game.set_auto_equip(on)
+
+
+func _on_auto_junk(on: bool) -> void:
+	Game.set_auto_sell_junk(on)
+	_auto_sell_junk.show_state(Game.state.auto_sell_junk, _auto_sell_junk.locked_reason)
+
+
+## Turning auto-sell for artifacts on asks first (SellConfirm explains it and what it sells now);
+## turning it off is immediate.
+func _on_auto_artifacts(on: bool) -> void:
+	if not on:
+		Game.set_auto_sell_artifacts(false)
+		return
+	_auto_sell_artifacts.show_state(false, _auto_sell_artifacts.locked_reason)
+	if Selling.auto_sell_unlocked(Game.state, Data.balance):
+		confirm_panel().open_for(SellConfirm.Kind.AUTO_ARTIFACTS)
+
+
+func _open_sale(kind: SellConfirm.Kind) -> void:
+	Audio.play_sfx(&"click")
+	confirm_panel().open_for(kind)
+
+
+func _on_details_toggled(on: bool) -> void:
+	_details_toggle.text = DETAILS_HIDE if on else DETAILS_SHOW
+	_apply_details()
+
+
+func _on_confirm_closed() -> void:
+	if visible:
+		_last_key = content_key()
+		rebuild()
+
+
+func _on_closed() -> void:
+	if _confirm_panel != null and _confirm_panel.visible:
+		_confirm_panel.close()
+
+
+## The confirmation dialog (made on first use, beside this panel in Overlays).
+func confirm_panel() -> SellConfirm:
+	if _confirm_panel == null:
+		_confirm_panel = SellConfirm.new()
+		_confirm_panel.name = "SellConfirm"
+		get_parent().add_child(_confirm_panel)
+		_confirm_panel.closed.connect(_on_confirm_closed)
+	return _confirm_panel
+
+
+# --- For tests and tools -------------------------------------------------------------------
+
+func selected_unit() -> int:
+	return _selected
+
+
+func set_filter(filter: GearSort.Filter) -> void:
+	_filters[filter].button_pressed = true
+	_on_filter(filter)
+
+
+func set_sort(sort: GearSort.Sort) -> void:
+	_sort_picker.select(sort)
+	_on_sort(sort)
+
+
+## The listed rows, top to bottom.
+func rows() -> Array[GearRow]:
+	var out: Array[GearRow] = []
+	for child: Node in _bag_list.get_children():
+		out.append(child as GearRow)
+	return out
+
+
+func row_for(uid: int) -> GearRow:
+	return _rows.get("%d#1" % uid)
+
+
+func tab(index: int) -> Button:
+	return _tabs.get_child(index) as Button
+
+
+func slot_card(slot: int) -> GearSlotCard:
+	return _cards[slot]
+
+
+func auto_equip_switch() -> RiftSwitch:
+	return _auto
+
+
+func auto_junk_switch() -> RiftSwitch:
+	return _auto_sell_junk
+
+
+func auto_artifacts_switch() -> RiftSwitch:
+	return _auto_sell_artifacts
+
+
+func sell_junk_button() -> RiftPriceButton:
+	return _sell
+
+
+func sell_artifacts_button() -> RiftPriceButton:
+	return _sell_artifacts
+
+
+func management() -> Control:
+	return _footer
+
+
+func empty_notice() -> PanelContainer:
+	return _empty_notice
+
+
+func full_notice() -> PanelContainer:
+	return _full_notice
+
+
+func bag_scroll() -> ScrollContainer:
+	return _bag_scroll
+
+
+func worn_scroll() -> ScrollContainer:
+	return _worn_scroll

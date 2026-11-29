@@ -172,9 +172,14 @@ func speed_multiplier() -> int:
 
 # --- Commands from views -------------------------------------------------------------
 
-func equip(unit_index: int, uid: int) -> void:
-	if EquipRules.equip(state, unit_index, uid):
-		Events.state_changed.emit()
+## Puts the bag piece `uid` on roster unit `unit_index` (EquipRules: the piece must still be in
+## the bag; the worn piece it replaces goes back to the bag, so the bag never overflows). Returns
+## whether it moved; a second call with the same uid finds it gone and does nothing.
+func equip(unit_index: int, uid: int) -> bool:
+	if not EquipRules.equip(state, unit_index, uid):
+		return false
+	Events.state_changed.emit()
+	return true
 
 
 func set_auto_equip(enabled: bool) -> void:
@@ -204,16 +209,21 @@ func set_auto_sell_artifacts(enabled: bool) -> void:
 	Events.state_changed.emit()
 
 
-func recruit(def_id: StringName) -> void:
+## Hires a unit (Recruiting checks the price, roster room, and that it is not hired yet, then
+## pays once) and saves at once. Returns the result; anything but OK changes nothing.
+func recruit(def_id: StringName) -> Recruiting.Result:
 	var cost := Recruiting.next_cost(state, Data.balance)
-	if Recruiting.hire(state, def_id, Data.catalog, Data.balance) != Recruiting.Result.OK:
-		return
+	var result := Recruiting.hire(state, def_id, Data.catalog, Data.balance)
+	if result != Recruiting.Result.OK:
+		return result
 	if state.auto_equip:
 		EquipRules.auto_equip(state, Data.catalog, Data.balance)
 	var ev := BattleEvent.make(BattleEvent.RECRUIT, loop.total_ticks, state.roster.size() - 1, BattleEvent.NONE, cost, 0)
 	ev[BattleEvent.KEY_DEF] = def_id
 	Events.sim_event.emit(ev)
 	Events.state_changed.emit()
+	SaveService.save_now()
+	return result
 
 
 ## Sells every junk piece in the bag (see Selling).
@@ -226,6 +236,19 @@ func sell_artifacts() -> void:
 	_report_sale(Selling.sell_artifacts(state, Data.catalog, Data.balance), BattleEvent.FLAG_ARTIFACT)
 
 
+## A confirmed bulk sale from the Gear screen: sells exactly the bag pieces `uids` (junk, or
+## with `artifacts_only` bag artifacts), credits the gold once, and saves at once. Returns false
+## and sells nothing when any confirmed piece left the bag or stopped being eligible since the
+## player confirmed (Selling.sell_confirmed); the screen then asks again with the new figures.
+func sell_confirmed(uids: PackedInt32Array, artifacts_only: bool) -> bool:
+	var result := Selling.sell_confirmed(state, uids, artifacts_only, Data.catalog, Data.balance)
+	if result[0] < 0:
+		return false
+	_report_sale(result, BattleEvent.FLAG_ARTIFACT if artifacts_only else 0)
+	SaveService.save_now()
+	return true
+
+
 func _report_sale(result: PackedInt32Array, flags: int) -> void:
 	if result[0] == 0:
 		return
@@ -233,10 +256,15 @@ func _report_sale(result: PackedInt32Array, flags: int) -> void:
 	Events.state_changed.emit()
 
 
-func buy_upgrade(id: StringName) -> void:
-	if Upgrades.buy(state, id, Data.catalog) != Upgrades.Result.OK:
-		return
+## Buys one level of a permanent upgrade (Upgrades checks the exact price and pays it once) and
+## saves at once. Returns the result; anything but OK changes nothing.
+func buy_upgrade(id: StringName) -> Upgrades.Result:
+	var result := Upgrades.buy(state, id, Data.catalog)
+	if result != Upgrades.Result.OK:
+		return result
 	Events.state_changed.emit()
+	SaveService.save_now()
+	return result
 
 
 ## Starts a brand-new run with the unit the player picked on the title screen, replacing any
@@ -377,9 +405,12 @@ func stop_blitz() -> void:
 	_flush()
 
 
-func set_active(roster_index: int, active: bool) -> void:
-	Recruiting.set_active(state, roster_index, active, Data.balance)
+## Moves a roster unit into or out of the active party (Recruiting: never past party_size, never
+## the last active unit). Takes effect from the next battle. Returns whether it changed.
+func set_active(roster_index: int, active: bool) -> bool:
+	var changed := Recruiting.set_active(state, roster_index, active, Data.balance)
 	Events.state_changed.emit()
+	return changed
 
 
 # --- Read-only queries for menus ------------------------------------------------------

@@ -227,7 +227,8 @@ func test_one_number_reads_the_same_everywhere() -> void:
 	check(gold_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "and the readout takes the pointer to show it")
 	var upgrades := view.get_node("Overlays/Recruit") as OverlayPanel
 	upgrades.open()
-	check(str(upgrades.call(&"summary_text")).contains("YOU HAVE 1.2M GOLD"), "Upgrades summary")
+	check(str(upgrades.call(&"summary_text")).contains("1.2M GOLD"), "Upgrades summary")
+	check((upgrades.call(&"amount_label") as Label).tooltip_text.contains("1,234,567"), "the Upgrades readout's tooltip has the full figure")
 	upgrades.close()
 	var records := view.get_node("Overlays/Records") as OverlayPanel
 	records.open()

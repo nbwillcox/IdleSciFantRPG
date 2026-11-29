@@ -42,6 +42,34 @@ static func stat_line(item: GearItem, with_slot: bool = false) -> String:
 	return WRAP_SEPARATOR.join(parts)
 
 
+## The piece's stats alone, main stat first: ["POWER +40", "STR +11", ...] (short numbers).
+static func stat_parts(item: GearItem) -> PackedStringArray:
+	var parts := PackedStringArray()
+	match item.main_stat:
+		DefEnums.GearStat.POWER:
+			parts.append("POWER +%s" % UiFormat.short_text(item.main_value))
+		DefEnums.GearStat.HP:
+			parts.append("HP +%s" % UiFormat.short_text(item.main_value))
+		DefEnums.GearStat.ABILITY:
+			parts.append("%s +%s" % [UiFormat.ability_name(item.main_ability), UiFormat.short_text(item.main_value)])
+	for i: int in item.affix_abilities.size():
+		parts.append("%s +%s" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.short_text(item.affix_values[i])])
+	return parts
+
+
+## Stats joined for a wrapping label that only breaks between stats.
+static func join_wrapping(parts: PackedStringArray) -> String:
+	var out := PackedStringArray()
+	for part: String in parts:
+		out.append(part.replace(" ", NBSP))
+	return WRAP_SEPARATOR.join(out)
+
+
+## The artifact effect in words, from the balance ("ARTIFACT · +15% DAMAGE").
+static func artifact_line(b: BalanceConfig) -> String:
+	return "ARTIFACT  ·  +%d%% DAMAGE" % b.artifact_damage_pct
+
+
 ## Multi-line tooltip: name, slot and item level, then every stat on its own line.
 static func tooltip(item: GearItem, catalog: Catalog, b: BalanceConfig) -> String:
 	var lines := PackedStringArray([item_name(item, catalog), "%s%sitem level %d" % [UiFormat.slot_name(item.slot), SEPARATOR, item.item_level]])
