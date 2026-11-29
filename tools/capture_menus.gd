@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ## Usage: <godot> --path . --resolution 1920x1080 -s res://tools/capture_menus.gd --
 ##   --panel=Gear|Recruit --out=<png> [--css=390x844] [--unit=N] [--filter=N] [--confirm=junk|artifacts]
-##   [--empty] [--full] [--details] [--wait=N]
+##   [--empty] [--full] [--details] [--artifacts=N] [--scroll=PX] [--wait=N]
 ## --css simulates a phone of that CSS size (the mobile layout); without it the window is used.
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
@@ -50,6 +50,14 @@ func _setup() -> void:
 		while state.inventory.items.size() < b.inventory_max:
 			state.inventory.items.append(LootRoller.make_item(catalog.gear[0], catalog.rarity(1), 5, state.next_item_uid, rng, b))
 			state.next_item_uid += 1
+	if _args.has("artifacts"):
+		# N artifacts (one gear base each in turn) at the front of the bag.
+		var rng := RandomNumberGenerator.new()
+		var glowing: RarityDef = catalog.rarity(catalog.rarities.size())
+		for i: int in int(_args["artifacts"]):
+			var item := LootRoller.make_item(catalog.gear[i % catalog.gear.size()], glowing, 30, state.next_item_uid, rng, b)
+			state.next_item_uid += 1
+			state.inventory.items.insert(0, item)
 	game.set("state", state)
 	game.set("loop", StageLoop.new(b, catalog, state))
 	root.get_node("Events").get("state_changed").emit()
@@ -69,6 +77,8 @@ func _setup() -> void:
 
 func _tick() -> void:
 	_frames += 1
+	if _frames == _wait - 5 and _args.has("scroll"):
+		(_panel.get("_scroll") as ScrollContainer).scroll_vertical = int(_args["scroll"])
 	if _frames < _wait:
 		return
 	var image := root.get_texture().get_image()

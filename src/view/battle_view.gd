@@ -590,7 +590,11 @@ func _on_drop(ev: Dictionary, tier: int) -> void:
 		Layout.haptic(Layout.HAPTIC_MEDIUM)
 	if BattleEvent.has_flag(ev, BattleEvent.FLAG_FIRST):
 		_log.push_line("[b]Something answers from the rift: an artifact.[/b]")
-	_log.push_line("Dropped %s." % name)
+	if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT):
+		# In words too, so an artifact never rests on its red name alone.
+		_log.push_line("Dropped %s, an artifact: +%d%% damage." % [name, Data.balance.artifact_damage_pct])
+	else:
+		_log.push_line("Dropped %s." % name)
 
 
 ## The readout's box is sized for the widest short number (_apply_layout), so a new total

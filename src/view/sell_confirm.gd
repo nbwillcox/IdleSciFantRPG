@@ -3,7 +3,8 @@ extends OverlayPanel
 ## Confirms a bulk sale from the Gear screen, or turning on auto-sell for artifacts (which sells
 ## the bag's artifacts at once). It shows the exact pieces it will sell, counted by rarity, and
 ## the gold, from the same rules the sale uses (Selling): junk, or bag artifacts; worn gear is
-## never in the bag, so never sold. Opening it changes nothing.
+## never in the bag, so never sold. An artifact sale also lists each artifact it sells, with its
+## picture (ItemIcon), name, and price. Opening it changes nothing.
 ##
 ## The set shown is the set sold. Confirm checks it again first: when loot, auto-equip, or
 ## auto-sell changed it while the dialog was open, nothing is sold and the dialog shows the new
@@ -30,6 +31,7 @@ const EMPTY_TEXT: String = "Nothing in the bag fits this sale any more."
 const PIECES_TEXT: String = "%d %s"
 ## The mobile layout: a shorter confirm (the count and gold are right above it).
 const MOBILE_CONFIRM: String = "CONFIRM SALE"
+const LIST_ICON_PX: float = 44.0
 
 var kind: Kind = Kind.JUNK
 var _uids: PackedInt32Array = PackedInt32Array()
@@ -37,6 +39,7 @@ var _gold: int = 0
 var _count: Label
 var _gold_label: Label
 var _breakdown: Label
+var _list: VBoxContainer
 var _why: Label
 var _now: Label
 var _changed: PanelContainer
@@ -107,6 +110,10 @@ func build() -> void:
 	_breakdown = RiftStyle.para("", 20, RiftStyle.color(Palette.RIFT_TEXT_2))
 	_breakdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(_breakdown)
+	_list = VBoxContainer.new()
+	_list.name = "Pieces"
+	_list.add_theme_constant_override(&"separation", 6)
+	body.add_child(_list)
 	body.add_child(RiftStyle.rule())
 	_why = RiftStyle.para("", 20, RiftStyle.color(Palette.RIFT_TEXT))
 	body.add_child(_why)
@@ -173,6 +180,11 @@ func refresh() -> void:
 	_gold_label.text = "+%s" % UiFormat.short_text(_gold)
 	_gold_label.tooltip_text = "%s gold" % UiFormat.int_text(_gold)
 	_breakdown.text = _by_rarity(items, catalog)
+	# Junk can run to forty pieces: it keeps the count and the breakdown. Artifacts list each.
+	var listed: Array[GearItem] = []
+	if kind != Kind.JUNK:
+		listed = items
+	_fill_list(listed, catalog)
 	_why.text = [JUNK_WHY, ARTIFACT_WHY, AUTO_WHY][kind]
 	_now.visible = kind == Kind.AUTO_ARTIFACTS
 	var noun := "artifact" if _uids.size() == 1 else "artifacts"
@@ -189,6 +201,40 @@ func refresh() -> void:
 		_confirm.text = CONFIRMS[kind]
 	_confirm.disabled = _done or (sells and _uids.is_empty())
 	_confirm.accessibility_description = "%s. %s" % [_count.text.capitalize(), _gold_label.tooltip_text]
+
+
+## The pieces an artifact sale covers, one line each: picture, name, price.
+func _fill_list(items: Array[GearItem], catalog: Catalog) -> void:
+	for child: Node in _list.get_children():
+		_list.remove_child(child)
+		child.queue_free()
+	_list.visible = not items.is_empty()
+	for item: GearItem in items:
+		var line := HBoxContainer.new()
+		line.name = "Piece_%d" % item.uid
+		line.add_theme_constant_override(&"separation", 12)
+		var icon := ItemIcon.new(LIST_ICON_PX)
+		icon.show_item(item, catalog)
+		line.add_child(icon)
+		var label := RiftStyle.para("%s  ·  IL %s" % [GearText.item_name(item, catalog), UiFormat.short_text(item.item_level)], 19,
+			GearText.rarity_color(item.tier, catalog))
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(label)
+		var price := RiftStyle.text("+%s" % UiFormat.short_text(Selling.value(item, catalog, Data.balance)), RiftStyle.NAME, 19,
+			RiftStyle.color(Palette.RIFT_AMBER))
+		price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(price)
+		_list.add_child(line)
+	RiftStyle.refit(_list)
+
+
+## The listed pieces' uids, in order (for tests).
+func listed_uids() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for child: Node in _list.get_children():
+		if not child.is_queued_for_deletion():
+			out.append(int(String(child.name).trim_prefix("Piece_")))
+	return out
 
 
 ## Takes the pieces eligible now as the set to confirm.

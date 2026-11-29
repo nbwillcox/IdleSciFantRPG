@@ -35,7 +35,7 @@ static func stat_line(item: GearItem, with_slot: bool = false) -> String:
 			parts.append("%s +%s" % [UiFormat.ability_name(item.main_ability), UiFormat.short_text(item.main_value)])
 	for i: int in item.affix_abilities.size():
 		parts.append("%s +%s" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.short_text(item.affix_values[i])])
-	if item.special:
+	if item.is_artifact():
 		parts.append("ARTIFACT: +DAMAGE")
 	for i: int in parts.size():
 		parts[i] = parts[i].replace(" ", NBSP)
@@ -82,7 +82,7 @@ static func tooltip(item: GearItem, catalog: Catalog, b: BalanceConfig) -> Strin
 			lines.append("%s +%s" % [UiFormat.ability_name(item.main_ability), UiFormat.int_text(item.main_value)])
 	for i: int in item.affix_abilities.size():
 		lines.append("%s +%s (bonus)" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.int_text(item.affix_values[i])])
-	if item.special:
+	if item.is_artifact():
 		lines.append("Artifact: +%d%% damage" % b.artifact_damage_pct)
 	return "\n".join(lines)
 

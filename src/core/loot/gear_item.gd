@@ -15,6 +15,12 @@ var affix_values: PackedInt32Array = PackedInt32Array()
 var special: bool = false
 
 
+## Whether this piece is an artifact: the flag it rolled with (its rarity's special effect),
+## saved as "special". The one question presentation asks; art, colour and names never decide it.
+func is_artifact() -> bool:
+	return special
+
+
 ## Total bonus this item gives to one ability score (main stat plus affixes).
 func ability_bonus(ability: AbilityBlock.Ability) -> int:
 	var total: int = 0

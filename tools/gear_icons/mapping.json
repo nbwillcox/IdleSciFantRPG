@@ -1,0 +1,19 @@
+{
+  "about": "Gear base (GearDef id, data/gear/*.tres) -> extracted icon id. The extractor copies each mapped icon to assets/gear/<def id>.png, which is all the game loads (GearArt). Rarity, artifact status and item instances never choose art: every piece of a base shares its icon. A null icon means the art is not extracted yet; the game shows the base's line icon until then. Icons nobody maps stay in art/gear_icons for later.",
+  "gear": {
+    "arc_blade": {"icon": "weapons_blades_r01_c01", "why": "Cyan energy blade: an arc of charge along a classic sword silhouette."},
+    "rivet_maul": {"icon": "weapons_impact_r01_c01", "why": "Riveted two-handed maul head with glowing caps."},
+    "sigil_revolver": {"icon": "weapons_ranged_r01_c04", "why": "Revolver with a violet sigil inlay."},
+    "ward_staff": {"icon": "weapons_arcane_r02_c07", "why": "Staff crowned by a warding ring."},
+    "focus_lens": {"icon": "weapons_arcane_r03_c03", "why": "Caged crystal orb that focuses light like a lens."},
+    "mind_prism": {"icon": "weapons_arcane_r03_c05", "why": "A violet prism on its mount."},
+    "clockwork_charm": {"icon": "weapons_arcane_r03_c04", "why": "Brass orbital clockwork hung from a charm loop."},
+    "ember_sigil": {"icon": "weapons_arcane_r03_c08", "why": "Red ember crystal set in a sigil mount."},
+    "brass_cuirass": {"icon": "armor_body_r01_c01", "why": "Riveted brass cuirass with an amber core."},
+    "ion_weave": {"icon": "armor_body_r01_c04", "why": "Mesh vest threaded with cyan ion light."},
+    "plated_coat": {"icon": "armor_body_r01_c02", "why": "Long coat of overlapping steel plates."},
+    "rune_harness": {"icon": "armor_body_r01_c03", "why": "Strap harness set with violet rune plates."},
+    "ion_band": {"icon": "jewelry_r01_c01", "why": "Steel band with a cyan energy channel."},
+    "ward_ring": {"icon": "jewelry_r01_c02", "why": "Ring set with a shield-shaped ward gem."}
+  }
+}

@@ -14,6 +14,7 @@ const HEROES: String = "heroes"
 const ENEMIES: String = "enemies"
 const BOSSES: String = "bosses"
 const BACKGROUNDS: String = "backgrounds"
+const GEAR: String = "gear"
 const ICONS: String = "icons"
 const BRAND: String = "brand"
 const MORE: String = "more"
@@ -28,6 +29,8 @@ const TABS: Array[Dictionary] = [
 		"blurb": "The guardians who take turns holding the boss stages."},
 	{"id": BACKGROUNDS, "label": "Backgrounds", "shape": "plate",
 		"blurb": "Battlefield plates, in the order they unlock."},
+	{"id": GEAR, "label": "Gear", "shape": "sprite",
+		"blurb": "Painted art for each gear base. Every piece of a base shares it, whatever its rarity."},
 	{"id": ICONS, "label": "Icons", "shape": "icon",
 		"blurb": "Hand-drawn interface icons."},
 	{"id": BRAND, "label": "Brand", "shape": "brand",
@@ -41,6 +44,7 @@ const FOLDER_TABS: Array[Array] = [
 	["res://assets/sprites/units/", HEROES],
 	["res://assets/sprites/enemies/", ENEMIES],
 	["res://assets/bg/", BACKGROUNDS],
+	["res://assets/gear/", GEAR],
 	["res://assets/ui/", ICONS],
 	["res://assets/brand/", BRAND],
 ]
@@ -120,6 +124,12 @@ static func _catalog_items(catalog: Catalog) -> Dictionary[String, Dictionary]:
 		out[def.plate.resource_path] = _item(def.plate.resource_path, BACKGROUNDS, def.display_name,
 			[String(def.music_family).capitalize(), unlock], [], def.flavor_text,
 			def.unlock_stage * catalog.environments.size() + i)
+	for i: int in catalog.gear.size():
+		var gear: GearDef = catalog.gear[i]
+		var art := GearArt.path(gear.id)
+		if ResourceLoader.exists(art):
+			out[art] = _item(art, GEAR, gear.display_name, [_slot(gear.slot)], [], "",
+				gear.slot * catalog.gear.size() + i)
 	return out
 
 
@@ -145,6 +155,10 @@ static func _item(path: String, tab: String, display_name: String, tags: Array, 
 static func _image_size(path: String) -> Vector2i:
 	var texture := load(path) as Texture2D
 	return Vector2i(texture.get_width(), texture.get_height()) if texture != null else Vector2i.ZERO
+
+
+static func _slot(slot: DefEnums.GearSlot) -> String:
+	return String(DefEnums.GearSlot.keys()[slot]).capitalize()
 
 
 static func _channel(channel: DefEnums.Channel) -> String:
