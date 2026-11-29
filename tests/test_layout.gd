@@ -551,15 +551,38 @@ func test_gear_sell_buttons_show_without_scrolling_on_phones() -> void:
 		_close(view)
 	var desktop := _open(BATTLE_SCENE)
 	Game.stop()
+	# Earlier tests may have left gear on the first unit: start it bare.
+	for slot: int in DefEnums.GearSlot.size():
+		Game.state.roster[0].gear[slot] = null
 	var gear: OverlayPanel = desktop.get_node("Overlays/Gear")
 	gear.open()
 	await _frames()
 	var actions: Control = gear.call("action_row")
-	check_eq(actions.get_index(), gear.body.get_child_count() - 1, "desktop keeps the sell row at the bottom")
-	Layout.simulate(Vector2(390, 844))
-	await _frames()
-	check_eq(actions.get_index(), 1, "turning to the phone layout moves it up")
-	Layout.reset()
-	await _frames()
-	check_eq(actions.get_index(), gear.body.get_child_count() - 1, "and desktop puts it back")
+	check_eq(actions.get_index(), 1, "desktop has the sell row under the unit buttons too")
+	var desktop_frame := gear.frame().get_global_rect()
+	for button: Control in _taps(actions):
+		check(desktop_frame.encloses(button.get_global_rect()), "desktop: %s inside the frame" % (button as Button).text)
+	check(actions.get_global_rect().end.y <= (gear.body.get_child(2) as Control).global_position.y + SLACK, "and above the gear lists")
+	# Worn artifacts' wrapped stat lines must not push the panel past its frame: the portrait
+	# gives up height first, and only then do the worn pieces scroll.
+	var portrait: Control = gear.get("_portrait")
+	var worn: ScrollContainer = gear.get("_worn_scroll")
+	check_eq(portrait.size.y, 230.0, "desktop: full-height portrait while the worn pieces are short")
+	var rng := RandomNumberGenerator.new()
+	var unit := Game.state.roster[0]
+	unit.gear[DefEnums.GearSlot.WEAPON] = LootRoller.make_item(catalog.find_gear(&"arc_blade"), catalog.rarity(6), 300, 9300, rng, balance)
+	Events.state_changed.emit()
+	await _frames(4)
+	check(not worn.get_v_scroll_bar().visible, "desktop: one worn artifact needs no scrollbar (portrait %d px)" % portrait.size.y)
+	check(portrait.size.y >= 110.0 and portrait.size.y <= 230.0, "desktop: the portrait stays within its range")
+	check(gear.body.get_global_rect().end.y <= gear.frame().get_global_rect().end.y + SLACK, "desktop: one artifact keeps the panel inside its frame")
+	unit.gear[DefEnums.GearSlot.ARMOR] = LootRoller.make_item(catalog.find_gear(&"plated_coat"), catalog.rarity(6), 300, 9301, rng, balance)
+	unit.gear[DefEnums.GearSlot.ACCESSORY] = LootRoller.make_item(catalog.find_gear(&"ember_sigil"), catalog.rarity(6), 300, 9302, rng, balance)
+	Events.state_changed.emit()
+	await _frames(4)
+	check_eq(portrait.size.y, 110.0, "desktop: three worn artifacts shrink the portrait to its floor")
+	desktop_frame = gear.frame().get_global_rect()
+	var room: float = gear.frame_size().y - 2.0 * OverlayPanel.FRAME_MARGIN
+	check(gear.body.get_combined_minimum_size().y <= room, "desktop: worn artifacts keep the panel inside its frame (%d <= %d)" % [gear.body.get_combined_minimum_size().y, room])
+	check(gear.body.get_global_rect().end.y <= desktop_frame.end.y + SLACK, "desktop: nothing hangs below the frame (%s in %s)" % [gear.body.get_global_rect(), desktop_frame])
 	_close(desktop)

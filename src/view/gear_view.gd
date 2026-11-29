@@ -12,6 +12,8 @@ const PULSE_SPEED: float = 3.0
 const PULSE_DEPTH: float = 0.3
 const PORTRAIT_HEIGHT: float = 230.0
 const MOBILE_PORTRAIT_HEIGHT: float = 150.0
+## Desktop: the portrait gives up height, down to this, before the worn pieces have to scroll.
+const PORTRAIT_MIN_HEIGHT: float = 110.0
 const EQUIP_META: StringName = &"equip_button"
 const SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag for about 10x what other gear fetches. Worn artifacts are kept. Press twice to confirm."
 
@@ -19,6 +21,7 @@ var _selected: int = 0
 var _unit_bar: HFlowContainer
 var _left: VBoxContainer
 var _actions: HFlowContainer
+var _worn_scroll: ScrollContainer
 var _equipped: VBoxContainer
 var _bag_title: Label
 var _bag_list: VBoxContainer
@@ -41,6 +44,25 @@ func build() -> void:
 	# The unit buttons wrap onto more rows when they run out of width (a full roster, a phone).
 	_unit_bar = HFlowContainer.new()
 	body.add_child(_unit_bar)
+	# The action row (auto-equip and the sell buttons) sits under the unit buttons, above the
+	# gear lists, so selling never needs a scroll. One row on desktop; the sell buttons wrap
+	# under the toggle when the panel is narrow.
+	_actions = HFlowContainer.new()
+	body.add_child(_actions)
+	_auto = CheckButton.new()
+	_auto.text = "Auto-equip upgrades"
+	_auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_auto.toggled.connect(Game.set_auto_equip)
+	_actions.add_child(_auto)
+	_sell = Button.new()
+	_sell.tooltip_text = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
+	_sell.pressed.connect(Game.sell_junk)
+	_actions.add_child(_sell)
+	_sell_artifacts = Button.new()
+	_sell_artifacts.tooltip_text = SELL_ARTIFACTS_TIP
+	_sell_artifacts.set_meta(UiNav.KEY_META, "sell_artifacts")
+	_sell_artifacts.pressed.connect(_on_sell_artifacts)
+	_actions.add_child(_sell_artifacts)
 	var columns := flow_box()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(columns)
@@ -52,8 +74,16 @@ func build() -> void:
 	_portrait.custom_minimum_size = Vector2(0, PORTRAIT_HEIGHT)
 	left.add_child(_portrait)
 	left.add_child(_sub_header("EQUIPPED"))
+	# Worn artifacts' stat lines wrap and make the cards taller than the panel has room for.
+	# The portrait shrinks to make room (_fit_portrait); past that the worn pieces scroll
+	# inside the panel instead of running past the frame.
+	_worn_scroll = list_scroll()
+	left.add_child(_worn_scroll)
 	_equipped = VBoxContainer.new()
-	left.add_child(_equipped)
+	_equipped.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_worn_scroll.add_child(_equipped)
+	_worn_scroll.resized.connect(_queue_fit_portrait)
+	_equipped.minimum_size_changed.connect(_queue_fit_portrait)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(right)
@@ -64,38 +94,33 @@ func build() -> void:
 	_bag_list = VBoxContainer.new()
 	_bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_bag_list)
-	# One row on desktop; the sell buttons wrap under the toggle when the panel is narrow.
-	var bottom := HFlowContainer.new()
-	body.add_child(bottom)
-	_actions = bottom
-	_auto = CheckButton.new()
-	_auto.text = "Auto-equip upgrades"
-	_auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_auto.toggled.connect(Game.set_auto_equip)
-	bottom.add_child(_auto)
-	_sell = Button.new()
-	_sell.tooltip_text = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
-	_sell.pressed.connect(Game.sell_junk)
-	bottom.add_child(_sell)
-	_sell_artifacts = Button.new()
-	_sell_artifacts.tooltip_text = SELL_ARTIFACTS_TIP
-	_sell_artifacts.set_meta(UiNav.KEY_META, "sell_artifacts")
-	_sell_artifacts.pressed.connect(_on_sell_artifacts)
-	bottom.add_child(_sell_artifacts)
 	closed.connect(func() -> void: _artifacts_armed = false)
 
 
-## The mobile layout drops the fixed column width and shortens the portrait. Its page scrolls
-## past the whole bag, so the action row (auto-equip and the sell buttons) moves up under the
-## unit buttons, where it shows without scrolling; desktop keeps it at the bottom.
+## The mobile layout drops the fixed column width and shortens the portrait.
 func apply_layout() -> void:
 	var mobile := Layout.mobile
-	body.move_child(_actions, _unit_bar.get_index() + 1 if mobile else -1)
 	_left.custom_minimum_size = Vector2(0.0 if mobile else EQUIPPED_WIDTH, 0)
 	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
 	_portrait.custom_minimum_size = Vector2(0, MOBILE_PORTRAIT_HEIGHT if mobile else PORTRAIT_HEIGHT)
 	if _built and visible and Game.state != null:
 		rebuild()
+
+
+func _queue_fit_portrait() -> void:
+	_fit_portrait.call_deferred()
+
+
+## Desktop: the portrait is PORTRAIT_HEIGHT tall unless the worn pieces need the room; then it
+## shrinks, never under PORTRAIT_MIN_HEIGHT. The portrait and the worn list share a fixed height
+## (the list takes what the portrait leaves), so this settles in one step.
+func _fit_portrait() -> void:
+	if Layout.mobile or not is_visible_in_tree():
+		return
+	var room := _portrait.size.y + _worn_scroll.size.y
+	var want := clampf(room - _equipped.get_combined_minimum_size().y, PORTRAIT_MIN_HEIGHT, PORTRAIT_HEIGHT)
+	if absf(_portrait.custom_minimum_size.y - want) > 0.5:
+		_portrait.custom_minimum_size = Vector2(0, want)
 
 
 ## The row with the auto-equip toggle and the sell buttons.
