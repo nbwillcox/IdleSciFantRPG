@@ -15,6 +15,7 @@ const RECORDS: StringName = &"records"
 const SETTINGS: StringName = &"settings"
 const CONTROLS: StringName = &"controls"
 const MAIN_MENU: StringName = &"main_menu"
+const ARCADE: StringName = &"arcade"
 const ENTRIES: Array[Array] = [
 	[RESUME, "RESUME"],
 	[GEAR, "GEAR"],
@@ -39,7 +40,10 @@ func frame_size() -> Vector2:
 func build() -> void:
 	body.add_theme_constant_override(&"separation", BUTTON_GAP)
 	var column: Array[Control] = []
-	for entry: Array in ENTRIES:
+	var entries: Array[Array] = ENTRIES.duplicate()
+	if ArcadeLink.embedded():
+		entries.append([ARCADE, ArcadeLink.BUTTON_TEXT])
+	for entry: Array in entries:
 		var button := Button.new()
 		button.text = entry[1]
 		button.clip_text = true

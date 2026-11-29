@@ -247,6 +247,8 @@ func _build_menu(parent: Control) -> void:
 	_menu_button(column, "CREDITS", func() -> void: _credits.open())
 	_quit = _menu_button(column, "QUIT", get_tree().quit)
 	_quit.visible = not OS.has_feature("web")
+	if ArcadeLink.embedded():
+		_menu_button(column, ArcadeLink.BUTTON_TEXT, ArcadeLink.exit)
 
 
 func _menu_button(parent: Control, text: String, action: Callable) -> Button:

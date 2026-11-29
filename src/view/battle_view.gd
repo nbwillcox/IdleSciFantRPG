@@ -135,6 +135,7 @@ var _menu_full_width: float = 0.0
 ## Mobile layout pieces, and each moved control's desktop place (anchors and offsets).
 var _pause_button: Button
 var _pause_panel: PauseView
+var _arcade_button: Button
 var _dock_glass: GlassPanel
 var _desktop_place: Dictionary[Control, PackedFloat32Array] = {}
 var _party_home: Array[Vector2] = []
@@ -875,6 +876,15 @@ func _setup_mobile() -> void:
 	_pause_button.pressed.connect(Audio.play_sfx.bind(&"click"))
 	_pause_button.pressed.connect(_open_pause)
 	_top_bar.add_child(_pause_button)
+	if ArcadeLink.embedded():
+		# The desktop layout has no pause menu: inside the arcade it gets this one extra entry.
+		_arcade_button = Button.new()
+		_arcade_button.name = "ArcadeButton"
+		_arcade_button.theme_type_variation = &"NavButton"
+		_arcade_button.text = ArcadeLink.BUTTON_TEXT
+		_arcade_button.pressed.connect(Audio.play_sfx.bind(&"click"))
+		_arcade_button.pressed.connect(ArcadeLink.exit)
+		_menu_bar.add_child(_arcade_button)
 	_pause_panel = PauseView.new()
 	_pause_panel.name = "Pause"
 	$Overlays.add_child(_pause_panel)
@@ -909,6 +919,8 @@ func _on_pause_choice(id: StringName) -> void:
 			_settings_panel.open()
 		PauseView.CONTROLS:
 			_controls_panel.open()
+		PauseView.ARCADE:
+			ArcadeLink.exit()
 		PauseView.MAIN_MENU:
 			_go_to_title()
 
@@ -956,6 +968,8 @@ func _apply_layout() -> void:
 	_shake_left = 0.0
 	set_process(false)
 	_pause_button.visible = mobile
+	if _arcade_button != null:
+		_arcade_button.visible = not mobile
 	_dock_glass.visible = narrow
 	_speed_bar.set_compact(mobile)
 	for button: Button in _stowed:
