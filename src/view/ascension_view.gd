@@ -12,10 +12,24 @@ const EMBLEM_SIZE: Vector2 = Vector2(84, 84)
 const PROGRESS_HEIGHT: float = 6.0
 const PERK_GAP: int = 12
 const ASCEND_HEIGHT: float = 64.0
+const SHARDS_FONT_SIZE: int = 22
+## The shards line, as chips (%s a short number); and the perk buttons.
+const SHARDS_TEXT: String = "%s RIFT SHARDS"
+const PAYS_TEXT: String = "ASCENDING NOW PAYS +%s"
+const RATE_TEXT: String = "(1 PER %d STAGES PUSHED THIS RUN)"
+const BUY_TEXT: String = "BUY  %s"
+const MAX_TEXT: String = "MAX"
+const SHARDS_TIP: String = "Rift Shards: %s"
+const PAYS_TIP: String = "Ascending now pays %s Rift Shards."
+const COST_TIP: String = "Next level: %s Rift Shards."
 
 var _status: Label
 var _bonus: Label
-var _shards: Label
+## Shards, what ascending pays, and the rate: chips, so a growing count never rewraps the line.
+var _shards: HFlowContainer
+var _shards_chip: Label
+var _pays_chip: Label
+var _rate_chip: Label
 var _lore: Label
 var _emblem: TextureRect
 var _progress: StatBar
@@ -44,8 +58,10 @@ func build() -> void:
 	top.add_child(info)
 	_status = wrapped(_label(&"SubHeader"))
 	_bonus = wrapped(_label(&"NameLabel"))
-	_shards = wrapped(_label(&"CapsLabel"))
-	_shards.add_theme_font_size_override(&"font_size", 22)
+	_shards = chip_row()
+	_shards_chip = _shards_label()
+	_pays_chip = _shards_label()
+	_rate_chip = _shards_label()
 	info.add_child(_status)
 	info.add_child(_bonus)
 	info.add_child(_shards)
@@ -84,6 +100,10 @@ func build() -> void:
 func apply_layout() -> void:
 	Layout.set_min(_button, Vector2(0, maxf(ASCEND_HEIGHT, Layout.touch_primary())))
 	_emblem.visible = not Layout.narrow()
+	UiFormat.reserve_width(_shards_chip, [SHARDS_TEXT])
+	UiFormat.reserve_width(_pays_chip, [PAYS_TEXT])
+	for buy: Button in _perk_buttons.values():
+		UiFormat.reserve_width(buy, [BUY_TEXT, MAX_TEXT])
 
 
 func open() -> void:
@@ -101,8 +121,12 @@ func refresh() -> void:
 	_bonus.text = "All stats +%d%%, XP +%d%% now.  After ascending: stats +%d%%, XP +%d%%." % [
 		AscensionRules.stat_pct(count, b) - IntMath.PERCENT, AscensionRules.xp_pct(count, b) - IntMath.PERCENT,
 		AscensionRules.stat_pct(count + 1, b) - IntMath.PERCENT, AscensionRules.xp_pct(count + 1, b) - IntMath.PERCENT]
-	_shards.text = "%s RIFT SHARDS    ASCENDING NOW PAYS +%d  (1 PER %d STAGES PUSHED THIS RUN)" % [
-		UiFormat.int_text(state.shards), RiftPerks.shards_for_ascending(state, b), b.shard_stage_divisor]
+	var pays := RiftPerks.shards_for_ascending(state, b)
+	_shards_chip.text = SHARDS_TEXT % UiFormat.short_text(state.shards)
+	_shards_chip.tooltip_text = SHARDS_TIP % UiFormat.int_text(state.shards)
+	_pays_chip.text = PAYS_TEXT % UiFormat.short_text(pays)
+	_pays_chip.tooltip_text = PAYS_TIP % UiFormat.int_text(pays)
+	_rate_chip.text = RATE_TEXT % b.shard_stage_divisor
 	_lore.text = Game.ascension_lore(count + 1)
 	_emblem.self_modulate = Palette.color(Palette.CYAN) if ready else Palette.color(Palette.TEXT_2) * Color(1, 1, 1, 0.5)
 	_progress.set_values(mini(state.highest_level(), b.ascension_min_level), b.ascension_min_level)
@@ -114,7 +138,8 @@ func refresh() -> void:
 		var check := RiftPerks.check_buy(state, def.id, Data.catalog)
 		var buy := _perk_buttons[def.id]
 		buy.disabled = check != RiftPerks.Result.OK
-		buy.text = "MAX" if check == RiftPerks.Result.MAXED else "BUY  %s" % UiFormat.int_text(RiftPerks.next_cost(state, def))
+		buy.text = MAX_TEXT if check == RiftPerks.Result.MAXED else BUY_TEXT % UiFormat.short_text(RiftPerks.next_cost(state, def))
+		buy.tooltip_text = "" if check == RiftPerks.Result.MAXED else COST_TIP % UiFormat.int_text(RiftPerks.next_cost(state, def))
 
 
 func _perk_card(def: RiftPerkDef) -> Control:
@@ -156,6 +181,15 @@ func _on_pressed() -> void:
 	_armed = false
 	Game.ascend()
 	close()
+
+
+## A chip of the shards line (it takes the pointer so its tooltip, the full figure, shows).
+func _shards_label() -> Label:
+	var chip := _label(&"CapsLabel")
+	chip.add_theme_font_size_override(&"font_size", SHARDS_FONT_SIZE)
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	_shards.add_child(chip)
+	return chip
 
 
 func _label(variation: StringName) -> Label:

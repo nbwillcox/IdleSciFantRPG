@@ -125,7 +125,7 @@ func test_panels_keep_rows_while_only_gold_ticks() -> void:
 	Game.state.gold = 20
 	Events.state_changed.emit()
 	check(is_instance_valid(first_row) and first_row.get_parent() != null, "rows survive a gold tick")
-	check((panel.body.get_child(0) as Label).text.contains("YOU HAVE 20 GOLD"), "gold text still updates")
+	check(str(panel.call(&"summary_text")).contains("YOU HAVE 20 GOLD"), "gold text still updates")
 	Game.state.gold = 1_000_000
 	Events.state_changed.emit()
 	check(first_row.is_queued_for_deletion(), "rebuilt once something became affordable")

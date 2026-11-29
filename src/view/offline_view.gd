@@ -49,12 +49,12 @@ func _on_finished(summary: Dictionary) -> void:
 	_bar.set_values(1, 1)
 	_status.text = "Away for %s. Your party kept fighting." % _duration(int(summary["seconds"]))
 	clear_children(_lines)
-	_line("Stages cleared: %s  (from stage %d, now stage %d)" % [UiFormat.int_text(summary["stages_cleared"]), summary["start_stage"], summary["end_stage"]])
-	_line("Enemies defeated: %s" % UiFormat.int_text(summary["kills"]))
-	_line("Gold earned: %s" % UiFormat.int_text(summary["gold"]), Palette.color(Palette.AMBER))
-	_line("Gear found: %s%s" % [UiFormat.int_text(summary["drops"]), _tier_text(summary["drops_by_tier"])])
-	_line("Level-ups: %s" % UiFormat.int_text(summary["level_ups"]))
-	_line("Wipes: %s" % UiFormat.int_text(summary["wipes"]))
+	_line("Stages cleared: %s  (from stage %d, now stage %d)" % [UiFormat.short_text(summary["stages_cleared"]), summary["start_stage"], summary["end_stage"]], Palette.color(Palette.TEXT), int(summary["stages_cleared"]))
+	_line("Enemies defeated: %s" % UiFormat.short_text(summary["kills"]), Palette.color(Palette.TEXT), int(summary["kills"]))
+	_line("Gold earned: %s" % UiFormat.short_text(summary["gold"]), Palette.color(Palette.AMBER), int(summary["gold"]))
+	_line("Gear found: %s%s" % [UiFormat.short_text(summary["drops"]), _tier_text(summary["drops_by_tier"])], Palette.color(Palette.TEXT), int(summary["drops"]))
+	_line("Level-ups: %s" % UiFormat.short_text(summary["level_ups"]), Palette.color(Palette.TEXT), int(summary["level_ups"]))
+	_line("Wipes: %s" % UiFormat.short_text(summary["wipes"]), Palette.color(Palette.TEXT), int(summary["wipes"]))
 	if int(summary["unlocks"]) > 0:
 		_line("New environments: %d" % int(summary["unlocks"]), Palette.color(Palette.CYAN))
 
@@ -68,11 +68,16 @@ func _tier_text(by_tier: Dictionary) -> String:
 	return "  (" + ", ".join(parts) + ")" if not parts.is_empty() else ""
 
 
-func _line(text: String, color: Color = Palette.color(Palette.TEXT)) -> void:
+## A summary line. A line with a short number (`figure`, at or past UiFormat.SHORT_FROM) gives
+## the full figure in its tooltip.
+func _line(text: String, color: Color = Palette.color(Palette.TEXT), figure: int = 0) -> void:
 	var label := wrapped(Label.new())
 	label.theme_type_variation = &"NameLabel"
 	label.text = text
 	label.add_theme_color_override(&"font_color", color)
+	if absi(figure) >= UiFormat.SHORT_FROM:
+		label.tooltip_text = UiFormat.int_text(figure)
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
 	_lines.add_child(label)
 
 

@@ -31,6 +31,9 @@ const MOBILE_ICON_PX: int = 36
 const SCROLL_DEADZONE: int = 14
 const FLOW_META: StringName = &"flow"
 const BODY_GAP: int = 14
+## Gaps between the pieces of a chip_row().
+const CHIP_GAP: int = 28
+const CHIP_LINE_GAP: int = 2
 const CLOSE_ICON: Texture2D = preload("res://assets/ui/icons/close.svg")
 const CLOSE_TIP: String = "Close (Esc)"
 const OPEN_SECONDS: float = 0.14
@@ -188,6 +191,16 @@ func list_scroll() -> ScrollContainer:
 	scroll.follow_focus = true
 	_lists.append(scroll)
 	return scroll
+
+
+## A row of short labels that wraps between them, never inside one. Give each label that
+## shows a number room for its widest value (UiFormat.reserve_width) and a changing number
+## never reflows the row or moves what is under it, as one wrapping label would.
+static func chip_row() -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override(&"h_separation", CHIP_GAP)
+	row.add_theme_constant_override(&"v_separation", CHIP_LINE_GAP)
+	return row
 
 
 ## Lets a label wrap inside its column instead of widening the panel past the screen edge.

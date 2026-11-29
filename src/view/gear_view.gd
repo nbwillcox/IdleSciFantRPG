@@ -16,6 +16,19 @@ const MOBILE_PORTRAIT_HEIGHT: float = 150.0
 const PORTRAIT_MIN_HEIGHT: float = 110.0
 const EQUIP_META: StringName = &"equip_button"
 const SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag for about 10x what other gear fetches. Worn artifacts are kept. Press twice to confirm."
+const SELL_TIP: String = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
+## Button texts: %d a count, %s a short number (UiFormat.short_text). Each button keeps the width
+## of its widest text, so a new total never moves the row.
+const SELL_JUNK_TEXT: String = "SELL ALL JUNK  (%d  ·  +%s GOLD)"
+const NO_JUNK_TEXT: String = "NO JUNK TO SELL"
+const SELL_ARTIFACTS_TEXT: String = "SELL ARTIFACTS  (%d  ·  +%s GOLD)"
+const CONFIRM_ARTIFACTS_TEXT: String = "CONFIRM: SELL %d FOR %s GOLD?"
+const NO_ARTIFACTS_TEXT: String = "NO ARTIFACTS TO SELL"
+const VALUE_TIP: String = "\nTotal: %s gold."
+## A unit button's level, and a bag row's score change, keep room for this many digits.
+const LEVEL_TEXT: String = "%s  Lv %s"
+const LEVEL_DIGITS: int = 3
+const CHANGE_FORMATS: PackedStringArray = ["+%s", "-%s"]
 
 var _selected: int = 0
 var _unit_bar: HFlowContainer
@@ -55,7 +68,7 @@ func build() -> void:
 	_auto.toggled.connect(Game.set_auto_equip)
 	_actions.add_child(_auto)
 	_sell = Button.new()
-	_sell.tooltip_text = "Sells every bag piece that would not improve any unit on your roster. Artifacts are kept."
+	_sell.tooltip_text = SELL_TIP
 	_sell.pressed.connect(Game.sell_junk)
 	_actions.add_child(_sell)
 	_sell_artifacts = Button.new()
@@ -97,9 +110,14 @@ func build() -> void:
 	closed.connect(func() -> void: _artifacts_armed = false)
 
 
-## The mobile layout drops the fixed column width and shortens the portrait.
+## The mobile layout drops the fixed column width and shortens the portrait. The sell buttons
+## get room for their widest texts in the current fonts.
 func apply_layout() -> void:
 	var mobile := Layout.mobile
+	var count := UiFormat.DIGIT_SLOT.repeat(2) # The bag holds under 100 pieces.
+	UiFormat.reserve_width(_sell, [SELL_JUNK_TEXT.replace("%d", count), NO_JUNK_TEXT])
+	UiFormat.reserve_width(_sell_artifacts, [SELL_ARTIFACTS_TEXT.replace("%d", count),
+		CONFIRM_ARTIFACTS_TEXT.replace("%d", count), NO_ARTIFACTS_TEXT])
 	_left.custom_minimum_size = Vector2(0.0 if mobile else EQUIPPED_WIDTH, 0)
 	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
 	_portrait.custom_minimum_size = Vector2(0, MOBILE_PORTRAIT_HEIGHT if mobile else PORTRAIT_HEIGHT)
@@ -140,7 +158,9 @@ func refresh() -> void:
 	_auto.set_pressed_no_signal(state.auto_equip)
 	var junk_count := Selling.junk(state, Data.catalog, Data.balance).size()
 	_sell.disabled = junk_count == 0
-	_sell.text = "SELL ALL JUNK  (%d  ·  +%s GOLD)" % [junk_count, UiFormat.int_text(Selling.junk_value(state, Data.catalog, Data.balance))] if junk_count > 0 else "NO JUNK TO SELL"
+	var junk_value := Selling.junk_value(state, Data.catalog, Data.balance)
+	_sell.text = SELL_JUNK_TEXT % [junk_count, UiFormat.short_text(junk_value)] if junk_count > 0 else NO_JUNK_TEXT
+	_sell.tooltip_text = SELL_TIP + (VALUE_TIP % UiFormat.int_text(junk_value) if junk_count > 0 else "")
 	_artifacts_armed = false
 	_refresh_artifact_button(state)
 
@@ -149,13 +169,15 @@ func _refresh_artifact_button(state: GameState) -> void:
 	var artifacts := Selling.artifacts(state)
 	_sell_artifacts.disabled = artifacts.is_empty()
 	_sell_artifacts.visible = not artifacts.is_empty() or state.artifacts_seen
-	var gold := UiFormat.int_text(Selling.total_value(artifacts, Data.catalog, Data.balance))
+	var value := Selling.total_value(artifacts, Data.catalog, Data.balance)
+	var gold := UiFormat.short_text(value)
+	_sell_artifacts.tooltip_text = SELL_ARTIFACTS_TIP + ("" if artifacts.is_empty() else VALUE_TIP % UiFormat.int_text(value))
 	if artifacts.is_empty():
-		_sell_artifacts.text = "NO ARTIFACTS TO SELL"
+		_sell_artifacts.text = NO_ARTIFACTS_TEXT
 	elif _artifacts_armed:
-		_sell_artifacts.text = "CONFIRM: SELL %d FOR %s GOLD?" % [artifacts.size(), gold]
+		_sell_artifacts.text = CONFIRM_ARTIFACTS_TEXT % [artifacts.size(), gold]
 	else:
-		_sell_artifacts.text = "SELL ARTIFACTS  (%d  ·  +%s GOLD)" % [artifacts.size(), gold]
+		_sell_artifacts.text = SELL_ARTIFACTS_TEXT % [artifacts.size(), gold]
 
 
 func _on_sell_artifacts() -> void:
@@ -202,10 +224,13 @@ func _fill_unit_bar(state: GameState) -> void:
 		button.set_meta(UiNav.KEY_META, "unit:%d" % index)
 		button.custom_minimum_size = UNIT_BUTTON_SIZE
 		var unit_name := Data.catalog.find_unit(unit.def_id).display_name
-		button.text = "%s  Lv %d" % [unit_name.get_slice(" ", 0) if Layout.narrow() else unit_name, unit.level]
+		var shown_name := unit_name.get_slice(" ", 0) if Layout.narrow() else unit_name
+		button.text = LEVEL_TEXT % [shown_name, unit.level]
 		button.pressed.connect(_select.bind(index))
 		button.tooltip_text = UnitText.unit_tooltip(Data.catalog.find_unit(unit.def_id), unit.level, Data.balance)
 		_unit_bar.add_child(button)
+		# Room for a three-digit level, so a level-up never rewraps the unit buttons.
+		UiFormat.reserve_width(button, [LEVEL_TEXT % [shown_name, UiFormat.DIGIT_SLOT.repeat(LEVEL_DIGITS)]])
 	var row: Array[Control] = []
 	row.assign(_unit_bar.get_children())
 	UiNav.link_row(row)
@@ -226,7 +251,7 @@ func _fill_equipped(unit: Unit) -> void:
 		column.add_child(_item_name_label(item))
 		if item != null:
 			column.add_child(_wrapping(_small(GearText.stat_line(item))))
-			card.tooltip_text = "%s\nScore for this unit: %d" % [GearText.tooltip(item, Data.catalog, Data.balance), Game.item_score(_selected, item)]
+			card.tooltip_text = "%s\nScore for this unit: %s" % [GearText.tooltip(item, Data.catalog, Data.balance), UiFormat.int_text(Game.item_score(_selected, item))]
 		_equipped.add_child(card)
 
 
@@ -244,7 +269,7 @@ func _fill_bag(state: GameState) -> void:
 		var worn: GearItem = unit.gear[item.slot]
 		var worn_score: int = Game.item_score(_selected, worn) if worn != null else 0
 		var row := _bag_row(item, entry[0] - worn_score)
-		row.tooltip_text = "%s\nScore for this unit: %d (worn: %d)" % [GearText.tooltip(item, Data.catalog, Data.balance), entry[0], worn_score]
+		row.tooltip_text = "%s\nScore for this unit: %s (worn: %s)" % [GearText.tooltip(item, Data.catalog, Data.balance), UiFormat.int_text(entry[0]), UiFormat.int_text(worn_score)]
 		if Selling.is_junk(state, item, Data.catalog, Data.balance):
 			row.tooltip_text += "\nJunk: no unit would use it. Sells for %s gold." % UiFormat.int_text(Selling.value(item, Data.catalog, Data.balance))
 		_bag_list.add_child(row)
@@ -264,9 +289,13 @@ func _bag_row(item: GearItem, delta: int) -> Control:
 	text.add_child(_wrapping(_small(GearText.stat_line(item, true))))
 	var change := Label.new()
 	change.theme_type_variation = &"SubHeader"
-	change.text = ("+%d" % delta) if delta > 0 else str(delta)
+	change.text = ("+" + UiFormat.short_text(delta)) if delta > 0 else UiFormat.short_text(delta)
 	change.add_theme_color_override(&"font_color", Palette.color(Palette.LIME if delta > 0 else Palette.TEXT_2))
+	# A fixed, right-aligned column: every row's EQUIP button lines up.
+	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(change)
+	UiFormat.reserve_width(change, CHANGE_FORMATS)
+
 	var equip := Button.new()
 	equip.text = EQUIP_TEXT
 	equip.set_meta(UiNav.KEY_META, "bag:%d" % item.uid)

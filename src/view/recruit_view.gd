@@ -8,8 +8,27 @@ const THUMB_SIZE: Vector2 = Vector2(52, 64)
 const ACTIVE_TEXT: String = "ACTIVE"
 const RESERVE_TEXT: String = "RESERVE"
 const NOTE_TEXT: String = "Party changes apply from the next battle. Reserves earn half XP."
+## Summary chips and button texts; %s is a short number (UiFormat.short_text), # one digit when
+## reserving room.
+const ROSTER_TEXT: String = "ROSTER %d / %d"
+const ACTIVE_TEXT_CHIP: String = "ACTIVE %d / %d"
+const NEXT_HIRE_TEXT: String = "NEXT HIRE %s GOLD"
+const ROSTER_FULL_TEXT: String = "ROSTER FULL"
+const HAVE_TEXT: String = "YOU HAVE %s GOLD"
+const BUY_TEXT: String = "BUY  %s"
+const MAX_TEXT: String = "MAX"
+const HIRE_TEXT: String = "HIRE  %s"
+const COST_TIP: String = "Next level: %s gold."
+const HIRE_TIP: String = "Hire for %s gold."
+const GOLD_TIP: String = "You have %s gold."
 
-var _summary: Label
+## The summary: roster, active party, next hire, and gold as separate chips, so a gold tick
+## never rewraps the line.
+var _summary: HFlowContainer
+var _roster_chip: Label
+var _active_chip: Label
+var _hire_chip: Label
+var _gold_chip: Label
 var _upgrade_row: BoxContainer
 var _roster_list: VBoxContainer
 var _recruit_list: VBoxContainer
@@ -21,9 +40,12 @@ func title() -> String:
 
 
 func build() -> void:
-	_summary = wrapped(Label.new())
-	_summary.theme_type_variation = &"SubHeader"
+	_summary = chip_row()
 	body.add_child(_summary)
+	_roster_chip = _chip()
+	_active_chip = _chip()
+	_hire_chip = _chip()
+	_gold_chip = _chip()
 	_upgrade_row = flow_box(Flow.STACK_MOBILE)
 	body.add_child(_upgrade_row)
 	var columns := flow_box()
@@ -38,9 +60,15 @@ func build() -> void:
 	body.add_child(note)
 
 
-## The mobile layout shares the width evenly instead of fixing the roster column.
+## The mobile layout shares the width evenly instead of fixing the roster column. The chips
+## get room for their widest values in the current fonts.
 func apply_layout() -> void:
 	var mobile := Layout.mobile
+	var digits := UiFormat.DIGIT_SLOT.repeat(2)
+	UiFormat.reserve_width(_roster_chip, [ROSTER_TEXT.replace("%d", digits)])
+	UiFormat.reserve_width(_active_chip, [ACTIVE_TEXT_CHIP.replace("%d", digits)])
+	UiFormat.reserve_width(_hire_chip, [NEXT_HIRE_TEXT, ROSTER_FULL_TEXT])
+	UiFormat.reserve_width(_gold_chip, [HAVE_TEXT])
 	_roster_column.custom_minimum_size = Vector2(0.0 if mobile else ROSTER_WIDTH, 0)
 	_roster_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
 	if _built and visible and Game.state != null:
@@ -89,9 +117,21 @@ func refresh() -> void:
 func _refresh_summary() -> void:
 	var state := Game.state
 	var b := Data.balance
-	var cost_text := "ROSTER FULL" if state.roster.size() >= b.roster_max else "NEXT HIRE %s GOLD" % UiFormat.int_text(Recruiting.next_cost(state, b))
-	_summary.text = "ROSTER %d / %d    ACTIVE %d / %d    %s    YOU HAVE %s GOLD" % [
-		state.roster.size(), b.roster_max, state.party.size(), b.party_size, cost_text, UiFormat.int_text(state.gold)]
+	var full := state.roster.size() >= b.roster_max
+	_roster_chip.text = ROSTER_TEXT % [state.roster.size(), b.roster_max]
+	_active_chip.text = ACTIVE_TEXT_CHIP % [state.party.size(), b.party_size]
+	_hire_chip.text = ROSTER_FULL_TEXT if full else NEXT_HIRE_TEXT % UiFormat.short_text(Recruiting.next_cost(state, b))
+	_hire_chip.tooltip_text = "" if full else HIRE_TIP % UiFormat.int_text(Recruiting.next_cost(state, b))
+	_gold_chip.text = HAVE_TEXT % UiFormat.short_text(state.gold)
+	_gold_chip.tooltip_text = GOLD_TIP % UiFormat.int_text(state.gold)
+
+
+## The summary as one line (for tests and logs).
+func summary_text() -> String:
+	var parts := PackedStringArray()
+	for chip: Label in [_roster_chip, _active_chip, _hire_chip, _gold_chip]:
+		parts.append(chip.text)
+	return "    ".join(parts)
 
 
 func _roster_card(state: GameState, index: int) -> Control:
@@ -114,12 +154,20 @@ func _roster_card(state: GameState, index: int) -> Control:
 	return row.get_parent()
 
 
+## Desktop: text over the buy button, as the Rift Perk cards, so a longer level line or cost
+## never widens a card past its share of the row (the four already fill it). Mobile layout:
+## text beside the button, the cards stacked.
 func _upgrade_card(state: GameState, def: UpgradeDef) -> Control:
-	var row := _card_row()
-	var card := row.get_parent() as Control
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.tooltip_text = def.flavor_text
-	var text := _text_column(row)
+	var row := BoxContainer.new()
+	row.vertical = not Layout.mobile
+	card.add_child(row)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
 	var level := Upgrades.level(state, def.id)
 	text.add_child(_fit(_label(def.display_name, &"NameLabel")))
 	text.add_child(_fit(_label("Lv %d  ·  +%d%% %s" % [level, level * def.pct_per_level, UiFormat.upgrade_effect_name(def.effect)], &"Small")))
@@ -127,8 +175,11 @@ func _upgrade_card(state: GameState, def: UpgradeDef) -> Control:
 	buy.set_meta(UiNav.KEY_META, "buy:%s" % def.id)
 	var check := Upgrades.check_buy(state, def.id, Data.catalog)
 	buy.disabled = check != Upgrades.Result.OK
-	buy.text = "MAX" if check == Upgrades.Result.MAXED else "BUY  %s" % UiFormat.int_text(Upgrades.next_cost(state, def))
+	buy.text = MAX_TEXT if check == Upgrades.Result.MAXED else BUY_TEXT % UiFormat.short_text(Upgrades.next_cost(state, def))
 	buy.tooltip_text = "+%d%% %s per level" % [def.pct_per_level, UiFormat.upgrade_effect_name(def.effect)]
+	if check != Upgrades.Result.MAXED:
+		buy.tooltip_text += "\n" + COST_TIP % UiFormat.int_text(Upgrades.next_cost(state, def))
+	UiFormat.reserve_width(buy, [BUY_TEXT, MAX_TEXT])
 	buy.pressed.connect(Game.buy_upgrade.bind(def.id))
 	buy.pressed.connect(Audio.play_sfx.bind(&"click"))
 	row.add_child(buy)
@@ -148,9 +199,12 @@ func _recruit_card(state: GameState, def: UnitDef) -> Control:
 	hire.set_meta(UiNav.KEY_META, "hire:%s" % def.id)
 	var check := Recruiting.check_hire(state, def.id, Data.catalog, Data.balance)
 	hire.disabled = check != Recruiting.Result.OK
-	hire.text = "HIRE  %s" % UiFormat.int_text(Recruiting.next_cost(state, Data.balance))
+	hire.text = HIRE_TEXT % UiFormat.short_text(Recruiting.next_cost(state, Data.balance))
+	hire.tooltip_text = HIRE_TIP % UiFormat.int_text(Recruiting.next_cost(state, Data.balance))
 	if check == Recruiting.Result.ROSTER_FULL:
-		hire.text = "ROSTER FULL"
+		hire.text = ROSTER_FULL_TEXT
+		hire.tooltip_text = ""
+	UiFormat.reserve_width(hire, [HIRE_TEXT, ROSTER_FULL_TEXT])
 	hire.pressed.connect(Game.recruit.bind(def.id))
 	row.add_child(hire)
 	(row.get_parent() as Control).tooltip_text = UnitText.unit_tooltip(def, Data.balance.start_level, Data.balance)
@@ -195,6 +249,15 @@ func _text_column(row: HBoxContainer) -> VBoxContainer:
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(text)
 	return text
+
+
+## A summary chip: a SubHeader label that takes the pointer so its tooltip (the full figure)
+## shows.
+func _chip() -> Label:
+	var chip := _label("", &"SubHeader")
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	_summary.add_child(chip)
+	return chip
 
 
 func _label(text: String, variation: StringName) -> Label:

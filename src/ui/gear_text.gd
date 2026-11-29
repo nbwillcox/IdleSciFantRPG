@@ -28,13 +28,13 @@ static func stat_line(item: GearItem, with_slot: bool = false) -> String:
 	parts.append("iL %d" % item.item_level)
 	match item.main_stat:
 		DefEnums.GearStat.POWER:
-			parts.append("POWER +%d" % item.main_value)
+			parts.append("POWER +%s" % UiFormat.short_text(item.main_value))
 		DefEnums.GearStat.HP:
-			parts.append("HP +%d" % item.main_value)
+			parts.append("HP +%s" % UiFormat.short_text(item.main_value))
 		DefEnums.GearStat.ABILITY:
-			parts.append("%s +%d" % [UiFormat.ability_name(item.main_ability), item.main_value])
+			parts.append("%s +%s" % [UiFormat.ability_name(item.main_ability), UiFormat.short_text(item.main_value)])
 	for i: int in item.affix_abilities.size():
-		parts.append("%s +%d" % [UiFormat.ability_name(item.affix_abilities[i]), item.affix_values[i]])
+		parts.append("%s +%s" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.short_text(item.affix_values[i])])
 	if item.special:
 		parts.append("ARTIFACT: +DAMAGE")
 	for i: int in parts.size():
@@ -47,13 +47,13 @@ static func tooltip(item: GearItem, catalog: Catalog, b: BalanceConfig) -> Strin
 	var lines := PackedStringArray([item_name(item, catalog), "%s%sitem level %d" % [UiFormat.slot_name(item.slot), SEPARATOR, item.item_level]])
 	match item.main_stat:
 		DefEnums.GearStat.POWER:
-			lines.append("Weapon power +%d" % item.main_value)
+			lines.append("Weapon power +%s" % UiFormat.int_text(item.main_value))
 		DefEnums.GearStat.HP:
-			lines.append("Max HP +%d" % item.main_value)
+			lines.append("Max HP +%s" % UiFormat.int_text(item.main_value))
 		DefEnums.GearStat.ABILITY:
-			lines.append("%s +%d" % [UiFormat.ability_name(item.main_ability), item.main_value])
+			lines.append("%s +%s" % [UiFormat.ability_name(item.main_ability), UiFormat.int_text(item.main_value)])
 	for i: int in item.affix_abilities.size():
-		lines.append("%s +%d (bonus)" % [UiFormat.ability_name(item.affix_abilities[i]), item.affix_values[i]])
+		lines.append("%s +%s (bonus)" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.int_text(item.affix_values[i])])
 	if item.special:
 		lines.append("Artifact: +%d%% damage" % b.artifact_damage_pct)
 	return "\n".join(lines)

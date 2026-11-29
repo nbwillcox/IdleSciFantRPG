@@ -34,5 +34,5 @@ static func enemy_tooltip(def: EnemyDef, stage: int, boss: bool) -> String:
 static func scores_line(scores: AbilityBlock) -> String:
 	var parts := PackedStringArray()
 	for ability: AbilityBlock.Ability in AbilityBlock.ALL:
-		parts.append("%s %d" % [UiFormat.ability_name(ability), scores.get_score(ability)])
+		parts.append("%s %s" % [UiFormat.ability_name(ability), UiFormat.int_text(scores.get_score(ability))])
 	return "  ".join(parts)
