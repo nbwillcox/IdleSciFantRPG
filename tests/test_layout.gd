@@ -518,3 +518,48 @@ func test_icon_sources_match_the_icon_files_and_redraw_sharper() -> void:
 	check(sharp != icon and sharp.get_width() == roundi(icon.get_width() * Layout.ICON_SCALE), "the mobile layout redraws it larger (%d px)" % sharp.get_width())
 	check_eq(Layout.sharp_icon(icon), sharp, "and keeps the redrawn copy")
 	Layout.reset()
+
+
+func test_gear_sell_buttons_show_without_scrolling_on_phones() -> void:
+	for css: Vector2 in PHONES:
+		Layout.simulate(css, true, _insets_for(css))
+		var view := _open(BATTLE_SCENE)
+		Game.stop()
+		var rng := RandomNumberGenerator.new()
+		for n: int in 12:
+			Game.state.inventory.items.append(LootRoller.make_item(catalog.find_gear(&"arc_blade"), catalog.rarity(6), 40, 9200 + n, rng, balance))
+		var panel: OverlayPanel = view.get_node("Overlays/Gear")
+		panel.open()
+		await _frames(3)
+		var row: Control = panel.call("action_row")
+		var frame := panel.frame().get_global_rect()
+		check_eq(row.get_index(), 1, _label(css, "the sell row sits right under the unit buttons"))
+		check_eq(_taps(row).size(), 3, _label(css, "auto-equip, Sell All Junk, and Sell Artifacts all show"))
+		for button: Control in _taps(row):
+			check(frame.grow(SLACK).encloses(button.get_global_rect()), _label(css, "%s shows without scrolling (%s in %s)" % [(button as Button).text, button.get_global_rect(), frame]))
+		# The first press of Sell Artifacts asks to confirm with a longer label: it must fit too.
+		var artifacts: Button = row.get_child(2)
+		artifacts.pressed.emit()
+		await _frames()
+		check(artifacts.text.begins_with("CONFIRM"), _label(css, "Sell Artifacts asks to confirm"))
+		check(frame.grow(SLACK).encloses(artifacts.get_global_rect()), _label(css, "the confirm label fits (%s in %s)" % [artifacts.get_global_rect(), frame]))
+		var bag: Control = null
+		for control: Control in _taps(panel.body):
+			if control is Button and (control as Button).text == "EQUIP" and bag == null:
+				bag = control
+		check(bag != null and bag.global_position.y > row.get_global_rect().end.y, _label(css, "the bag comes after the sell row"))
+		_close(view)
+	var desktop := _open(BATTLE_SCENE)
+	Game.stop()
+	var gear: OverlayPanel = desktop.get_node("Overlays/Gear")
+	gear.open()
+	await _frames()
+	var actions: Control = gear.call("action_row")
+	check_eq(actions.get_index(), gear.body.get_child_count() - 1, "desktop keeps the sell row at the bottom")
+	Layout.simulate(Vector2(390, 844))
+	await _frames()
+	check_eq(actions.get_index(), 1, "turning to the phone layout moves it up")
+	Layout.reset()
+	await _frames()
+	check_eq(actions.get_index(), gear.body.get_child_count() - 1, "and desktop puts it back")
+	_close(desktop)

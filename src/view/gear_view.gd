@@ -18,6 +18,7 @@ const SELL_ARTIFACTS_TIP: String = "Sells every artifact in the bag for about 10
 var _selected: int = 0
 var _unit_bar: HFlowContainer
 var _left: VBoxContainer
+var _actions: HFlowContainer
 var _equipped: VBoxContainer
 var _bag_title: Label
 var _bag_list: VBoxContainer
@@ -66,6 +67,7 @@ func build() -> void:
 	# One row on desktop; the sell buttons wrap under the toggle when the panel is narrow.
 	var bottom := HFlowContainer.new()
 	body.add_child(bottom)
+	_actions = bottom
 	_auto = CheckButton.new()
 	_auto.text = "Auto-equip upgrades"
 	_auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -83,14 +85,22 @@ func build() -> void:
 	closed.connect(func() -> void: _artifacts_armed = false)
 
 
-## The mobile layout drops the fixed column width and shortens the portrait.
+## The mobile layout drops the fixed column width and shortens the portrait. Its page scrolls
+## past the whole bag, so the action row (auto-equip and the sell buttons) moves up under the
+## unit buttons, where it shows without scrolling; desktop keeps it at the bottom.
 func apply_layout() -> void:
 	var mobile := Layout.mobile
+	body.move_child(_actions, _unit_bar.get_index() + 1 if mobile else -1)
 	_left.custom_minimum_size = Vector2(0.0 if mobile else EQUIPPED_WIDTH, 0)
 	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mobile else Control.SIZE_FILL
 	_portrait.custom_minimum_size = Vector2(0, MOBILE_PORTRAIT_HEIGHT if mobile else PORTRAIT_HEIGHT)
 	if _built and visible and Game.state != null:
 		rebuild()
+
+
+## The row with the auto-equip toggle and the sell buttons.
+func action_row() -> Control:
+	return _actions
 
 
 func refresh() -> void:
