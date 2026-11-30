@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ConsumableDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="1_consumable"]
+
+[resource]
+script = ExtResource("1_consumable")
+id = &"item_focus_scope"
+display_name = "Focus Scope"
+kind = 6
+pct = 0
+stack_max = 5
+price_base = 200
+price_per_stage = 20
+drop_weight = 3

@@ -29,8 +29,10 @@ extends RefCounted
 ##    moved back to the deepest stage its squad can clear (Rebalance). Nothing else changes.
 ## 8  Active play (ActivePlay): "active_seconds" is the clock the endgame's systems keep time
 ##    on. An older run starts it at 0.
+## 9  Supplies: "supplies" counts the consumables held and "supply_rolls" the boss supply
+##    drops rolled. An older run holds none.
 
-const CURRENT: int = 8
+const CURRENT: int = 9
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -69,6 +71,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_7(out)
 			7:
 				_to_8(out)
+			8:
+				_to_9(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -115,6 +119,14 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 8 -> 9: no supplies held, no supply drop rolled.
+static func _to_9(data: Dictionary) -> void:
+	if not data.has("supplies"):
+		data["supplies"] = {}
+	if not data.has("supply_rolls"):
+		data["supply_rolls"] = 0
 
 
 ## 7 -> 8: the active-play clock starts at 0.

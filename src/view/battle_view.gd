@@ -558,6 +558,15 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_sparks.spawn(HitSparkPool.Kind.GUARD, guard.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(guard))
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
 					_float_text(guard, UiFormat.short_text(value), Palette.TEXT_2, DODGE_FONT_SIZE)
+		BattleEvent.ITEM:
+			var used := Data.catalog.find_consumable(StringName(ev.get(BattleEvent.KEY_DEF, &"")))
+			if used != null:
+				_log.push_line(("%s uses %s on %s." % [_name(src), used.display_name, _name(dst)]) if dst != BattleEvent.NONE else ("%s uses %s." % [_name(src), used.display_name]))
+		BattleEvent.REVIVE:
+			var risen: UnitSlotView = _slots_by_id.get(dst)
+			if risen != null:
+				risen.revive(value)
+			_log.push_line("%s is back in the fight." % _name(dst))
 		BattleEvent.FLED:
 			_log.push_line("The squad falls back a stage.")
 		BattleEvent.DODGE:
@@ -872,11 +881,18 @@ func _setup_manual() -> void:
 	for slot: UnitSlotView in _party_slots + _enemy_slots:
 		slot.gui_input.connect(_on_slot_input.bind(slot))
 	Events.state_changed.connect(_refresh_manual)
+	Events.supply_found.connect(_on_supply_found)
 	_refresh_manual()
 
 
 func command_menu() -> CommandMenu:
 	return _command_menu
+
+
+func _on_supply_found(id: StringName) -> void:
+	var def := Data.catalog.find_consumable(id)
+	if def != null:
+		_log.push_line("The boss left a %s (%d held)." % [def.display_name, Supplies.count(Game.state, id)])
 
 
 func _on_manual_pressed() -> void:

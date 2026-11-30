@@ -168,6 +168,13 @@ func knock_out() -> void:
 	sprite.set_knocked_out(true)
 
 
+## Back on its feet with `hp_value` HP (a Nano-Revive).
+func revive(hp_value: int) -> void:
+	hp = clampi(hp_value, 1, max_hp)
+	_refresh_hp()
+	sprite.set_knocked_out(false)
+
+
 ## Fades the name and bars (a defeated boss's info fades as it burns away).
 func fade_info(alpha: float) -> void:
 	for node: CanvasItem in [_name_label, _hp_bar, _atb_bar, _shield_bar]:

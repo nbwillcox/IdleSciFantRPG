@@ -63,11 +63,19 @@ func set_manual(on: bool, active_style: bool = false) -> void:
 
 
 ## The player's command for a ready unit (Battle.command). Its events go out with the rest.
-func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NONE, skill_index: int = 0) -> Battle.Refusal:
+## ITEM names a consumable the save holds (`item_id`); one is taken when it is used.
+func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NONE, skill_index: int = 0, item_id: StringName = &"") -> Battle.Refusal:
 	if phase != Phase.BATTLE:
 		return Battle.Refusal.NOT_READY
-	var result := battle.command(unit_id, kind, target_id, skill_index)
+	var item: ConsumableDef = null
+	if kind == Battle.Command.ITEM:
+		item = catalog.find_consumable(item_id)
+		if item == null or Supplies.count(state, item_id) <= 0:
+			return Battle.Refusal.NO_ITEM
+	var result := battle.command(unit_id, kind, target_id, skill_index, item)
 	if result == Battle.Refusal.OK:
+		if item != null:
+			Supplies.spend(state, item_id)
 		_after_command()
 	return result
 

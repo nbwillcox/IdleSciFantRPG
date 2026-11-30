@@ -205,6 +205,14 @@
 [ext_resource type="Resource" path="res://data/achievements/ten_bosses.tres" id="ach_ten_bosses"]
 [ext_resource type="Resource" path="res://data/achievements/sworn.tres" id="ach_sworn"]
 [ext_resource type="Resource" path="res://data/achievements/curator.tres" id="ach_curator"]
+[ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="13_consumable"]
+[ext_resource type="Resource" path="res://data/consumables/item_medkit.tres" id="con_item_medkit"]
+[ext_resource type="Resource" path="res://data/consumables/item_nano_revive.tres" id="con_item_nano_revive"]
+[ext_resource type="Resource" path="res://data/consumables/item_overclock.tres" id="con_item_overclock"]
+[ext_resource type="Resource" path="res://data/consumables/item_shield_cell.tres" id="con_item_shield_cell"]
+[ext_resource type="Resource" path="res://data/consumables/item_purge.tres" id="con_item_purge"]
+[ext_resource type="Resource" path="res://data/consumables/item_rift_bomb.tres" id="con_item_rift_bomb"]
+[ext_resource type="Resource" path="res://data/consumables/item_focus_scope.tres" id="con_item_focus_scope"]
 
 [resource]
 script = ExtResource("1_catalog")
@@ -215,6 +223,7 @@ skills = Array[ExtResource("8_skill")]([ExtResource("sk_cleave"), ExtResource("s
 gear = Array[ExtResource("4_gear")]([ExtResource("g_arc_blade"), ExtResource("g_sigil_revolver"), ExtResource("g_ward_staff"), ExtResource("g_rivet_maul"), ExtResource("g_plated_coat"), ExtResource("g_rune_harness"), ExtResource("g_brass_cuirass"), ExtResource("g_ion_weave"), ExtResource("g_ember_sigil"), ExtResource("g_mind_prism"), ExtResource("g_focus_lens"), ExtResource("g_ion_band"), ExtResource("g_clockwork_charm"), ExtResource("g_ward_ring")])
 rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource("r_good"), ExtResource("r_rare"), ExtResource("r_majestic"), ExtResource("r_legendary"), ExtResource("r_glowing")])
 mythic_roster = ExtResource("mythic_roster")
+consumables = Array[ExtResource("13_consumable")]([ExtResource("con_item_medkit"), ExtResource("con_item_nano_revive"), ExtResource("con_item_overclock"), ExtResource("con_item_shield_cell"), ExtResource("con_item_purge"), ExtResource("con_item_rift_bomb"), ExtResource("con_item_focus_scope")])
 achievements = Array[ExtResource("12_achievement")]([ExtResource("ach_first_boss"), ExtResource("ach_first_ascension"), ExtResource("ach_first_artifact"), ExtResource("ach_blitz_unlocked"), ExtResource("ach_steady_hand"), ExtResource("ach_full_squad"), ExtResource("ach_stage_50"), ExtResource("ach_ten_bosses"), ExtResource("ach_sworn"), ExtResource("ach_curator")])
 doctrines = Array[ExtResource("11_doctrine")]([ExtResource("doc_precision"), ExtResource("doc_attrition"), ExtResource("doc_bastion")])
 artifact_effects = Array[ExtResource("10_artifact_effect")]([ExtResource("ae_overcharge"), ExtResource("ae_bulwark_core"), ExtResource("ae_quicksilver"), ExtResource("ae_mirage"), ExtResource("ae_aegis"), ExtResource("ae_vanguard"), ExtResource("ae_prospector"), ExtResource("ae_scholar"), ExtResource("ae_keen_edge"), ExtResource("ae_executioner"), ExtResource("ae_arc_conduit"), ExtResource("ae_serrated_edge"), ExtResource("ae_bloodletter")])

@@ -549,6 +549,29 @@ func _report_sale(result: PackedInt32Array, flags: int) -> void:
 
 ## Buys one level of a permanent upgrade (Upgrades checks the exact price and pays it once) and
 ## saves at once. Returns the result; anything but OK changes nothing.
+## Buys one consumable with gold (Supplies.buy).
+func buy_supply(id: StringName) -> Supplies.Buy:
+	var def := Data.catalog.find_consumable(id)
+	if def == null or state == null:
+		return Supplies.Buy.FULL
+	var result := Supplies.buy(state, def)
+	if result == Supplies.Buy.OK:
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return result
+
+
+## A boss beaten while the player is here may leave supplies (Supplies.roll_drop). Called
+## only for events of live play: catch-up never comes through here, and a game left open and
+## untouched past the grace earns none.
+func _roll_supplies(victory: Dictionary) -> void:
+	if state == null or is_catching_up() or not ActivePlay.is_active():
+		return
+	for def: ConsumableDef in Supplies.roll_drop(state, Data.catalog, Data.balance, BattleEvent.has_flag(victory, BattleEvent.FLAG_SUPER)):
+		if Supplies.add(state, def) > 0:
+			Events.supply_found.emit(def.id)
+
+
 func buy_upgrade(id: StringName) -> Upgrades.Result:
 	var result := Upgrades.buy(state, id, Data.catalog)
 	if result != Upgrades.Result.OK:
@@ -729,10 +752,10 @@ func toggle_manual() -> bool:
 
 
 ## The player's command for a ready unit (Battle.command). Refused outside manual mode.
-func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NONE, skill_index: int = 0) -> Battle.Refusal:
+func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NONE, skill_index: int = 0, item_id: StringName = &"") -> Battle.Refusal:
 	if not manual or loop == null:
 		return Battle.Refusal.NOT_READY
-	var result := loop.command(unit_id, kind, target_id, skill_index)
+	var result := loop.command(unit_id, kind, target_id, skill_index, item_id)
 	if result == Battle.Refusal.OK:
 		_flush()
 	return result
@@ -930,6 +953,8 @@ func _flush() -> void:
 		Events.sim_event.emit(ev)
 		changed = changed or _changes_menus(ev[BattleEvent.KEY_KIND])
 		won = won or ev[BattleEvent.KEY_KIND] == BattleEvent.FIRST_TRY
+		if ev[BattleEvent.KEY_KIND] == BattleEvent.VICTORY and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
+			_roll_supplies(ev)
 	loop.outbox.clear()
 	if won:
 		_note_first_try_boss()

@@ -40,6 +40,9 @@ var rebalance_pending: bool = false
 ## Whole seconds of active play (ActivePlay): the clock the endgame's systems keep time on.
 ## It never moves while the player is away.
 var active_seconds: int = 0
+## Consumables held (Supplies): ConsumableDef id -> count. Kept through every ascension.
+var supplies: Dictionary[StringName, int] = {}
+var supply_rolls: int = 0 ## Boss supply drops rolled so far: seeds the next one.
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
 var achievements: Dictionary[StringName, int] = {}
@@ -91,7 +94,7 @@ func to_dict() -> Dictionary:
 		"rng_states": rng.to_dict(), "hints_seen": _names(hints_seen),
 		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
 		"doctrine": String(doctrine), "achievements": _counts(achievements), "boss_wipes": stage.boss_wipes,
-		"rebalance_pending": rebalance_pending, "active_seconds": active_seconds,
+		"rebalance_pending": rebalance_pending, "active_seconds": active_seconds, "supplies": _counts(supplies), "supply_rolls": supply_rolls,
 	}
 
 
@@ -147,6 +150,10 @@ static func from_dict(d: Dictionary) -> GameState:
 	state.stage.boss_wipes = int(d.get("boss_wipes", 0))
 	state.rebalance_pending = bool(d.get("rebalance_pending", false))
 	state.active_seconds = int(d.get("active_seconds", 0))
+	var held: Dictionary = d.get("supplies", {}) if d.get("supplies") is Dictionary else {}
+	for id: Variant in held:
+		state.supplies[StringName(str(id))] = maxi(0, int(held[id]))
+	state.supply_rolls = int(d.get("supply_rolls", 0))
 	return state
 
 

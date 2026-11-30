@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ConsumableDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="1_consumable"]
+
+[resource]
+script = ExtResource("1_consumable")
+id = &"item_shield_cell"
+display_name = "Shield Cell"
+kind = 3
+pct = 30
+stack_max = 5
+price_base = 250
+price_per_stage = 25
+drop_weight = 3

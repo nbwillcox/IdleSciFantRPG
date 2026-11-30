@@ -15,8 +15,8 @@ extends RefCounted
 
 enum Outcome { RUNNING, VICTORY, WIPE, FLED }
 ## What a ready unit can be told to do (command).
-enum Command { AUTO, ATTACK, SKILL, DEFEND, FLEE }
-enum Refusal { OK, NOT_READY, BAD_TARGET, NO_SKILL, COOLDOWN, NO_EFFECT, NO_FLEE }
+enum Command { AUTO, ATTACK, SKILL, DEFEND, FLEE, ITEM }
+enum Refusal { OK, NOT_READY, BAD_TARGET, NO_SKILL, COOLDOWN, NO_EFFECT, NO_FLEE, NO_ITEM }
 
 const NO_SKILL: int = -1
 
@@ -202,7 +202,8 @@ func skill_cooldown(c: Combatant, index: int) -> int:
 ## The player's command for a unit in `ready`. Returns why not, changing nothing, when it
 ## cannot be carried out. AUTO lets the unit act as it would on its own. A command is an input
 ## to the sim like any other: the same commands at the same moments replay the same battle.
-func command(unit_id: int, kind: Command, target_id: int = BattleEvent.NONE, skill_index: int = 0) -> Refusal:
+## ITEM uses `item` (the caller owns the stock and takes one when this returns OK).
+func command(unit_id: int, kind: Command, target_id: int = BattleEvent.NONE, skill_index: int = 0, item: ConsumableDef = null) -> Refusal:
 	var c := _ready_unit(unit_id)
 	if c == null or is_over():
 		return Refusal.NOT_READY
@@ -240,6 +241,13 @@ func command(unit_id: int, kind: Command, target_id: int = BattleEvent.NONE, ski
 			c.defending = true
 			c.atb = IntMath.apply_pct(_b.atb_max, _b.defend_atb_pct)
 			_emit(BattleEvent.DEFEND, c.id, c.id, 0, 0)
+		Command.ITEM:
+			var why := item_refusal(c, item, target)
+			if why != Refusal.OK:
+				return why
+			_begin_turn(c)
+			c.turns += 1
+			_use_item(c, item, target)
 		Command.FLEE:
 			if not can_flee():
 				return Refusal.NO_FLEE
@@ -267,6 +275,57 @@ func damage_range(attacker: Combatant, target: Combatant, skill_pct: int = IntMa
 			damage = maxi(_b.min_damage, IntMath.apply_pct(damage, _b.defend_damage_pct))
 		out[i] = damage
 	return out
+
+
+## Why `user` could not use `item` on `target` right now (OK when it could).
+func item_refusal(user: Combatant, item: ConsumableDef, target: Combatant) -> Refusal:
+	if item == null:
+		return Refusal.NO_ITEM
+	match item.aim():
+		ConsumableDef.Aim.ALLY:
+			if target == null or target.side != user.side or not target.is_alive():
+				return Refusal.BAD_TARGET
+			if (item.kind == ConsumableDef.Kind.HEAL_PCT and target.hp >= target.max_hp) \
+					or (item.kind == ConsumableDef.Kind.CLEANSE and target.bleed_stacks <= 0):
+				return Refusal.NO_EFFECT
+		ConsumableDef.Aim.FALLEN_ALLY:
+			if target == null or target.side != user.side or target.is_alive():
+				return Refusal.BAD_TARGET
+	return Refusal.OK
+
+
+func _use_item(user: Combatant, item: ConsumableDef, target: Combatant) -> void:
+	var ev := _emit(BattleEvent.ITEM, user.id, target.id if target != null else BattleEvent.NONE, 0, 0)
+	ev[BattleEvent.KEY_DEF] = item.id
+	match item.kind:
+		ConsumableDef.Kind.HEAL_PCT:
+			var amount := mini(target.max_hp - target.hp, IntMath.apply_pct(target.max_hp, item.pct))
+			target.hp += amount
+			_emit(BattleEvent.HEAL, user.id, target.id, amount, 0)
+		ConsumableDef.Kind.REVIVE_PCT:
+			target.hp = maxi(1, IntMath.apply_pct(target.max_hp, item.pct))
+			target.atb = 0
+			target.defending = false
+			_alive[target.side] += 1
+			_emit(BattleEvent.REVIVE, user.id, target.id, target.hp, 0)
+		ConsumableDef.Kind.ATB_FILL_PCT:
+			target.atb = maxi(target.atb, IntMath.apply_pct(_b.atb_max, item.pct))
+		ConsumableDef.Kind.SHIELD_PCT:
+			var gain := IntMath.apply_pct(target.max_hp, item.pct)
+			target.shield += gain
+			_emit(BattleEvent.SHIELD, user.id, target.id, gain, 0)
+		ConsumableDef.Kind.CLEANSE:
+			_clear_bleed(target)
+			_emit(BattleEvent.BLEED, BattleEvent.NONE, target.id, 0, 0)
+		ConsumableDef.Kind.DAMAGE_ALL_PCT:
+			var blast := maxi(_b.min_damage, IntMath.apply_pct(HitResolver.raw_attack(user), item.pct))
+			_fill_living_foes(user)
+			for foe: Combatant in _sweep:
+				if is_over():
+					return
+				_land(user.id, foe, blast, 0)
+		ConsumableDef.Kind.CRIT_NEXT:
+			target.crit_next = true
 
 
 ## Who acts next, by combatant id: the units already waiting, then the order the gauges will
@@ -505,6 +564,9 @@ func _strike(attacker: Combatant, target: Combatant, skill_pct: int) -> void:
 
 ## Whether this hit is critical. Fighters without critical chance never draw.
 func _rolls_crit(attacker: Combatant) -> bool:
+	if attacker.crit_next: # A Focus Scope: certain, and no roll is drawn.
+		attacker.crit_next = false
+		return true
 	if attacker.crit_pct <= 0:
 		return false
 	if _crit_rng == null:

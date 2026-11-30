@@ -12,7 +12,7 @@ extends PanelContainer
 
 signal narrated(line: String)
 
-enum Mode { IDLE, MENU, TARGET }
+enum Mode { IDLE, MENU, TARGET, ITEMS }
 enum Aim { NONE, ENEMY, ALLY }
 ## How the commands are laid out: a column beside the field (desktop), rows that wrap (an
 ## upright phone), or one row (a phone on its side).
@@ -30,10 +30,14 @@ const EXPECT_TEXT: String = "about %s to %s"
 const REFUSALS: Dictionary[int, String] = {
 	Battle.Refusal.NOT_READY: "That unit is not ready.", Battle.Refusal.BAD_TARGET: "That target cannot be chosen.",
 	Battle.Refusal.NO_SKILL: "No such skill.", Battle.Refusal.COOLDOWN: "That skill is not ready yet.",
-	Battle.Refusal.NO_EFFECT: "Nobody is hurt.", Battle.Refusal.NO_FLEE: "There is no fleeing this fight.",
+	Battle.Refusal.NO_EFFECT: "That would do nothing right now.", Battle.Refusal.NO_FLEE: "There is no fleeing this fight.",
+	Battle.Refusal.NO_ITEM: "You hold none of those.",
 }
 const FLEE_TIP: String = "Fall back one stage. Normal waves only."
 const NO_FLEE_TIP: String = "There is no fleeing a boss."
+const ITEM_TIP: String = "Use a supply. It takes this unit's turn."
+const NO_ITEMS_TIP: String = "You hold no supplies. Bosses leave some, and the Gear screen's SUPPLIES sells them."
+const ITEMS_TEXT: String = "%s: use which supply?"
 const AUTO_TIP: String = "Let this unit act on its own this turn."
 const DEFEND_TIP: String = "Take half damage until this unit's next turn, and start its next turn sooner."
 
@@ -47,6 +51,9 @@ var unit_id: int = BattleEvent.NONE
 var _queue: PackedInt32Array = PackedInt32Array() ## Units shown as ready, in order.
 var _pending: Battle.Command = Battle.Command.ATTACK
 var _pending_skill: int = 0
+var _pending_item: StringName = &""
+var _item: Button
+var _items: HFlowContainer ## The supplies held, one button each, and BACK.
 var _targets: PackedInt32Array = PackedInt32Array()
 var _target_at: int = 0
 var _verb: String = "" ## What the cursor is choosing a target for.
@@ -89,9 +96,14 @@ func _ready() -> void:
 	column.add_child(_flow)
 	_commands = _column
 	_attack = _button("ATTACK", "A basic hit on the enemy you choose.", _on_attack)
+	_item = _button("ITEM", ITEM_TIP, _open_items)
 	_defend = _button("DEFEND", DEFEND_TIP, _send.bind(Battle.Command.DEFEND, BattleEvent.NONE))
 	_flee = _button("FLEE", FLEE_TIP, _send.bind(Battle.Command.FLEE, BattleEvent.NONE))
 	_auto = _button("AUTO", AUTO_TIP, _send.bind(Battle.Command.AUTO, BattleEvent.NONE))
+	_items = HFlowContainer.new()
+	_items.add_theme_constant_override(&"h_separation", 6)
+	_items.add_theme_constant_override(&"v_separation", 6)
+	column.add_child(_items)
 	_aiming = BoxContainer.new()
 	_aiming.add_theme_constant_override(&"separation", 6)
 	column.add_child(_aiming)
@@ -187,6 +199,8 @@ func _open_for(id: int) -> void:
 	var battle := _battle()
 	_flee.disabled = battle == null or not battle.can_flee()
 	_flee.tooltip_text = NO_FLEE_TIP if _flee.disabled else FLEE_TIP
+	_item.disabled = not _holds_any()
+	_item.tooltip_text = NO_ITEMS_TIP if _item.disabled else ITEM_TIP
 	_show_mode()
 	_mark(id, SlotMark.Kind.ACTIVE)
 	Audio.play_sfx(&"click")
@@ -223,6 +237,86 @@ func _build_skills() -> void:
 		_commands.add_child(b)
 		_commands.move_child(b, 1 + index) # After ATTACK.
 		_skill_buttons.append(b)
+
+
+func _holds_any() -> bool:
+	if Game.state == null:
+		return false
+	for def: ConsumableDef in Data.catalog.consumables:
+		if Supplies.count(Game.state, def.id) > 0:
+			return true
+	return false
+
+
+## The supplies held, one button each (name and count), then BACK.
+func _open_items() -> void:
+	if mode != Mode.MENU:
+		return
+	for child: Node in _items.get_children():
+		_items.remove_child(child)
+		child.queue_free()
+	for def: ConsumableDef in Data.catalog.consumables:
+		var held := Supplies.count(Game.state, def.id)
+		if held <= 0:
+			continue
+		var b := Button.new()
+		b.text = "%s x%d" % [def.display_name.to_upper(), held]
+		b.tooltip_text = def.text()
+		RiftStyle.style_button(b, Palette.RIFT_AMBER, TEXT_PX)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_on_item.bind(def.id))
+		_items.add_child(b)
+	var back := Button.new()
+	back.text = "BACK"
+	RiftStyle.style_button(back, Palette.RIFT_TEAL, TEXT_PX)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(_close_items)
+	_items.add_child(back)
+	mode = Mode.ITEMS
+	_title.text = ITEMS_TEXT % _name(unit_id)
+	_info.text = ""
+	_show_mode()
+	if UiNav.keyboard:
+		(_items.get_child(0) as Button).grab_focus()
+
+
+func _close_items() -> void:
+	if mode != Mode.ITEMS:
+		return
+	mode = Mode.MENU
+	_title.text = CHOOSE_TEXT % _name(unit_id)
+	_info.text = ""
+	_show_mode()
+	if UiNav.keyboard:
+		_item.grab_focus()
+
+
+func _on_item(id: StringName) -> void:
+	var def := Data.catalog.find_consumable(id)
+	if def == null:
+		return
+	_pending = Battle.Command.ITEM
+	_pending_item = id
+	if def.aim() == ConsumableDef.Aim.NONE:
+		_send(Battle.Command.ITEM, BattleEvent.NONE)
+		return
+	var battle := _battle()
+	var unit := battle._ready_unit(unit_id) if battle != null else null
+	if unit == null:
+		return
+	_targets = PackedInt32Array()
+	for c: Combatant in battle.combatants:
+		if c.side == unit.side and battle.item_refusal(unit, def, c) == Battle.Refusal.OK:
+			_targets.append(c.id)
+	if _targets.is_empty():
+		_info.text = REFUSALS[Battle.Refusal.NO_EFFECT]
+		_show_mode()
+		return
+	mode = Mode.TARGET
+	_target_at = 0
+	_verb = def.display_name
+	_show_mode()
+	_show_target()
 
 
 func _on_attack() -> void:
@@ -391,7 +485,8 @@ func _send(kind: Battle.Command, target_id: int) -> void:
 	if mode == Mode.IDLE:
 		return
 	var who := _name(unit_id)
-	var result := Game.command(unit_id, kind, target_id, _pending_skill if kind == Battle.Command.SKILL else 0)
+	var result := Game.command(unit_id, kind, target_id, _pending_skill if kind == Battle.Command.SKILL else 0,
+		_pending_item if kind == Battle.Command.ITEM else &"")
 	if result != Battle.Refusal.OK:
 		_info.text = REFUSALS.get(result, "")
 		return
@@ -425,6 +520,7 @@ func _show_mode() -> void:
 	_column.visible = mode == Mode.MENU and _commands == _column
 	_flow.visible = mode == Mode.MENU and _commands == _flow
 	_aiming.visible = mode == Mode.TARGET
+	_items.visible = mode == Mode.ITEMS
 	_info.visible = not _info.text.is_empty() or mode == Mode.TARGET
 
 

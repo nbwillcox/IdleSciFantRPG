@@ -58,6 +58,8 @@ const SELL_ARTIFACTS_SHORT: String = "SELL %s ARTIFACTS"
 const NO_JUNK_SHORT: String = "NO JUNK"
 const NO_ARTIFACTS_SHORT: String = "NO ARTIFACTS"
 const SALES_NOTE: String = "Sales apply to bag items only. Equipped gear and protected pieces are never sold in bulk."
+const SUPPLIES_TEXT: String = "SUPPLIES"
+const SUPPLIES_TIP: String = "Consumables for manual command: what you hold, and a shop that sells them for gold."
 const JOURNAL_TEXT: String = "JOURNAL"
 const JOURNAL_TIP: String = "The artifact journal: every gear base and effect your squad has found as an artifact."
 const DETAILS_SHOW: String = "SHOW STAT DETAILS"
@@ -83,6 +85,8 @@ var _filters: Array[Button] = []
 var _sort_picker: OptionButton
 var _journal_button: Button
 var _journal_panel: ArtifactJournal
+var _supplies_button: Button
+var _supplies_panel: SuppliesView
 var _full_notice: PanelContainer
 var _empty_notice: PanelContainer
 var _bag_scroll: ScrollContainer
@@ -206,6 +210,16 @@ func _build_inventory() -> void:
 	Layout.set_min(_journal_button, Vector2(130, 46))
 	_journal_button.pressed.connect(_open_journal)
 	_filter_row.add_child(_journal_button)
+	_supplies_button = Button.new()
+	_supplies_button.name = "Supplies"
+	_supplies_button.text = SUPPLIES_TEXT
+	_supplies_button.tooltip_text = SUPPLIES_TIP
+	_supplies_button.set_meta(UiNav.KEY_META, "supplies")
+	RiftStyle.style_button(_supplies_button, Palette.RIFT_TEAL, 17)
+	_supplies_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Layout.set_min(_supplies_button, Vector2(130, 46))
+	_supplies_button.pressed.connect(_open_supplies)
+	_filter_row.add_child(_supplies_button)
 	_full_notice = RiftKit.notice("warning.svg", Palette.RIFT_AMBER)
 	_full_notice.name = "FullNotice"
 	RiftKit.set_notice(_full_notice, "warning.svg", Palette.RIFT_AMBER, FULL_TITLE, FULL_LINE)
@@ -586,6 +600,7 @@ func _link_focus() -> void:
 	filters.assign(_filters)
 	filters.append(_sort_picker)
 	filters.append(_journal_button)
+	filters.append(_supplies_button)
 	UiNav.link_row(filters, false)
 	# Desktop: three columns (EQUIP, PROTECT, SELL), each row linked across. Mobile: EQUIP sits
 	# over its row's PROTECT and SELL, so up and down walk EQUIP, PROTECT, the next EQUIP.
@@ -681,6 +696,24 @@ func _on_sell(uid: int) -> void:
 		Game.sell_item(uid)
 
 
+func _open_supplies() -> void:
+	Audio.play_sfx(&"click")
+	supplies_panel().open()
+
+
+## The Supplies panel (made on first use, beside this panel in Overlays).
+func supplies_panel() -> SuppliesView:
+	if _supplies_panel == null:
+		_supplies_panel = SuppliesView.new()
+		_supplies_panel.name = "SuppliesView"
+		get_parent().add_child(_supplies_panel)
+	return _supplies_panel
+
+
+func supplies_button() -> Button:
+	return _supplies_button
+
+
 func _open_journal() -> void:
 	Audio.play_sfx(&"click")
 	journal_panel().open()
@@ -727,6 +760,8 @@ func _on_closed() -> void:
 		_confirm_panel.close()
 	if _journal_panel != null and _journal_panel.visible:
 		_journal_panel.close()
+	if _supplies_panel != null and _supplies_panel.visible:
+		_supplies_panel.close()
 
 
 ## The confirmation dialog (made on first use, beside this panel in Overlays).

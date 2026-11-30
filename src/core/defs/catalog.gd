@@ -14,6 +14,7 @@ extends Resource
 @export var perks: Array[RiftPerkDef] = [] ## Rift Perks bought with shards, in menu order.
 @export var mythic_roster: MythicRoster ## The two mythic bosses, their relics and powers (MythicRules).
 @export var achievements: Array[AchievementDef] = [] ## Local achievements (Achievements), in the order the Records screen lists them.
+@export var consumables: Array[ConsumableDef] = [] ## Supplies (Supplies), in the order the Supplies panel lists them.
 @export var doctrines: Array[DoctrineDef] = [] ## The permanent choice (Doctrines); one may be chosen per save.
 @export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
@@ -39,6 +40,13 @@ func find_gear(id: StringName) -> GearDef:
 
 func find_achievement(id: StringName) -> AchievementDef:
 	for def: AchievementDef in achievements:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_consumable(id: StringName) -> ConsumableDef:
+	for def: ConsumableDef in consumables:
 		if def.id == id:
 			return def
 	return null
@@ -204,6 +212,14 @@ func validate() -> PackedStringArray:
 		if def.id == &"" or achievement_ids.has(def.id) or def.title.is_empty() or def.description.is_empty() or def.amount < 1:
 			problems.append("achievement %s needs a unique id, a title, a description, and an amount >= 1" % def.id)
 		achievement_ids[def.id] = true
+	var consumable_ids := {}
+	for def: ConsumableDef in consumables:
+		if def == null or not def.is_valid() or consumable_ids.has(def.id):
+			problems.append("consumable %s needs a unique id, a name, a cap, and its percent" % (def.id if def != null else &""))
+		elif find_gear(def.id) != null or find_skill(def.id) != null:
+			problems.append("consumable %s shares its id with a gear base or a skill" % def.id)
+		if def != null:
+			consumable_ids[def.id] = true
 	var doctrine_ids := {}
 	for def: DoctrineDef in doctrines:
 		if def.id == &"" or doctrine_ids.has(def.id) or def.display_name.is_empty() or def.effects.is_empty():

@@ -82,6 +82,8 @@ const FIRST_TRY: StringName = &"first_try" ## A boss was beaten on the first att
 const BLEED: StringName = &"bleed" ## Bleed stacks on `dst` changed to `value` (0: it ran out).
 const READY: StringName = &"ready" ## Manual command: src is ready and waits for its command.
 const DEFEND: StringName = &"defend" ## src defends until its next turn.
+const ITEM: StringName = &"item" ## src uses a consumable (def = its id) on dst (NONE for one without a target).
+const REVIVE: StringName = &"revive" ## dst is back in the fight with value HP.
 const FLEE: StringName = &"flee" ## src calls the retreat.
 const FLED: StringName = &"fled" ## The battle ended by fleeing (value = stage).
 const MYTHIC_SHARDS: StringName = &"mythic_shards" ## A mythic kill paid `value` Rift Shards.

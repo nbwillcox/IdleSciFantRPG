@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ConsumableDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="1_consumable"]
+
+[resource]
+script = ExtResource("1_consumable")
+id = &"item_nano_revive"
+display_name = "Nano-Revive"
+kind = 1
+pct = 30
+stack_max = 3
+price_base = 600
+price_per_stage = 60
+drop_weight = 2

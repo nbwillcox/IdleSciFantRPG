@@ -37,6 +37,7 @@ var bleed_clock: int = 0
 var bleed_src: int = -1
 ## One hit takes at most this share of max HP (0 = no cap): bosses, super bosses, mythics.
 var hit_cap_pct: int = 0
+var crit_next: bool = false ## The next hit that lands is critical (a consumable).
 var defending: bool = false ## Defend command: damage taken is cut until this fighter's next turn.
 var skill_used_turn: int = 0 ## The turn the active skill last fired (its cooldown in manual command).
 var relic_used_turns: PackedInt32Array = PackedInt32Array() ## The same per relic power, by skills_of index; sized when first used by hand.

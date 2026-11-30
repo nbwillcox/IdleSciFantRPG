@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ConsumableDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="1_consumable"]
+
+[resource]
+script = ExtResource("1_consumable")
+id = &"item_rift_bomb"
+display_name = "Rift Bomb"
+kind = 5
+pct = 300
+stack_max = 3
+price_base = 500
+price_per_stage = 50
+drop_weight = 2

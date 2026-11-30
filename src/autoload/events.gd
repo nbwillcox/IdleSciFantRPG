@@ -37,6 +37,7 @@ signal run_reset()
 
 ## A local achievement was earned in play (Achievements); `id` is its AchievementDef id.
 signal achievement_unlocked(id: StringName)
+signal supply_found(id: StringName) ## A boss beaten during active play left a consumable.
 
 ## A keyboard or controller binding changed (Bindings); hotkey hints re-read their labels.
 signal bindings_changed()
