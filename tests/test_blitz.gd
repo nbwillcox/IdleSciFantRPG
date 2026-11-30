@@ -302,15 +302,19 @@ func test_effects_replay_less_often_during_a_rush() -> void:
 
 # --- View ----------------------------------------------------------------------------------
 
-func test_the_blitz_button_appears_after_the_first_ascension() -> void:
+func test_the_blitz_button_unlocks_with_the_first_ascension() -> void:
 	var state := _strong_state(21)
 	state.ascension.count = 0
 	var view := _open(state)
 	var button: Button = view.get_node("TopBar/MenuBar/BlitzButton")
-	check(not button.visible, "hidden before the first ascension")
+	check(button.visible and button.disabled, "greyed, never hidden, before the first ascension")
+	check(button.tooltip_text.begins_with("Blitz unlocks at Ascension %d." % balance.blitz_unlock_ascensions), "its tooltip names the unlock")
+	_key(KEY_B)
+	check(not Game.is_blitzing(), "the hotkey starts nothing while locked")
+	check((view.get_node("LogPanel/BattleLog") as BattleLog).get_parsed_text().contains("Blitz unlocks at Ascension %d." % balance.blitz_unlock_ascensions), "and the log says when it unlocks")
 	state.ascension.count = 1
 	Events.state_changed.emit()
-	check(button.visible, "shown once ascended")
+	check(button.visible, "still shown once ascended")
 	check(UiNav.focusables(view.get_node("TopBar/MenuBar")).has(button), "and in the top bar's key row")
 	check(not button.disabled, "ready on a regular stage")
 	check(button.tooltip_text.contains("stage 30 boss") and button.tooltip_text.contains("B / Y"), "the tooltip names the boss ahead and the keys")
@@ -557,15 +561,19 @@ func test_auto_blitz_is_saved_with_the_run() -> void:
 	Game.settings_from_dict(saved)
 
 
-func test_the_auto_button_appears_after_the_second_ascension() -> void:
+func test_the_auto_button_unlocks_with_the_second_ascension() -> void:
 	var state := _strong_state(21)
 	var view := _open(state)
 	var auto: Button = view.get_node("TopBar/MenuBar/AutoBlitzButton")
 	var blitz: Button = view.get_node("TopBar/MenuBar/BlitzButton")
-	check(blitz.visible and not auto.visible, "AUTO stays hidden after one ascension")
+	check(blitz.visible and not blitz.disabled, "BLITZ is ready after one ascension")
+	check(auto.visible and auto.disabled, "AUTO shows greyed, never hidden")
+	check(auto.tooltip_text.begins_with("Auto blitz unlocks at Ascension %d." % balance.blitz_auto_ascensions), "its tooltip names the unlock")
+	auto.pressed.emit()
+	check(not Game.auto_blitz, "a locked AUTO turns nothing on")
 	state.ascension.count = 2
 	Events.state_changed.emit()
-	check(auto.visible, "and shows after the second")
+	check(auto.visible and not auto.disabled, "and unlocks after the second")
 	check(UiNav.focusables(view.get_node("TopBar/MenuBar")).has(auto), "in the top bar's key row")
 	check(auto.tooltip_text.contains("N / X"), "its tooltip names the keys")
 	auto.pressed.emit()

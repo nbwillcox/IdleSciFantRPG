@@ -2,9 +2,18 @@ extends Node
 ## Versioned saves (ARCHITECTURE.md section 14): user://save.json, written to a temp file and
 ## then renamed. Autosaves every autosave_s and when the window loses focus or closes.
 ## Tests and dev runs set `enabled = false` so they never touch the player's save.
+##
+## A save from an older version is migrated in memory when it loads (SaveMigrations). Before
+## that, the old file's exact text is copied beside it (save.v1.backup.json), so the run as the
+## older build left it can always be had back; the migrated run replaces save.json only at the
+## next ordinary save.
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = SaveMigrations.CURRENT
 const TEMP_SUFFIX: String = ".tmp"
+## A pre-migration backup: <save name>.v<old version>.backup.json beside the save.
+const BACKUP_NAME: String = "%s.v%d.backup.json"
+## A second, different save of the same old version keeps its own copy, stamped with the time.
+const BACKUP_NAME_STAMPED: String = "%s.v%d.%d.backup.json"
 
 var save_path: String = "user://save.json"
 var enabled: bool = true
@@ -60,10 +69,41 @@ func load_save() -> Dictionary:
 		push_warning("SaveService: save is unreadable; starting fresh.")
 		return {}
 	var data: Dictionary = parsed
-	if int(data.get("version", 0)) > SAVE_VERSION:
+	if SaveMigrations.is_newer(data):
 		push_warning("SaveService: save is from a newer version; starting fresh.")
 		return {}
+	if SaveMigrations.needs_migration(data):
+		var from := SaveMigrations.version_of(data)
+		if backup_before_migration(text, from).is_empty():
+			push_warning("SaveService: could not back up the version %d save before migrating it." % from)
+		data = SaveMigrations.migrate(data)
 	return data
+
+
+## Copies an old save's exact text beside the save before it is migrated. Returns the backup's
+## path ("" when it could not be written). The same text is never written twice, and a
+## different save of the same old version gets its own time-stamped copy, so no earlier backup
+## is ever overwritten.
+func backup_before_migration(text: String, from_version: int) -> String:
+	var stem := save_path.get_basename()
+	var path := BACKUP_NAME % [stem, from_version]
+	var stamp := int(Time.get_unix_time_from_system())
+	while FileAccess.file_exists(path):
+		if FileAccess.get_file_as_string(path) == text:
+			return path
+		path = BACKUP_NAME_STAMPED % [stem, from_version, stamp]
+		stamp += 1
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return ""
+	file.store_string(text)
+	file.close()
+	return path
+
+
+## Where a version `from_version` save's first pre-migration backup goes.
+func backup_path(from_version: int) -> String:
+	return BACKUP_NAME % [save_path.get_basename(), from_version]
 
 
 ## The current run as one line of text (base64 JSON) for a manual backup; "" without a run.
@@ -86,7 +126,7 @@ func import_text(text: String) -> Dictionary:
 	for key: String in ["seed", "stage", "gold", "roster", "party"]:
 		if not data.has(key):
 			return {}
-	if int(data.get("version", 0)) > SAVE_VERSION or (data["roster"] as Array).is_empty():
+	if SaveMigrations.is_newer(data) or (data["roster"] as Array).is_empty():
 		return {}
 	return data
 

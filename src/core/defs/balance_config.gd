@@ -39,6 +39,9 @@ extends Resource
 @export var atb_min_fill: int = 0
 @export var ticks_per_second: int = 0 ## At 1x.
 @export var speed_options: PackedInt32Array = PackedInt32Array() ## Tick multipliers offered in the UI.
+## Ascensions each speed in speed_options needs before the player may pick it, in the same order.
+## The first must be 0 (the default speed is always there); later ones never ask for fewer.
+@export var speed_unlock_ascensions: PackedInt32Array = PackedInt32Array()
 @export var max_ticks_per_frame: int = 0
 
 @export_group("Hits")
@@ -159,6 +162,10 @@ extends Resource
 @export var screen_shake_px: int = 0 ## Battlefield shake on heavy hits, when the setting is on.
 @export var screen_shake_ms: int = 0
 @export var boss_card_ms: int = 0 ## How long the boss intro card holds before fading.
+## A boss's entrance: the fight waits this long (real time, any speed) while the boss warps in
+## and its card arrives, so no blow lands on a boss that is not there yet. Presentation only.
+@export var boss_entrance_ms: int = 0
+@export var boss_entrance_reduced_ms: int = 0 ## The same wait under reduce motion (no warp-in to show).
 @export var log_lines: int = 0
 @export var hp_warn_pct: int = 0 ## HP bar turns amber below this.
 @export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.
@@ -177,6 +184,16 @@ func validate() -> PackedStringArray:
 		problems.append("ticks_per_second and max_ticks_per_frame must be > 0")
 	if speed_options.is_empty():
 		problems.append("speed_options is empty")
+	if speed_unlock_ascensions.size() != speed_options.size():
+		problems.append("speed_unlock_ascensions needs one entry per speed option")
+	elif speed_unlock_ascensions[0] != 0:
+		problems.append("the first speed must unlock at 0 ascensions")
+	else:
+		for i: int in range(1, speed_unlock_ascensions.size()):
+			if speed_unlock_ascensions[i] < speed_unlock_ascensions[i - 1]:
+				problems.append("speed_unlock_ascensions must never decrease")
+	if boss_entrance_ms < 0 or boss_entrance_reduced_ms < 0 or boss_entrance_reduced_ms > boss_entrance_ms:
+		problems.append("boss entrance waits must be >= 0, the reduced one no longer than the full one")
 	if dodge_roll_sides <= 0:
 		problems.append("dodge_roll_sides must be > 0")
 	if variance_min_pct > variance_max_pct:

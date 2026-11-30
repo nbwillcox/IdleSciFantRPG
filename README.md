@@ -17,12 +17,13 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 ## Controls
 
 - **Mouse:** click the top bar (Gear, Upgrades, Ascend, the speeds, Blitz, Records, Settings). Hover a unit or a gear piece for its details.
+- **Speed:** battles start at 1x. 2x unlocks at the first ascension and 4x at the second; Blitz (a 16x rush to the next boss) at the first and Auto blitz at the second. Locked controls stay visible, greyed, and say when they unlock.
 - **Keyboard / controller:** arrows or d-pad move, Enter or A confirms, Esc or B goes back. In battle: I / U / A / R open Gear, Upgrades, Ascension, Records; Esc or Start opens Settings; Page Up / Page Down (RT / LT) step the speed; B (Y) starts or stops a blitz, N (X) toggles auto blitz. Every binding can be changed in Settings → Keyboard and Controller.
 - **Phone or tablet (web build):** the game lays itself out for the screen, upright or sideways.
   - Upright, the actions (Gear, Upgrades, Ascend, speed, Blitz, Auto) are a dock at the bottom and the log is a one-line ticker above it; tap the ticker to open the full log.
   - Sideways, the actions sit in the top bar.
   - The pause button (top right) opens the pause menu: Resume, Gear, Records, Settings, Keyboard and Controller, Save and Exit. The fight waits while it is open.
-  - The speed button steps 1x → 2x → 4x with each tap.
+  - The speed button steps through the speeds you have unlocked with each tap (2x from the first ascension, 4x from the second); until then it shows a small lock, and a tap tells you when the next speed unlocks.
   - Hold a finger on a unit, a gear row, or a button for its details (what hover shows on desktop).
   - Drag any list to scroll it; a flick keeps it gliding.
   - Settings has Reduce effects (on by default on phones) and Vibration (where the browser can vibrate).

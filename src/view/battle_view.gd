@@ -66,6 +66,8 @@ const MOBILE_TIPS: Dictionary[StringName, String] = {
 	Bindings.ASCENSION: "Ascend: start over from stage 1 with a permanent bonus, and spend Rift Shards.",
 }
 const MOBILE_SPEED_TIP: String = "Speed: tap to step through the speeds."
+const BLITZ_LOCK_TEXT: String = "Blitz unlocks at Ascension %d."
+const AUTO_BLITZ_LOCK_TEXT: String = "Auto blitz unlocks at Ascension %d."
 
 @onready var _party_root: Control = $Field/Party
 @onready var _enemy_root: Control = $Field/Enemies
@@ -200,7 +202,9 @@ func _ready() -> void:
 	_backup_panel.connect(&"restored", _go_to_title)
 	_records_button.pressed.connect(_records_panel.open)
 	_speed_bar.speed_selected.connect(Game.set_speed)
+	_speed_bar.locked_pressed.connect(_say_locked)
 	Events.speed_changed.connect(_speed_bar.show_multiplier)
+	Events.state_changed.connect(_refresh_speed_locks)
 	Events.sim_event.connect(_on_sim_event)
 	Events.atb_updated.connect(_on_atb_updated)
 	Events.state_changed.connect(_refresh_gold)
@@ -260,10 +264,9 @@ func _hotkey_applies(event: InputEvent) -> bool:
 
 func _on_hotkey(action: StringName, event: InputEvent) -> void:
 	if action == Bindings.SPEED_UP or action == Bindings.SPEED_DOWN:
-		var step := 1 if action == Bindings.SPEED_UP else -1
-		var index := clampi(Game.speed_index + step, 0, Data.balance.speed_options.size() - 1)
-		if index != Game.speed_index:
-			Game.set_speed(index)
+		# A faster speed that is still locked says when it unlocks.
+		if not Game.step_speed(1 if action == Bindings.SPEED_UP else -1) and action == Bindings.SPEED_UP:
+			_say_locked(Game.next_speed_lock_text())
 		return
 	if action == Bindings.BLITZ or action == Bindings.AUTO_BLITZ:
 		_press_blitz(action == Bindings.AUTO_BLITZ)
@@ -296,7 +299,24 @@ func _refresh_hotkey_hints() -> void:
 			_hotkeys[action].tooltip_text = MOBILE_TIPS[action]
 	_speed_bar.set_hint(MOBILE_SPEED_TIP if Layout.mobile else "Speed (%s faster, %s slower)" % [
 		Bindings.label(Bindings.SPEED_UP), Bindings.label(Bindings.SPEED_DOWN)])
+	_refresh_speed_locks()
 	_refresh_blitz()
+
+
+## Speeds the run has not unlocked stay in the bar, greyed, each naming its unlock.
+func _refresh_speed_locks() -> void:
+	if Game.state == null:
+		return
+	var reasons := PackedStringArray()
+	for index: int in Data.balance.speed_options.size():
+		reasons.append(Game.speed_lock_text(index))
+	_speed_bar.set_locks(reasons)
+
+
+## The log says when a locked control unlocks ("2x unlocks at Ascension 1.").
+func _say_locked(text: String) -> void:
+	if not text.is_empty():
+		_log.push_line(text)
 
 
 ## Opens the button's panel as a click would. Pressed again, the hotkey closes that panel; from
@@ -377,6 +397,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_boss_def = Data.catalog.find_enemy(ev.get(BattleEvent.KEY_DEF, &""))
 				if _boss_def != null:
 					_boss_card.show_boss(_boss_def, _stage)
+				Game.hold(boss_entrance_seconds())
 			if int(ev[BattleEvent.KEY_TICK]) > 0:
 				_log.push_line("%s joins the fight." % _name(src))
 		BattleEvent.HIT:
@@ -467,6 +488,9 @@ func _on_sim_event(ev: Dictionary) -> void:
 		BattleEvent.ASCEND:
 			Layout.haptic(Layout.HAPTIC_STRONG)
 			_log.push_line("[b]Ascension %d.[/b] The rift folds the road back to stage %d. +%s Rift Shards." % [value, Game.state.stage.stage, UiFormat.short_text(src)])
+			for index: int in range(1, Data.balance.speed_options.size()):
+				if SpeedRules.unlock_at(index, Data.balance) == value:
+					_log.push_line("%s unlocked: pick it on the speed bar (%s)." % [UiFormat.colored("%dx speed" % Data.balance.speed_options[index], Palette.color(Palette.CYAN)), Bindings.label(Bindings.SPEED_UP)])
 			if value == Data.balance.blitz_unlock_ascensions:
 				_log.push_line("%s unlocked: rush every stage to the next boss (%s)." % [UiFormat.colored("Blitz", Palette.color(Palette.CYAN)), Bindings.label(Bindings.BLITZ)])
 			if value == Data.balance.blitz_auto_ascensions:
@@ -540,6 +564,13 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 	_slots_by_id[id] = slot
 	if enemy:
 		_warp_in(slot, boss, int(ev[BattleEvent.KEY_TICK]) > 0)
+
+
+## How long the fight waits for a boss's entrance (its warp-in and card): shorter under reduce
+## motion, where the boss is simply there.
+func boss_entrance_seconds() -> float:
+	var b := Data.balance
+	return (b.boss_entrance_reduced_ms if Settings.get_bool(Settings.REDUCE_MOTION) else b.boss_entrance_ms) / MS_PER_SECOND
 
 
 ## Enemies warp in: drawn up from the ground behind a magenta scanline band (bosses slowly); an
@@ -635,13 +666,14 @@ func _begin_boss_defeat(slot: UnitSlotView) -> void:
 
 
 ## A boss battle is won: the next stage waits for the defeat sequence and the fanfare. The
-## intermission runs under the fanfare's end, so the next battle starts as it finishes.
+## intermission runs under the fanfare's end, so the next battle starts as it finishes; the
+## driver measures that against the speed of the moment (Game.hold_through), so changing speed
+## while the fanfare plays never cuts it short.
 func _on_boss_victory() -> void:
 	_boss_victory_pending = true
-	var b := Data.balance
-	var intermission_s := float(b.intermission_ticks) / (b.ticks_per_second * Game.speed_multiplier())
 	var fx_left := _defeat_fx.time_left()
-	Game.hold(maxf(fx_left, fx_left + Audio.fanfare_length() + HOLD_PAD_S - intermission_s))
+	Game.hold(fx_left)
+	Game.hold_through(fx_left + Audio.fanfare_length() + HOLD_PAD_S)
 	if not _defeat_fx.is_playing():
 		_on_boss_defeat_finished()
 
@@ -753,7 +785,8 @@ func is_top_bar_compact() -> bool:
 # --- Blitz ---------------------------------------------------------------------------------
 
 ## The streaks go right behind the units, the callouts over the field and under the menus. The
-## BLITZ button follows the run: hidden until unlocked, pressed while a rush runs.
+## BLITZ button follows the run: greyed with its unlock named until unlocked, pressed while a
+## rush runs.
 func _setup_blitz() -> void:
 	_blitz_streaks = BlitzStreaks.new()
 	_blitz_streaks.name = "BlitzStreaks"
@@ -796,6 +829,9 @@ func _press_blitz(auto: bool) -> void:
 	if top != _menu_bar and not _panel_for.values().has(top):
 		return
 	var button := _auto_button if auto else _blitz_button
+	if not (Blitz.is_auto_unlocked(Game.state, Data.balance) if auto else Blitz.is_unlocked(Game.state, Data.balance)):
+		_say_locked(_blitz_lock_text(auto))
+		return
 	if button.disabled or not button.is_visible_in_tree():
 		return
 	if auto:
@@ -804,25 +840,25 @@ func _press_blitz(auto: bool) -> void:
 		_on_blitz_pressed()
 
 
-## The BLITZ button: hidden until the first ascension; pressed while a rush runs (press again
-## to stop it); otherwise disabled while a rush cannot start, its tooltip saying why. The AUTO
-## button: hidden until the second ascension; pressed while auto blitz is on.
+## The BLITZ button: always in the bar. Until the first ascension it is greyed and its tooltip
+## names the unlock; then it is pressed while a rush runs (press again to stop it), otherwise
+## disabled while a rush cannot start, its tooltip saying why. The AUTO button: the same from
+## the second ascension; pressed while auto blitz is on.
 func _refresh_blitz() -> void:
 	if Game.state == null or _blitz_button == null:
 		return
 	var b := Data.balance
 	var unlocked := Blitz.is_unlocked(Game.state, b)
 	var auto_unlocked := Blitz.is_auto_unlocked(Game.state, b)
-	if _blitz_button.visible != unlocked or _auto_button.visible != auto_unlocked:
-		_blitz_button.visible = unlocked
-		_auto_button.visible = auto_unlocked
-		UiNav.link_row(UiNav.focusables(_menu_bar))
-		_measure_top_bar()
 	_refresh_auto(auto_unlocked)
 	var key := Bindings.label(Bindings.BLITZ)
 	var stage := Game.state.stage.stage
 	var tip: String
-	if Game.is_blitzing():
+	if not unlocked:
+		_blitz_button.set_pressed_no_signal(false)
+		_blitz_button.disabled = true
+		tip = "%s Rush every stage to the next boss at %dx (%s)." % [_blitz_lock_text(false), b.blitz_speed, key]
+	elif Game.is_blitzing():
 		_blitz_button.set_pressed_no_signal(true)
 		_blitz_button.disabled = false
 		tip = "Blitz (%s): rushing to the stage %d boss at %dx. Press to stop%s." % [key, Game.loop.blitz.target, b.blitz_speed, " (and turn auto blitz off)" if Game.auto_blitz else ""]
@@ -841,11 +877,20 @@ func _refresh_blitz() -> void:
 		_blitz_button.tooltip_text = tip
 
 
+## The sentence naming when Blitz (or auto blitz) unlocks.
+func _blitz_lock_text(auto: bool) -> String:
+	var b := Data.balance
+	return AUTO_BLITZ_LOCK_TEXT % b.blitz_auto_ascensions if auto else BLITZ_LOCK_TEXT % b.blitz_unlock_ascensions
+
+
 func _refresh_auto(unlocked: bool) -> void:
 	_auto_button.set_pressed_no_signal(unlocked and Game.auto_blitz)
+	_auto_button.disabled = not unlocked
 	var key := Bindings.label(Bindings.AUTO_BLITZ)
 	var tip := "Auto blitz (%s): on. Every stage after a boss starts a rush by itself, so the squad races boss to boss. Press to turn off." % key
-	if not Game.auto_blitz:
+	if not unlocked:
+		tip = "%s Every rush then starts by itself, boss to boss (%s)." % [_blitz_lock_text(true), key]
+	elif not Game.auto_blitz:
 		tip = "Auto blitz (%s): start every rush by itself, so the squad races from boss to boss; bosses stay at your speed." % key
 	if _auto_button.tooltip_text != tip:
 		_auto_button.tooltip_text = tip
@@ -987,6 +1032,7 @@ func _apply_layout() -> void:
 		_arcade_button.visible = not mobile
 	_dock_glass.visible = narrow
 	_speed_bar.set_compact(mobile)
+	_speed_bar.set_stacked(narrow)
 	for button: Button in _stowed:
 		button.visible = not mobile
 	($TopBar/MenuBar/Divider as Control).visible = not mobile
@@ -1013,6 +1059,10 @@ func _apply_layout() -> void:
 		_log_open = false
 	_log.tail = 1 if mobile and not _log_open else 0
 	if mobile:
+		# The dock is measured at its tallest, with the buttons' words on (they go again below
+		# if six do not fit across).
+		if not _nav_words.is_empty():
+			_show_nav_words(true)
 		_place_mobile(narrow)
 	else:
 		for control: Control in _desktop_place:

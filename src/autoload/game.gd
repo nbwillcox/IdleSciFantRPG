@@ -9,6 +9,15 @@ extends Node
 ## (real time, any speed) while the boss defeat sequence and fanfare play. Purely
 ## presentational: the sim's ticks and results are the same with or without a hold.
 ##
+## Speeds unlock by ascending (SpeedRules): every run starts at the first of speed_options, and a
+## locked speed cannot be picked. The chosen speed only paces this driver; offline catch-up and
+## blitz rushes never read it.
+##
+## A boss battle's first tick also ends its frame, so the view can hold() the fight while the
+## boss makes its entrance. hold_through() waits like hold(), less the intermission still to
+## run, measured at the current speed each frame: the next battle then starts as a boss's
+## fanfare ends, whatever speed the player picks meanwhile.
+##
 ## Blitz (unlocked by ascending): a rush to the next boss runs the ticks at blitz_speed instead
 ## of the chosen speed, then play returns to that speed for the boss. Only real time changes.
 ## Auto blitz (from the second ascension, saved with the run's settings) starts a rush by
@@ -33,8 +42,11 @@ const BLITZ_ARG: String = "--blitz"
 const AUTO_BLITZ_ARG: String = "--auto-blitz"
 const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
+## A hold_through() wait ends once it is within this of the intermission still to run.
+const COVER_SLACK_S: float = 0.02
 const USEC_PER_MS: int = 1000
 const SECONDS_PER_HOUR: int = 3600
+const SPEED_LOCK_TEXT: String = "%dx unlocks at Ascension %d."
 const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG, ASCENSIONS_ARG, BLITZ_ARG, AUTO_BLITZ_ARG,
 	SHARDS_ARG, PERKS_ARG]
 
@@ -58,6 +70,8 @@ var _catchup_report: bool = false
 var _summary: OfflineSummary
 var _last_summary: Dictionary = {}
 var _hold_left: float = 0.0
+## A wait that ends early by the intermission still to run (hold_through).
+var _cover_left: float = 0.0
 ## The blitz state last published through Events.blitz_changed.
 var _blitz_on: bool = false
 
@@ -74,6 +88,8 @@ func start() -> void:
 		else:
 			load_run(data, Time.get_unix_time_from_system())
 	running = true
+	release_hold() # A wait left by an earlier battle screen means nothing to this one.
+	fit_speed()
 	EnvDirector.start()
 	if _arg_int("--offline=", 0) > 0 and not is_catching_up():
 		begin_catch_up(_arg_int("--offline=", 0))
@@ -86,8 +102,10 @@ func start() -> void:
 		set_auto_blitz.call_deferred(true)
 
 
+## Stops the driver. A hold belongs to the screen that asked for it, so it ends here too.
 func stop() -> void:
 	running = false
+	release_hold()
 
 
 ## Pauses the tick driver for `seconds` of real time (the longest pending hold wins).
@@ -95,16 +113,37 @@ func hold(seconds: float) -> void:
 	_hold_left = maxf(_hold_left, seconds)
 
 
+## Waits like hold(), but for a sequence the next battle must not cut off (a boss's fall and
+## fanfare): the driver stays put until `seconds` have shrunk to what the intermission before
+## the next battle still takes at the current speed, then lets that intermission run under the
+## sequence's end. A speed change meanwhile is followed frame by frame.
+func hold_through(seconds: float) -> void:
+	_cover_left = maxf(_cover_left, seconds)
+
+
 func is_holding() -> bool:
-	return _hold_left > 0.0
+	return hold_left() > 0.0
 
 
+## Real seconds the driver still waits before its next tick.
 func hold_left() -> float:
-	return _hold_left
+	var cover := _cover_left - seconds_to_next_battle()
+	return maxf(_hold_left, cover if cover > COVER_SLACK_S else 0.0)
 
 
 func release_hold() -> void:
 	_hold_left = 0.0
+	_cover_left = 0.0
+
+
+## Real seconds from now to the next battle's first tick, were ticks to run from here at the
+## current speed: the intermission left, or a whole one while a battle is on.
+func seconds_to_next_battle() -> float:
+	if loop == null:
+		return 0.0
+	var b := Data.balance
+	var ticks := loop.intermission_left() if loop.phase == StageLoop.Phase.INTERMISSION else b.intermission_ticks
+	return float(ticks) / float(b.ticks_per_second * tick_multiplier())
 
 
 ## Restores a run from a save dictionary and queues catch-up for the time since it was saved.
@@ -124,7 +163,7 @@ func begin_catch_up(seconds: float) -> void:
 	if capped <= 0:
 		return
 	_catchup_seconds = capped
-	_hold_left = 0.0
+	release_hold()
 	_catchup_total = capped * b.ticks_per_second
 	_catchup_left = _catchup_total
 	_catchup_report = capped >= b.offline_min_s
@@ -150,8 +189,9 @@ func settings_to_dict() -> Dictionary:
 	return {"speed_index": speed_index, "intro_seen": intro_seen, "auto_blitz": auto_blitz}
 
 
+## A stored speed the run has not unlocked falls back to the fastest unlocked one at or below it.
 func settings_from_dict(d: Dictionary) -> void:
-	speed_index = clampi(int(d.get("speed_index", 0)), 0, Data.balance.speed_options.size() - 1)
+	speed_index = SpeedRules.clamp_index(_ascensions(), int(d.get("speed_index", 0)), Data.balance)
 	intro_seen = bool(d.get("intro_seen", true))
 	auto_blitz = bool(d.get("auto_blitz", false))
 	# Saves from before the settings file kept the volumes here; carry them over once.
@@ -161,13 +201,56 @@ func settings_from_dict(d: Dictionary) -> void:
 		Settings.set_value(Settings.SFX_PCT, int(audio.get("sfx_pct", Settings.get_int(Settings.SFX_PCT))))
 
 
-func set_speed(index: int) -> void:
-	speed_index = clampi(index, 0, Data.balance.speed_options.size() - 1)
+## Picks a speed. A locked speed (SpeedRules) is refused and nothing changes; returns whether
+## `index` is now the speed.
+func set_speed(index: int) -> bool:
+	var wanted := clampi(index, 0, Data.balance.speed_options.size() - 1)
+	var ok := speed_unlocked(wanted)
+	if ok:
+		speed_index = wanted
 	Events.speed_changed.emit(speed_multiplier())
+	return ok
+
+
+## Steps to the next unlocked speed, faster (+1) or slower (-1). Returns false when there is
+## none that way.
+func step_speed(direction: int) -> bool:
+	var index := SpeedRules.step(_ascensions(), speed_index, direction, Data.balance)
+	if index == speed_index:
+		return false
+	return set_speed(index)
 
 
 func speed_multiplier() -> int:
 	return Data.balance.speed_options[speed_index]
+
+
+func speed_unlocked(index: int) -> bool:
+	return SpeedRules.is_unlocked(_ascensions(), index, Data.balance)
+
+
+## Holds the chosen speed to what the run has unlocked (after a load, a reset, or a new run).
+func fit_speed() -> void:
+	var index := SpeedRules.clamp_index(_ascensions(), speed_index, Data.balance)
+	if index != speed_index:
+		speed_index = index
+		Events.speed_changed.emit(speed_multiplier())
+
+
+## Why speed `index` cannot be picked yet ("2x unlocks at Ascension 1."), or "" when it can.
+func speed_lock_text(index: int) -> String:
+	if index < 0 or index >= Data.balance.speed_options.size() or speed_unlocked(index):
+		return ""
+	return SPEED_LOCK_TEXT % [Data.balance.speed_options[index], SpeedRules.unlock_at(index, Data.balance)]
+
+
+## The slowest speed still locked, as speed_lock_text() names it, or "" when all are unlocked.
+func next_speed_lock_text() -> String:
+	return speed_lock_text(SpeedRules.next_locked(_ascensions(), Data.balance))
+
+
+func _ascensions() -> int:
+	return state.ascension.count if state != null else 0
 
 
 # --- Commands from views -------------------------------------------------------------
@@ -279,7 +362,7 @@ func begin_new_run(starter_id: StringName, seed_number: int) -> void:
 	intro_seen = false
 	auto_blitz = false
 	_catchup_left = 0
-	_hold_left = 0.0
+	release_hold()
 	EnvDirector.reset()
 	SaveService.save_now()
 
@@ -293,7 +376,7 @@ func leave_run() -> void:
 	state = null
 	loop = null
 	_catchup_left = 0
-	_hold_left = 0.0
+	release_hold()
 	_sync_blitz()
 	EnvDirector.reset()
 
@@ -308,12 +391,15 @@ func has_dev_run_args() -> bool:
 	return _has_dev_args()
 
 
-## Erases the save and starts a brand-new run. Sound and speed settings are kept.
+## Erases the save and starts a brand-new run at the default speed (a new run has no faster
+## one unlocked). Player preferences (sound, look) are kept.
 func reset_run() -> void:
 	SaveService.delete_save()
 	_catchup_left = 0
-	_hold_left = 0.0
+	release_hold()
 	_new_run()
+	speed_index = 0
+	Events.speed_changed.emit(speed_multiplier())
 	intro_seen = false
 	auto_blitz = false
 	Events.run_reset.emit()
@@ -355,7 +441,7 @@ func ascend() -> void:
 	if shards < 0:
 		return
 	loop.outbox.clear()
-	_hold_left = 0.0
+	release_hold()
 	loop.restart_battle()
 	Events.sim_event.emit(BattleEvent.make(BattleEvent.ASCEND, loop.total_ticks, shards, BattleEvent.NONE, state.ascension.count, 0))
 	if not sale.is_empty():
@@ -461,11 +547,14 @@ func _process(delta: float) -> void:
 	if delta > b.catchup_gap_s:
 		begin_catch_up(delta)
 		return
-	if _hold_left > 0.0:
+	if is_holding():
 		_hold_left = maxf(0.0, _hold_left - delta)
-		if _hold_left <= 0.0:
+		_cover_left = maxf(0.0, _cover_left - delta)
+		if not is_holding():
 			Events.state_changed.emit() # What waited on the hold (the BLITZ button) can act again.
 		return
+	# The rest of a hold_through() wait runs out under the intermission.
+	_cover_left = maxf(0.0, _cover_left - delta)
 	_auto_blitz()
 	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * tick_multiplier(), b.max_ticks_per_frame)
 	var ran: bool = false
@@ -476,8 +565,9 @@ func _process(delta: float) -> void:
 		_tick_budget -= 1.0
 		ran = true
 		# A boss win stops the frame (the hold may follow); so does a rush's end, so no tick
-		# after it runs at blitz speed.
-		if (fighting and _won_boss()) or (rushing and loop.blitz == null):
+		# after it runs at blitz speed; so does a boss battle's start, so the view can hold the
+		# fight for the boss's entrance before a blow lands.
+		if (fighting and _won_boss()) or (rushing and loop.blitz == null) or (not fighting and _boss_begins()):
 			_tick_budget = 0.0
 			break
 	if ran:
@@ -491,6 +581,11 @@ func _auto_blitz() -> void:
 		return
 	if Blitz.is_auto_unlocked(state, Data.balance) and blitz_check() == Blitz.Result.OK:
 		start_blitz()
+
+
+## True right after the tick that started a boss battle.
+func _boss_begins() -> bool:
+	return loop.phase == StageLoop.Phase.BATTLE and loop.battle.is_boss and loop.battle.tick == 0
 
 
 ## True right after the tick that won a boss battle.

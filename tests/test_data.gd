@@ -13,6 +13,7 @@ func test_design_numbers() -> void:
 	check_eq(balance.atb_max, 1000, "gauge 0-1000")
 	check_eq(balance.ticks_per_second, 10, "10 ticks per second at 1x")
 	check_eq(balance.speed_options, PackedInt32Array([1, 2, 4]), "1x, 2x, 4x")
+	check_eq(balance.speed_unlock_ascensions, PackedInt32Array([0, 1, 2]), "1x always, 2x at ascension 1, 4x at ascension 2")
 	check_eq(balance.boss_every, 10, "boss every tenth stage")
 	check_eq(balance.wipe_knockback, 3, "wipe drops 3")
 	check_eq(balance.stage_floor, 1, "floor stage 1")

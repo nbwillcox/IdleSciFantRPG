@@ -436,7 +436,10 @@ func test_hotkeys_in_key_mode_and_gamepad_start() -> void:
 func test_page_up_and_down_step_the_speed() -> void:
 	var battle := _battle()
 	var before := Game.speed_index
+	var ascensions := Game.state.ascension.count
 	var fastest := Data.balance.speed_options.size() - 1
+	Game.state.ascension.count = SpeedRules.unlock_at(fastest, Data.balance)
+	Events.state_changed.emit()
 	var buttons := battle.get_node(MENU_BAR + "/SpeedBar").get_children()
 	Game.set_speed(0)
 	_key(KEY_PAGEUP)
@@ -450,7 +453,9 @@ func test_page_up_and_down_step_the_speed() -> void:
 	check_eq(Game.speed_index, 0, "Page Down slows back to the slowest")
 	check(not UiNav.keyboard, "speed keys keep pointer mode")
 	check_eq((buttons[0] as Button).tooltip_text, "Speed (Pg Up / RT faster, Pg Down / LT slower)", "speed buttons name the keys")
+	Game.state.ascension.count = ascensions
 	Game.set_speed(before)
+	Game.fit_speed()
 	_remove(battle)
 
 
@@ -480,6 +485,8 @@ func test_controller_hotkeys_open_panels_and_triggers_step_the_speed() -> void:
 		_pad(JOY_BUTTON_B)
 		check(not panel.visible and _focus() == bar.get_node(String(entry[2])), "B closes %s; focus on its button" % entry[1])
 	var before := Game.speed_index
+	var ascensions := Game.state.ascension.count
+	Game.state.ascension.count = SpeedRules.unlock_at(Data.balance.speed_options.size() - 1, Data.balance)
 	Game.set_speed(0)
 	_trigger(JOY_AXIS_TRIGGER_RIGHT, [0.3, 0.7, 1.0, 0.8, 0.0])
 	check_eq(Game.speed_index, 1, "one right-trigger pull speeds up once")
@@ -487,7 +494,9 @@ func test_controller_hotkeys_open_panels_and_triggers_step_the_speed() -> void:
 	check_eq(Game.speed_index, 2, "the next pull speeds up again")
 	_trigger(JOY_AXIS_TRIGGER_LEFT, [1.0, 0.0])
 	check_eq(Game.speed_index, 1, "the left trigger slows down")
+	Game.state.ascension.count = ascensions
 	Game.set_speed(before)
+	Game.fit_speed()
 	_remove(battle)
 
 

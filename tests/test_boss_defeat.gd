@@ -135,8 +135,7 @@ func test_boss_victory_holds_the_stage_and_plays_the_fanfare() -> void:
 	check(Audio.is_music_held(), "the music falls quiet for the sequence")
 	check(Game.is_holding(), "the next stage waits")
 	var expected := fx.time_left() + Audio.fanfare_length()
-	var intermission_s := float(balance.intermission_ticks) / (balance.ticks_per_second * Game.speed_multiplier())
-	var wait := Game.hold_left() + intermission_s
+	var wait := Game.hold_left() + Game.seconds_to_next_battle()
 	check(wait >= expected, "the next battle waits out the sequence and the fanfare (%.1f s)" % wait)
 	check(wait < expected + 1.0, "and not much more")
 	check(Game.hold_left() >= fx.time_left(), "the sequence always finishes first")
@@ -175,10 +174,11 @@ func test_a_boss_win_stops_the_frame() -> void:
 	var saved_loop := Game.loop
 	var ids: Array[StringName] = [&"vex_hollowpoint"]
 	Game.state = make_state(ids, 400, 10, 77)
+	Game.state.ascension.count = SpeedRules.unlock_at(balance.speed_options.size() - 1, balance)
 	Game.loop = StageLoop.new(balance, catalog, Game.state)
 	Game.running = true
 	Game.release_hold()
-	Game.set_speed(balance.speed_options.size() - 1)
+	check(Game.set_speed(balance.speed_options.size() - 1), "the fastest speed, unlocked")
 	var stopped := false
 	for _i: int in 400:
 		Game._process(LONG_DELTA)
@@ -190,6 +190,7 @@ func test_a_boss_win_stops_the_frame() -> void:
 	Game.running = false
 	Game.state = saved_state
 	Game.loop = saved_loop
+	Game.set_speed(0)
 
 
 func test_reduce_motion_keeps_the_fall_without_flashes() -> void:

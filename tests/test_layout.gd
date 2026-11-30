@@ -386,12 +386,27 @@ func test_dock_speed_button_cycles_and_ticker_opens() -> void:
 	var speed: SpeedBar = view.get_node("TopBar/MenuBar/SpeedBar")
 	var cycle := speed.cycle_button()
 	check(cycle != null and cycle.visible, "the dock has one speed button")
+	var ascensions := Game.state.ascension.count
+	var log: BattleLog = view.get_node("LogPanel/BattleLog")
+	# Nothing faster unlocked yet: the button carries a lock, and a tap says when 2x comes.
+	Game.state.ascension.count = 0
 	Game.set_speed(0)
+	Events.state_changed.emit()
 	check_eq(cycle.text, "%dx" % balance.speed_options[0], "it shows the speed")
+	check(cycle.icon != null, "a lock shows while a speed is locked")
+	check(cycle.tooltip_text.contains(Game.speed_lock_text(1)), "its tip names the next unlock")
+	cycle.pressed.emit()
+	check_eq(Game.speed_index, 0, "a tap cannot reach a locked speed")
+	check_eq(log.get_parsed_text(), Game.speed_lock_text(1), "the ticker says when it unlocks")
+	# Every speed unlocked: a tap steps through them all and the lock is gone.
+	Game.state.ascension.count = SpeedRules.unlock_at(balance.speed_options.size() - 1, balance)
+	Events.state_changed.emit()
+	check(cycle.icon == null, "no lock once every speed is unlocked")
 	for step: int in balance.speed_options.size():
 		cycle.pressed.emit()
 		check_eq(Game.speed_index, (step + 1) % balance.speed_options.size(), "a tap steps to the next speed")
-	var log: BattleLog = view.get_node("LogPanel/BattleLog")
+	Game.state.ascension.count = ascensions
+	Game.fit_speed()
 	for n: int in 3:
 		log.push_line("line %d" % n)
 	check_eq(log.get_parsed_text(), "line 2", "the ticker shows the newest line")

@@ -1,0 +1,1198 @@
+{
+	"artifacts_seen": true,
+	"ascension_bonus": 50,
+	"ascensions": 5,
+	"auto_equip": true,
+	"auto_sell_artifacts": false,
+	"auto_sell_junk": false,
+	"best_stage": 692,
+	"env": {
+		"current": "neon_harbor",
+		"hold_left": 932.0,
+		"recent": [
+			"neon_harbor"
+		],
+		"time_of_day": 2,
+		"weather": 2
+	},
+	"gear": [
+		{
+			"affix_abilities": [
+				5,
+				3,
+				2,
+				4,
+				1
+			],
+			"affix_values": [
+				35,
+				35,
+				35,
+				35,
+				35
+			],
+			"def": "rivet_maul",
+			"ilvl": 137,
+			"main": 124,
+			"main_ability": 0,
+			"main_stat": 0,
+			"slot": 0,
+			"special": true,
+			"tier": 6,
+			"uid": 59
+		},
+		{
+			"affix_abilities": [
+				3,
+				4,
+				1,
+				2,
+				5
+			],
+			"affix_values": [
+				31,
+				31,
+				31,
+				31,
+				31
+			],
+			"def": "clockwork_charm",
+			"ilvl": 123,
+			"main": 54,
+			"main_ability": 4,
+			"main_stat": 2,
+			"slot": 2,
+			"special": true,
+			"tier": 6,
+			"uid": 45
+		},
+		{
+			"affix_abilities": [
+				3,
+				1,
+				5,
+				4,
+				2
+			],
+			"affix_values": [
+				42,
+				42,
+				42,
+				42,
+				42
+			],
+			"def": "brass_cuirass",
+			"ilvl": 167,
+			"main": 897,
+			"main_ability": 0,
+			"main_stat": 1,
+			"slot": 1,
+			"special": true,
+			"tier": 6,
+			"uid": 85
+		},
+		{
+			"affix_abilities": [
+				1,
+				2,
+				3,
+				0,
+				4
+			],
+			"affix_values": [
+				47,
+				47,
+				47,
+				47,
+				47
+			],
+			"def": "clockwork_charm",
+			"ilvl": 187,
+			"main": 82,
+			"main_ability": 4,
+			"main_stat": 2,
+			"slot": 2,
+			"special": true,
+			"tier": 6,
+			"uid": 103
+		},
+		{
+			"affix_abilities": [
+				1,
+				0,
+				2,
+				4,
+				3
+			],
+			"affix_values": [
+				63,
+				63,
+				63,
+				63,
+				63
+			],
+			"def": "plated_coat",
+			"ilvl": 251,
+			"main": 1338,
+			"main_ability": 0,
+			"main_stat": 1,
+			"slot": 1,
+			"special": true,
+			"tier": 6,
+			"uid": 160
+		},
+		{
+			"affix_abilities": [
+				3,
+				0,
+				2,
+				1,
+				4
+			],
+			"affix_values": [
+				83,
+				83,
+				83,
+				83,
+				83
+			],
+			"def": "clockwork_charm",
+			"ilvl": 328,
+			"main": 145,
+			"main_ability": 4,
+			"main_stat": 2,
+			"slot": 2,
+			"special": true,
+			"tier": 6,
+			"uid": 226
+		},
+		{
+			"affix_abilities": [
+				0,
+				2,
+				5,
+				4,
+				1
+			],
+			"affix_values": [
+				157,
+				157,
+				157,
+				157,
+				157
+			],
+			"def": "ward_staff",
+			"ilvl": 625,
+			"main": 551,
+			"main_ability": 0,
+			"main_stat": 0,
+			"slot": 0,
+			"special": true,
+			"tier": 6,
+			"uid": 502
+		},
+		{
+			"affix_abilities": [
+				5,
+				3,
+				0,
+				4,
+				2
+			],
+			"affix_values": [
+				139,
+				139,
+				139,
+				139,
+				139
+			],
+			"def": "sigil_revolver",
+			"ilvl": 552,
+			"main": 488,
+			"main_ability": 0,
+			"main_stat": 0,
+			"slot": 0,
+			"special": true,
+			"tier": 6,
+			"uid": 438
+		},
+		{
+			"affix_abilities": [
+				1,
+				0,
+				4,
+				5,
+				3
+			],
+			"affix_values": [
+				174,
+				174,
+				174,
+				174,
+				174
+			],
+			"def": "brass_cuirass",
+			"ilvl": 692,
+			"main": 3654,
+			"main_ability": 0,
+			"main_stat": 1,
+			"slot": 1,
+			"special": true,
+			"tier": 6,
+			"uid": 568
+		},
+		{
+			"affix_abilities": [
+				4,
+				1,
+				3,
+				0,
+				2
+			],
+			"affix_values": [
+				174,
+				174,
+				174,
+				174,
+				174
+			],
+			"def": "mind_prism",
+			"ilvl": 692,
+			"main": 304,
+			"main_ability": 1,
+			"main_stat": 2,
+			"slot": 2,
+			"special": true,
+			"tier": 6,
+			"uid": 569
+		},
+		{
+			"affix_abilities": [],
+			"affix_values": [],
+			"def": "sigil_revolver",
+			"ilvl": 692,
+			"main": 349,
+			"main_ability": 0,
+			"main_stat": 0,
+			"slot": 0,
+			"special": false,
+			"tier": 1,
+			"uid": 570
+		},
+		{
+			"affix_abilities": [
+				2
+			],
+			"affix_values": [
+				173
+			],
+			"def": "brass_cuirass",
+			"ilvl": 691,
+			"main": 2293,
+			"main_ability": 0,
+			"main_stat": 1,
+			"slot": 1,
+			"special": false,
+			"tier": 2,
+			"uid": 571
+		},
+		{
+			"affix_abilities": [
+				3,
+				1
+			],
+			"affix_values": [
+				173,
+				173
+			],
+			"def": "ion_band",
+			"ilvl": 690,
+			"main": 207,
+			"main_ability": 3,
+			"main_stat": 2,
+			"slot": 2,
+			"special": false,
+			"tier": 3,
+			"uid": 572
+		},
+		{
+			"affix_abilities": [
+				2,
+				3,
+				4
+			],
+			"affix_values": [
+				173,
+				173,
+				173
+			],
+			"def": "ward_staff",
+			"ilvl": 689,
+			"main": 468,
+			"main_ability": 0,
+			"main_stat": 0,
+			"slot": 0,
+			"special": false,
+			"tier": 4,
+			"uid": 573
+		},
+		{
+			"affix_abilities": [
+				4,
+				5,
+				3,
+				1
+			],
+			"affix_values": [
+				173,
+				173,
+				173,
+				173
+			],
+			"def": "ion_weave",
+			"ilvl": 688,
+			"main": 3114,
+			"main_ability": 0,
+			"main_stat": 1,
+			"slot": 1,
+			"special": false,
+			"tier": 5,
+			"uid": 574
+		},
+		{
+			"affix_abilities": [],
+			"affix_values": [],
+			"def": "clockwork_charm",
+			"ilvl": 687,
+			"main": 172,
+			"main_ability": 4,
+			"main_stat": 2,
+			"slot": 2,
+			"special": false,
+			"tier": 1,
+			"uid": 575
+		}
+	],
+	"gold": 1770804,
+	"hires": 6,
+	"last_seen_unix": 1764000000.0,
+	"level": 313,
+	"next_item_uid": 576,
+	"party": [
+		0,
+		1,
+		2,
+		3
+	],
+	"perks": {
+		"long_watch": 2,
+		"rift_insight": 4,
+		"rift_momentum": 5,
+		"rift_tithe": 1,
+		"treasure_sense": 2,
+		"veteran_drills": 3
+	},
+	"records": {
+		"artifacts": 14,
+		"bosses": 62,
+		"drops": 565,
+		"gold_earned": 490263,
+		"kills": 1786,
+		"skills_used": 4871,
+		"ticks": 30000,
+		"victories": 616,
+		"wipes": 20
+	},
+	"regroup_left": 0,
+	"rng_states": {
+		"hit": "-1456168926257430597",
+		"loot": "-8548676370085910075",
+		"spawn": "8663854986382238678",
+		"target": "-799866785847535319"
+	},
+	"roster": [
+		{
+			"def": "orin_coilheart",
+			"gear": [
+				{
+					"affix_abilities": [
+						5,
+						3,
+						1,
+						2,
+						4
+					],
+					"affix_values": [
+						174,
+						174,
+						174,
+						174,
+						174
+					],
+					"def": "arc_blade",
+					"ilvl": 692,
+					"main": 610,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": true,
+					"tier": 6,
+					"uid": 566
+				},
+				{
+					"affix_abilities": [
+						1,
+						4,
+						2,
+						5,
+						0
+					],
+					"affix_values": [
+						138,
+						138,
+						138,
+						138,
+						138
+					],
+					"def": "brass_cuirass",
+					"ilvl": 549,
+					"main": 2903,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": true,
+					"tier": 6,
+					"uid": 435
+				},
+				{
+					"affix_abilities": [
+						5,
+						1,
+						0,
+						2
+					],
+					"affix_values": [
+						146,
+						146,
+						146,
+						146
+					],
+					"def": "ember_sigil",
+					"ilvl": 581,
+					"main": 219,
+					"main_ability": 0,
+					"main_stat": 2,
+					"slot": 2,
+					"special": false,
+					"tier": 5,
+					"uid": 463
+				}
+			],
+			"level": 313,
+			"xp": 10536
+		},
+		{
+			"def": "vex_hollowpoint",
+			"gear": [
+				{
+					"affix_abilities": [
+						5,
+						3,
+						0,
+						2,
+						1
+					],
+					"affix_values": [
+						174,
+						174,
+						174,
+						174,
+						174
+					],
+					"def": "rivet_maul",
+					"ilvl": 692,
+					"main": 610,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": true,
+					"tier": 6,
+					"uid": 567
+				},
+				{
+					"affix_abilities": [
+						3,
+						1,
+						4,
+						0,
+						2
+					],
+					"affix_values": [
+						136,
+						136,
+						136,
+						136,
+						136
+					],
+					"def": "rune_harness",
+					"ilvl": 543,
+					"main": 2871,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": true,
+					"tier": 6,
+					"uid": 429
+				},
+				{
+					"affix_abilities": [
+						1,
+						3,
+						2
+					],
+					"affix_values": [
+						154,
+						154,
+						154
+					],
+					"def": "focus_lens",
+					"ilvl": 613,
+					"main": 207,
+					"main_ability": 2,
+					"main_stat": 2,
+					"slot": 2,
+					"special": false,
+					"tier": 4,
+					"uid": 493
+				}
+			],
+			"level": 313,
+			"xp": 10536
+		},
+		{
+			"def": "tamsin_gearwright",
+			"gear": [
+				{
+					"affix_abilities": [
+						2,
+						1,
+						0,
+						5
+					],
+					"affix_values": [
+						153,
+						153,
+						153,
+						153
+					],
+					"def": "rivet_maul",
+					"ilvl": 608,
+					"main": 460,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 5,
+					"uid": 488
+				},
+				{
+					"affix_abilities": [
+						4,
+						5,
+						1,
+						2
+					],
+					"affix_values": [
+						165,
+						165,
+						165,
+						165
+					],
+					"def": "ion_weave",
+					"ilvl": 657,
+					"main": 2974,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": false,
+					"tier": 5,
+					"uid": 533
+				},
+				{
+					"affix_abilities": [
+						1,
+						2,
+						3,
+						4
+					],
+					"affix_values": [
+						158,
+						158,
+						158,
+						158
+					],
+					"def": "mind_prism",
+					"ilvl": 630,
+					"main": 237,
+					"main_ability": 1,
+					"main_stat": 2,
+					"slot": 2,
+					"special": false,
+					"tier": 5,
+					"uid": 507
+				}
+			],
+			"level": 313,
+			"xp": 10536
+		},
+		{
+			"def": "brask_ironvane",
+			"gear": [
+				{
+					"affix_abilities": [
+						3,
+						1,
+						0,
+						2
+					],
+					"affix_values": [
+						141,
+						141,
+						141,
+						141
+					],
+					"def": "rivet_maul",
+					"ilvl": 560,
+					"main": 424,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 5,
+					"uid": 445
+				},
+				{
+					"affix_abilities": [
+						4,
+						5,
+						0,
+						3
+					],
+					"affix_values": [
+						166,
+						166,
+						166,
+						166
+					],
+					"def": "ion_weave",
+					"ilvl": 663,
+					"main": 3001,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": false,
+					"tier": 5,
+					"uid": 539
+				},
+				{
+					"affix_abilities": [
+						0,
+						5,
+						1,
+						4
+					],
+					"affix_values": [
+						173,
+						173,
+						173,
+						173
+					],
+					"def": "ion_band",
+					"ilvl": 688,
+					"main": 259,
+					"main_ability": 3,
+					"main_stat": 2,
+					"slot": 2,
+					"special": false,
+					"tier": 5,
+					"uid": 562
+				}
+			],
+			"level": 313,
+			"xp": 10536
+		},
+		{
+			"def": "sable_quickhex",
+			"gear": [
+				{
+					"affix_abilities": [
+						4,
+						2,
+						1
+					],
+					"affix_values": [
+						157,
+						157,
+						157
+					],
+					"def": "sigil_revolver",
+					"ilvl": 624,
+					"main": 425,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 4,
+					"uid": 501
+				},
+				{
+					"affix_abilities": [
+						2,
+						3,
+						4,
+						0,
+						5
+					],
+					"affix_values": [
+						121,
+						121,
+						121,
+						121,
+						121
+					],
+					"def": "brass_cuirass",
+					"ilvl": 483,
+					"main": 2556,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": true,
+					"tier": 6,
+					"uid": 373
+				},
+				{
+					"affix_abilities": [
+						1,
+						3,
+						0,
+						5,
+						4
+					],
+					"affix_values": [
+						103,
+						103,
+						103,
+						103,
+						103
+					],
+					"def": "focus_lens",
+					"ilvl": 410,
+					"main": 180,
+					"main_ability": 2,
+					"main_stat": 2,
+					"slot": 2,
+					"special": true,
+					"tier": 6,
+					"uid": 304
+				}
+			],
+			"level": 222,
+			"xp": 5642
+		},
+		{
+			"def": "dace_runeslinger",
+			"gear": [
+				{
+					"affix_abilities": [
+						5,
+						3,
+						1
+					],
+					"affix_values": [
+						161,
+						161,
+						161
+					],
+					"def": "arc_blade",
+					"ilvl": 641,
+					"main": 436,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 4,
+					"uid": 518
+				},
+				{
+					"affix_abilities": [
+						5,
+						0,
+						1,
+						3
+					],
+					"affix_values": [
+						148,
+						148,
+						148,
+						148
+					],
+					"def": "rune_harness",
+					"ilvl": 590,
+					"main": 2673,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": false,
+					"tier": 5,
+					"uid": 471
+				},
+				{
+					"affix_abilities": [
+						3,
+						5,
+						4,
+						0
+					],
+					"affix_values": [
+						159,
+						159,
+						159,
+						159
+					],
+					"def": "mind_prism",
+					"ilvl": 634,
+					"main": 238,
+					"main_ability": 1,
+					"main_stat": 2,
+					"slot": 2,
+					"special": false,
+					"tier": 5,
+					"uid": 511
+				}
+			],
+			"level": 222,
+			"xp": 5642
+		},
+		{
+			"def": "mara_ninegauge",
+			"gear": [
+				{
+					"affix_abilities": [
+						0,
+						2,
+						4
+					],
+					"affix_values": [
+						152,
+						152,
+						152
+					],
+					"def": "arc_blade",
+					"ilvl": 604,
+					"main": 411,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 4,
+					"uid": 484
+				},
+				{
+					"affix_abilities": [
+						2,
+						1,
+						0
+					],
+					"affix_values": [
+						169,
+						169,
+						169
+					],
+					"def": "plated_coat",
+					"ilvl": 673,
+					"main": 2741,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": false,
+					"tier": 4,
+					"uid": 548
+				},
+				{
+					"affix_abilities": [
+						0,
+						3,
+						5,
+						2,
+						4
+					],
+					"affix_values": [
+						104,
+						104,
+						104,
+						104,
+						104
+					],
+					"def": "ember_sigil",
+					"ilvl": 412,
+					"main": 182,
+					"main_ability": 0,
+					"main_stat": 2,
+					"slot": 2,
+					"special": true,
+					"tier": 6,
+					"uid": 306
+				}
+			],
+			"level": 222,
+			"xp": 5642
+		},
+		{
+			"def": "juno_starshot",
+			"gear": [
+				{
+					"affix_abilities": [
+						5,
+						2,
+						4
+					],
+					"affix_values": [
+						143,
+						143,
+						143
+					],
+					"def": "arc_blade",
+					"ilvl": 569,
+					"main": 387,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 4,
+					"uid": 454
+				},
+				{
+					"affix_abilities": [
+						2,
+						5,
+						4
+					],
+					"affix_values": [
+						170,
+						170,
+						170
+					],
+					"def": "brass_cuirass",
+					"ilvl": 679,
+					"main": 2766,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": false,
+					"tier": 4,
+					"uid": 554
+				},
+				{
+					"affix_abilities": [
+						0,
+						4,
+						2,
+						3
+					],
+					"affix_values": [
+						136,
+						136,
+						136,
+						136
+					],
+					"def": "mind_prism",
+					"ilvl": 542,
+					"main": 204,
+					"main_ability": 1,
+					"main_stat": 2,
+					"slot": 2,
+					"special": false,
+					"tier": 5,
+					"uid": 428
+				}
+			],
+			"level": 222,
+			"xp": 5642
+		},
+		{
+			"def": "kael_voltguard",
+			"gear": [
+				{
+					"affix_abilities": [
+						3,
+						0
+					],
+					"affix_values": [
+						172,
+						172
+					],
+					"def": "rivet_maul",
+					"ilvl": 684,
+					"main": 414,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 3,
+					"uid": 559
+				},
+				{
+					"affix_abilities": [
+						4,
+						0,
+						5,
+						2
+					],
+					"affix_values": [
+						138,
+						138,
+						138,
+						138
+					],
+					"def": "ion_weave",
+					"ilvl": 551,
+					"main": 2497,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": false,
+					"tier": 5,
+					"uid": 437
+				},
+				{
+					"affix_abilities": [
+						5,
+						1,
+						0,
+						4
+					],
+					"affix_values": [
+						153,
+						153,
+						153,
+						153
+					],
+					"def": "clockwork_charm",
+					"ilvl": 610,
+					"main": 229,
+					"main_ability": 4,
+					"main_stat": 2,
+					"slot": 2,
+					"special": false,
+					"tier": 5,
+					"uid": 490
+				}
+			],
+			"level": 222,
+			"xp": 5642
+		},
+		{
+			"def": "lyra_prismcore",
+			"gear": [
+				{
+					"affix_abilities": [
+						0,
+						1,
+						3
+					],
+					"affix_values": [
+						143,
+						143,
+						143
+					],
+					"def": "arc_blade",
+					"ilvl": 568,
+					"main": 387,
+					"main_ability": 0,
+					"main_stat": 0,
+					"slot": 0,
+					"special": false,
+					"tier": 4,
+					"uid": 453
+				},
+				{
+					"affix_abilities": [
+						2,
+						5,
+						1,
+						0
+					],
+					"affix_values": [
+						127,
+						127,
+						127,
+						127
+					],
+					"def": "rune_harness",
+					"ilvl": 507,
+					"main": 2299,
+					"main_ability": 0,
+					"main_stat": 1,
+					"slot": 1,
+					"special": false,
+					"tier": 5,
+					"uid": 397
+				},
+				{
+					"affix_abilities": [
+						3,
+						1,
+						2,
+						0,
+						4
+					],
+					"affix_values": [
+						106,
+						106,
+						106,
+						106,
+						106
+					],
+					"def": "mind_prism",
+					"ilvl": 422,
+					"main": 185,
+					"main_ability": 1,
+					"main_stat": 2,
+					"slot": 2,
+					"special": true,
+					"tier": 6,
+					"uid": 316
+				}
+			],
+			"level": 222,
+			"xp": 5642
+		}
+	],
+	"run_best_stage": 692,
+	"run_start_stage": 26,
+	"seed": 4242,
+	"settings": {
+		"auto_blitz": true,
+		"intro_seen": true,
+		"speed_index": 2
+	},
+	"shards": 17,
+	"stage": 692,
+	"unlocked_envs": [
+		"neon_harbor",
+		"crystal_steppe",
+		"orbital_foundry",
+		"rune_observatory",
+		"skyrail_district",
+		"aurora_wastes",
+		"clockwork_canyon",
+		"riftglass_sea"
+	],
+	"upgrades": {
+		"bounty_contracts": 9,
+		"overcharge_cells": 15,
+		"reinforced_plating": 12,
+		"tactical_archive": 7
+	},
+	"version": 1
+}

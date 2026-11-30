@@ -268,7 +268,6 @@ theme_override_constants/separation = 2
 script = ExtResource("3_speed")
 
 [node name="BlitzButton" type="Button" parent="TopBar/MenuBar"]
-visible = false
 layout_mode = 2
 theme_type_variation = &"NavButton"
 toggle_mode = true
@@ -276,7 +275,6 @@ text = "BLITZ"
 icon = ExtResource("i_blitz")
 
 [node name="AutoBlitzButton" type="Button" parent="TopBar/MenuBar"]
-visible = false
 layout_mode = 2
 theme_type_variation = &"NavButton"
 toggle_mode = true

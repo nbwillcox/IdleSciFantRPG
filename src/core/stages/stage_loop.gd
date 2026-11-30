@@ -45,6 +45,11 @@ func tick() -> void:
 			_start_battle()
 
 
+## Ticks the intermission still has to run (0 during a battle).
+func intermission_left() -> int:
+	return _intermission_left if phase == Phase.INTERMISSION else 0
+
+
 ## Drops the current battle and starts a fresh one at the current stage.
 ## Used after party changes and ascension.
 func restart_battle() -> void:

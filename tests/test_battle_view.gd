@@ -99,14 +99,19 @@ func test_gear_panel_opens_and_lists() -> void:
 
 func test_live_battles_at_each_speed() -> void:
 	var view := _open()
+	var ascensions := Game.state.ascension.count
+	var last := balance.speed_options.size() - 1
+	Game.state.ascension.count = SpeedRules.unlock_at(last, balance)
 	for index: int in balance.speed_options.size():
-		Game.set_speed(index)
+		check(Game.set_speed(index), "speed %d can be picked once unlocked" % index)
 		for _i: int in 400:
 			Game._process(TICK_DELTA)
 	check(Game.loop.total_ticks > 0, "loop advanced")
 	var party_slot: UnitSlotView = view.call("party_slots")[0]
 	check(party_slot.combatant_id == 0 or Game.loop.phase == StageLoop.Phase.INTERMISSION, "party slot 0 occupied in battle")
-	check_eq(Game.speed_multiplier(), balance.speed_options[balance.speed_options.size() - 1], "last speed selected")
+	check_eq(Game.speed_multiplier(), balance.speed_options[last], "last speed selected")
+	Game.state.ascension.count = ascensions
+	Game.set_speed(0)
 	_close(view)
 
 
