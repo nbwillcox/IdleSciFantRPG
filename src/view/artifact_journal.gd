@@ -229,8 +229,11 @@ func _effect_row(def: ArtifactEffectDef, count: int) -> PanelContainer:
 	var sentence := Artifacts.effect_text(def)
 	words.add_child(RiftStyle.para((sentence.left(1).to_upper() + sentence.substr(1) + ".") if seen else UNKNOWN_TEXT, 19,
 		RiftStyle.color(Palette.RIFT_TEXT if seen else Palette.RIFT_TEXT_2)))
+	if seen:
+		# How it works and what it combines with, in the same words as the gear tooltips.
+		words.add_child(RiftStyle.para(" ".join(Artifacts.effect_notes(def, Data.balance)), 17, RiftStyle.color(Palette.RIFT_TEXT_2)))
 	var tally := RiftStyle.text(count_text(count), RiftStyle.BODY, 17, RiftStyle.color(Palette.RIFT_TEXT_2))
 	tally.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(tally)
-	box.tooltip_text = "%s. %s." % [Artifacts.effect_line(def), count_text(count)] if seen else UNKNOWN_TEXT
+	box.tooltip_text = "%s. %s.\n%s" % [Artifacts.effect_line(def), count_text(count), "\n".join(Artifacts.effect_notes(def, Data.balance))] if seen else UNKNOWN_TEXT
 	return box

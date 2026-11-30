@@ -177,4 +177,10 @@ func validate() -> PackedStringArray:
 		if def.id == &"" or effect_ids.has(def.id) or def.display_name.is_empty() or def.amount <= 0 or def.weight < 0:
 			problems.append("artifact effect %s needs a unique id, a name, an amount > 0 and a weight >= 0" % def.id)
 		effect_ids[def.id] = true
+		if def.crit_pct < 0 or def.crit_pct > IntMath.PERCENT:
+			problems.append("artifact effect %s: crit_pct must be 0..100" % def.id)
+		if (def.kind == ArtifactEffectDef.Kind.TRIGGER) != (def.trigger != null):
+			problems.append("artifact effect %s: a TRIGGER effect needs a trigger, and only it has one" % def.id)
+		if def.trigger != null and not def.trigger.is_valid():
+			problems.append("artifact effect %s: its trigger needs pct > 0 and count >= 1" % def.id)
 	return problems

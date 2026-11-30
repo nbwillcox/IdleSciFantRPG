@@ -87,7 +87,15 @@ static func add_to(totals: GearMath.Totals, item: GearItem, catalog: Catalog, b:
 	if def == null:
 		totals.damage_pct += b.artifact_damage_pct
 		return
+	totals.crit_pct += def.crit_pct
 	match def.kind:
+		ArtifactEffectDef.Kind.CRIT_CHANCE:
+			totals.crit_pct += def.amount
+		ArtifactEffectDef.Kind.CRIT_DAMAGE:
+			totals.crit_damage_pct += def.amount
+		ArtifactEffectDef.Kind.TRIGGER:
+			if def.trigger != null:
+				totals.triggers.append(def.trigger)
 		ArtifactEffectDef.Kind.DAMAGE_PCT:
 			totals.damage_pct += def.amount
 		ArtifactEffectDef.Kind.MAX_HP_PCT:
@@ -136,9 +144,79 @@ static func effect_count(state: GameState, id: StringName) -> int:
 
 # --- Words -------------------------------------------------------------------------------------
 
-## What an effect does, as one phrase: "+15% damage".
+## What an effect does, as one phrase: "+15% damage". An effect that brings critical chance
+## of its own says so first: "+10% critical chance, critical hits deal +50% damage".
 static func effect_text(def: ArtifactEffectDef) -> String:
+	var main := _main_text(def)
+	if def.crit_pct > 0 and def.kind != ArtifactEffectDef.Kind.CRIT_CHANCE:
+		return "+%d%% critical chance, %s" % [def.crit_pct, main]
+	return main
+
+
+## A trigger in words: "critical hits chain to 2 more enemies for 50% damage".
+static func trigger_text(trigger: TriggerDef) -> String:
+	var hits := "critical hits" if trigger.when == TriggerDef.When.CRIT else "hits"
+	match trigger.does:
+		TriggerDef.Does.CHAIN:
+			return "%s chain to %d more %s for %d%% damage" % [hits, trigger.count, "enemy" if trigger.count == 1 else "enemies", trigger.pct]
+		TriggerDef.Does.BLEED:
+			return "%s apply %d Bleed %s at %d%% of the hit" % [hits, trigger.count, "stack" if trigger.count == 1 else "stacks", trigger.pct]
+	return ""
+
+
+## How an effect works and what it does and does not combine with, one sentence per line. Shown
+## under the effect's sentence in tooltips and in the journal. The figures are the balance's.
+static func effect_notes(def: ArtifactEffectDef, b: BalanceConfig) -> PackedStringArray:
+	var out := PackedStringArray()
+	var crits := def.crit_pct > 0 or def.kind == ArtifactEffectDef.Kind.CRIT_CHANCE or def.kind == ArtifactEffectDef.Kind.CRIT_DAMAGE \
+		or (def.trigger != null and def.trigger.when == TriggerDef.When.CRIT)
 	match def.kind:
+		ArtifactEffectDef.Kind.DAMAGE_PCT:
+			out.append("Adds to damage bonuses from upgrades and skills. Critical, chain, and Bleed damage come from the hit, so they rise with it.")
+		ArtifactEffectDef.Kind.MAX_HP_PCT:
+			out.append("Adds to max HP bonuses from upgrades and skills. A starting shield is a share of max HP, so it grows too.")
+		ArtifactEffectDef.Kind.SPEED_PCT:
+			out.append("More turns: more hits, skills sooner, and more chances for critical hits and Bleed.")
+		ArtifactEffectDef.Kind.DODGE:
+			out.append("Adds to the dodge chance from Agility. Chain hits and Bleed cannot be dodged by anyone.")
+		ArtifactEffectDef.Kind.START_SHIELD_PCT:
+			out.append("The shield takes damage before HP, Bleed included, and does not refill during the battle. Shields from skills add to it.")
+		ArtifactEffectDef.Kind.START_ATB_PCT:
+			out.append("The first turn comes sooner; later turns are unchanged. Adds to head starts from skills, up to a full gauge.")
+		ArtifactEffectDef.Kind.GOLD_PCT:
+			out.append("Counts only while the wearer is in the active squad. Adds to gold bonuses from upgrades and Rift perks.")
+		ArtifactEffectDef.Kind.XP_PCT:
+			out.append("Counts only while the wearer is in the active squad. Adds to XP bonuses from ascensions, upgrades, and Rift perks.")
+		ArtifactEffectDef.Kind.CRIT_DAMAGE:
+			out.append("Added to the %d%% a critical hit deals." % b.crit_damage_pct)
+		ArtifactEffectDef.Kind.TRIGGER:
+			if def.trigger != null and def.trigger.does == TriggerDef.Does.CHAIN:
+				out.append("Each jump hits a different living enemy, %d at most. A chain hit cannot be dodged, is never critical, and sets off nothing: it cannot chain again or apply Bleed." % mini(def.trigger.count, b.chain_max_bounces))
+			elif def.trigger != null:
+				out.append("Each Bleed stack deals that damage every %s for %s; a new stack restarts the time. At most %d stacks on one enemy." % [
+					_seconds(b.bleed_interval_ticks, b), _seconds(b.bleed_duration_ticks, b), b.bleed_max_stacks])
+				out.append("Bleed cannot be dodged, is never critical, and sets off nothing. A shield soaks it like any damage.")
+	if crits:
+		out.append("A critical hit deals %d%% damage. Critical chance from every worn piece adds up, to 100%% at most." % b.crit_damage_pct)
+	return out
+
+
+## A tick count as time in words: "1 second", "6 seconds", "0.5 seconds".
+static func _seconds(ticks: int, b: BalanceConfig) -> String:
+	var per := maxi(1, b.ticks_per_second)
+	if ticks % per == 0:
+		return "%d second%s" % [ticks / per, "" if ticks == per else "s"]
+	return "%.1f seconds" % (float(ticks) / per)
+
+
+static func _main_text(def: ArtifactEffectDef) -> String:
+	match def.kind:
+		ArtifactEffectDef.Kind.CRIT_CHANCE:
+			return "+%d%% critical chance" % (def.amount + def.crit_pct)
+		ArtifactEffectDef.Kind.CRIT_DAMAGE:
+			return "critical hits deal +%d%% damage" % def.amount
+		ArtifactEffectDef.Kind.TRIGGER:
+			return trigger_text(def.trigger) if def.trigger != null else ""
 		ArtifactEffectDef.Kind.DAMAGE_PCT:
 			return "+%d%% damage" % def.amount
 		ArtifactEffectDef.Kind.MAX_HP_PCT:

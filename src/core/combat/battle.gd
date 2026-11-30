@@ -6,6 +6,12 @@ extends RefCounted
 ## otherwise a basic attack. Reactive skills (a boss calling help or enraging) fire once,
 ## after the turn in which the user's HP first drops below their threshold. Summoned
 ## enemies join the field at the end of the tick. Same seed and inputs give the same log.
+##
+## Critical hits and triggers (ARCHITECTURE.md section 6, "Triggers"): a fighter with critical
+## chance rolls it for each hit that lands (its own RNG stream, never drawn otherwise); a
+## fighter's triggers (TriggerDef) then run for that hit. Every hit a trigger makes carries a
+## depth one higher than the hit that caused it, and nothing fires at trigger_depth_max, so
+## triggers always stop. Bleed ticks at the start of each tick and fires nothing.
 
 enum Outcome { RUNNING, VICTORY, WIPE }
 
@@ -19,10 +25,15 @@ var combatants: Array[Combatant] = []
 var events: Array[Dictionary] = []
 ## ATB gauges indexed by combatant id. Reused every tick; 0 for empty or fallen slots.
 var atb_snapshot: PackedInt32Array = PackedInt32Array()
+## The deepest any chain of triggers ran this battle (never above trigger_depth_max).
+var trigger_depth_peak: int = 0
 
 var _b: BalanceConfig
 var _target_rng: RandomNumberGenerator
 var _hit_rng: RandomNumberGenerator
+var _rng: RngStreams
+var _crit_rng: RandomNumberGenerator ## Taken at the first critical roll: a battle with no critical chance never touches the stream.
+var _bleeding: int = 0 ## Fighters carrying Bleed.
 var _alive: PackedInt32Array = PackedInt32Array()
 var _targets: Array[Combatant] = []
 var _sweep: Array[Combatant] = [] ## Reused by area skills.
@@ -43,6 +54,7 @@ func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant]
 			_used_slots[e.slot] = 1
 	is_boss = StageState.is_boss_stage(stage, b)
 	_b = b
+	_rng = rng
 	_target_rng = rng.stream(RngStreams.TARGET)
 	_hit_rng = rng.stream(RngStreams.HIT)
 	_alive.resize(DefEnums.Side.size())
@@ -73,6 +85,8 @@ func step() -> void:
 	if is_over():
 		return
 	tick += 1
+	if _bleeding > 0:
+		_tick_bleeds()
 	for c: Combatant in combatants:
 		if is_over():
 			break
@@ -219,27 +233,133 @@ func _most_hurt_ally(c: Combatant) -> Combatant:
 	return best
 
 
-## One hit (or dodge) at skill_pct % of a basic attack; emits hit, dodge, and KO events.
+## One hit (or dodge) at skill_pct % of a basic attack; emits hit, dodge, and KO events. A hit
+## that lands may be critical, and then sets off the attacker's triggers.
 func _strike(attacker: Combatant, target: Combatant, skill_pct: int) -> void:
 	var damage := HitResolver.resolve(attacker, target, _hit_rng, _b, skill_pct)
 	if damage == HitResolver.DODGED:
 		_emit(BattleEvent.DODGE, attacker.id, target.id, 0, 0)
 		return
+	var crit := _rolls_crit(attacker)
+	if crit:
+		damage = IntMath.apply_pct(damage, attacker.crit_damage_pct)
+	_land(attacker.id, target, damage, BattleEvent.FLAG_CRIT if crit else 0)
+	_fire_triggers(attacker, target, damage, crit, 0)
+
+
+## Whether this hit is critical. Fighters without critical chance never draw.
+func _rolls_crit(attacker: Combatant) -> bool:
+	if attacker.crit_pct <= 0:
+		return false
+	if _crit_rng == null:
+		_crit_rng = _rng.stream(RngStreams.CRIT)
+	return _crit_rng.randi_range(0, IntMath.PERCENT - 1) < attacker.crit_pct
+
+
+## Damage reaches `target`: a shield soaks first, then HP. Emits absorb, hit, and KO events;
+## `flags` (CRIT, CHAIN, BLEED) ride on the blows.
+func _land(src_id: int, target: Combatant, damage: int, flags: int) -> void:
 	if target.shield > 0:
 		var absorbed := mini(target.shield, damage)
 		target.shield -= absorbed
 		damage -= absorbed
-		_emit(BattleEvent.ABSORB, attacker.id, target.id, absorbed, 0)
+		_emit(BattleEvent.ABSORB, src_id, target.id, absorbed, flags)
 		if damage <= 0:
 			return
 	target.hp = maxi(0, target.hp - damage)
-	_emit(BattleEvent.HIT, attacker.id, target.id, damage, 0)
+	_emit(BattleEvent.HIT, src_id, target.id, damage, flags)
 	if target.is_alive():
 		_check_reactions(target)
 		return
+	_clear_bleed(target)
 	_alive[target.side] -= 1
-	_emit(BattleEvent.KO, attacker.id, target.id, 0, BattleEvent.combatant_flags(target))
+	_emit(BattleEvent.KO, src_id, target.id, 0, BattleEvent.combatant_flags(target))
 	_check_end()
+
+
+## Runs the attacker's triggers for a hit of `damage` that landed on `target`. `depth` is how
+## many triggers deep that hit already is: 0 for an attack or a skill's blow, 1 for a hit a
+## trigger made, and so on. Nothing fires at trigger_depth_max, so a trigger can never feed
+## itself (or another trigger) without end.
+func _fire_triggers(attacker: Combatant, target: Combatant, damage: int, crit: bool, depth: int) -> void:
+	if attacker.triggers.is_empty() or depth >= _b.trigger_depth_max or is_over():
+		return
+	trigger_depth_peak = maxi(trigger_depth_peak, depth + 1)
+	for trigger: TriggerDef in attacker.triggers:
+		if is_over() or not attacker.is_alive():
+			return
+		if trigger.when == TriggerDef.When.CRIT and not crit:
+			continue
+		match trigger.does:
+			TriggerDef.Does.CHAIN:
+				_chain(attacker, target, damage, trigger, depth + 1)
+			TriggerDef.Does.BLEED:
+				_apply_bleed(attacker, target, damage, trigger)
+
+
+## A chain: the hit jumps to other living foes, one after another, never to one twice, at most
+## trigger.count times and never more than chain_max_bounces. Each jump lands pct % of the hit;
+## it cannot be dodged and is never critical. Its own hits are `depth` deep.
+func _chain(attacker: Combatant, first: Combatant, damage: int, trigger: TriggerDef, depth: int) -> void:
+	var jump := maxi(_b.min_damage, IntMath.apply_pct(damage, trigger.pct))
+	# The chain's own list: a nested chain (depth limit above 1) keeps one of its own.
+	var struck: Array[Combatant] = [first]
+	for _i: int in mini(trigger.count, _b.chain_max_bounces):
+		var next: Combatant = null
+		for other: Combatant in combatants:
+			if other.side != attacker.side and other.is_alive() and not struck.has(other):
+				next = other
+				break
+		if next == null or is_over():
+			return
+		struck.append(next)
+		_land(attacker.id, next, jump, BattleEvent.FLAG_CHAIN)
+		_fire_triggers(attacker, next, jump, false, depth)
+
+
+## Adds Bleed stacks to a living target: each deals pct % of the hit per bleed tick. The
+## strongest stack sets the damage for all of them, and the time starts over.
+func _apply_bleed(attacker: Combatant, target: Combatant, damage: int, trigger: TriggerDef) -> void:
+	if not target.is_alive():
+		return
+	if target.bleed_stacks <= 0:
+		_bleeding += 1
+		target.bleed_clock = _b.bleed_interval_ticks
+	target.bleed_stacks = mini(_b.bleed_max_stacks, target.bleed_stacks + trigger.count)
+	target.bleed_damage = maxi(target.bleed_damage, maxi(_b.min_damage, IntMath.apply_pct(damage, trigger.pct)))
+	target.bleed_left = _b.bleed_duration_ticks
+	target.bleed_src = attacker.id
+	_emit(BattleEvent.BLEED, attacker.id, target.id, target.bleed_stacks, 0)
+
+
+## Bleed's turn, at the start of a tick: every bleed_interval_ticks each bleeding fighter takes
+## stacks x damage (a shield soaks it like any damage), and Bleed ends when its time runs out.
+## Bleed damage is not a hit: it cannot be dodged, is never critical, and fires no trigger.
+func _tick_bleeds() -> void:
+	for c: Combatant in combatants:
+		if is_over():
+			return
+		if c.bleed_stacks <= 0 or not c.is_alive():
+			continue
+		c.bleed_left -= 1
+		c.bleed_clock -= 1
+		if c.bleed_clock <= 0:
+			c.bleed_clock = _b.bleed_interval_ticks
+			_land(c.bleed_src, c, c.bleed_stacks * c.bleed_damage, BattleEvent.FLAG_BLEED)
+		if c.is_alive() and c.bleed_left <= 0:
+			_clear_bleed(c)
+			_emit(BattleEvent.BLEED, BattleEvent.NONE, c.id, 0, 0)
+	_resolve_reactions()
+
+
+func _clear_bleed(c: Combatant) -> void:
+	if c.bleed_stacks <= 0:
+		return
+	c.bleed_stacks = 0
+	c.bleed_damage = 0
+	c.bleed_left = 0
+	c.bleed_clock = 0
+	_bleeding -= 1
 
 
 func _pick_target(attacker: Combatant) -> Combatant:

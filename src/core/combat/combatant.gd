@@ -25,6 +25,16 @@ var atb: int = 0
 var turns: int = 0 ## Full gauges so far this battle.
 var active_skill: SkillDef ## Fires on every active_skill.every_turns-th turn; null = basic attacks only.
 var reactions: Array[SkillDef] = [] ## Reactive skills not yet fired this battle.
+var crit_pct: int = 0 ## Chance (0..100) that a hit that lands is critical. 0 for everyone without an effect that gives it.
+var crit_damage_pct: int = IntMath.PERCENT ## What a critical hit deals, as a percent of the hit.
+var triggers: Array[TriggerDef] = [] ## What this fighter's hits set off (artifact effects).
+## Bleed on this fighter (TriggerDef.Does.BLEED): stacks, damage per stack per bleed tick, ticks
+## left, ticks to the next bleed tick, and who applied the newest stack (credited with a kill).
+var bleed_stacks: int = 0
+var bleed_damage: int = 0
+var bleed_left: int = 0
+var bleed_clock: int = 0
+var bleed_src: int = -1
 var relic_powers: Array[SkillDef] = [] ## Mythic relic powers (party); each fires on its own every_turns cadence, before the active.
 
 

@@ -28,7 +28,8 @@ func route(ev: Dictionary) -> StringName:
 		BattleEvent.SPAWN:
 			_attack_by_id[int(ev[BattleEvent.KEY_SRC])] = _spawn_attack(ev)
 		BattleEvent.HIT:
-			return attack_sfx(int(ev[BattleEvent.KEY_SRC]))
+			# Bleed is not a blow: it has no attack sound (its number and the name tag show it).
+			return &"" if BattleEvent.has_flag(ev, BattleEvent.FLAG_BLEED) else attack_sfx(int(ev[BattleEvent.KEY_SRC]))
 		BattleEvent.DODGE:
 			return &"dodge"
 		BattleEvent.SKILL:

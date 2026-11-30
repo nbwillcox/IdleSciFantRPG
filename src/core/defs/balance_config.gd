@@ -192,6 +192,14 @@ extends Resource
 @export var lunge_ms: int = 0
 @export var hint_hold_ms: int = 0 ## A one-time hint stays up this long unless it is dismissed first.
 @export var hint_gap_ms: int = 0 ## The quiet between one hint going and the next showing.
+## Critical hits and triggers (Battle, TriggerDef). No fighter has critical chance or a trigger
+## unless an artifact effect gives it one, so none of these touch a run without them.
+@export var crit_damage_pct: int = 0 ## What a critical hit deals, as a percent of the hit (150 = half again).
+@export var chain_max_bounces: int = 0 ## No chain jumps more often than this, whatever its trigger says.
+@export var bleed_max_stacks: int = 0 ## The most Bleed stacks one fighter can carry.
+@export var bleed_duration_ticks: int = 0 ## How long Bleed lasts after its newest stack.
+@export var bleed_interval_ticks: int = 0 ## Bleed deals its damage once every this many ticks.
+@export var trigger_depth_max: int = 0 ## A hit made by a trigger is one deeper; nothing fires at this depth.
 @export var log_lines: int = 0
 @export var hp_warn_pct: int = 0 ## HP bar turns amber below this.
 @export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.
@@ -293,6 +301,14 @@ func validate() -> PackedStringArray:
 			problems.append("recruit_intro_costs must rise and never exceed the formula's price for that hire")
 			break
 		hire_cost = recruit_intro_costs[index]
+	if crit_damage_pct < IntMath.PERCENT:
+		problems.append("crit_damage_pct must be >= 100: a critical hit never deals less")
+	if chain_max_bounces < 0:
+		problems.append("chain_max_bounces must be >= 0")
+	if bleed_max_stacks < 1 or bleed_duration_ticks < 1 or bleed_interval_ticks < 1:
+		problems.append("bleed_max_stacks, bleed_duration_ticks, and bleed_interval_ticks must be >= 1")
+	if trigger_depth_max < 1 or trigger_depth_max > 3:
+		problems.append("trigger_depth_max must be 1..3: triggers must stop")
 	if growth_per_level == null or enemy_growth_per_stage == null:
 		problems.append("growth_per_level or enemy_growth_per_stage missing")
 	return problems

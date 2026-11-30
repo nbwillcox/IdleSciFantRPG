@@ -31,8 +31,12 @@ static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: B
 
 
 ## What artifact effects add once the scores and skills are in: turn speed, dodge, a shield
-## that is up when the battle starts, and a head start on the turn gauge.
+## that is up when the battle starts, a head start on the turn gauge, critical chance and
+## damage, and triggers.
 static func _apply_artifacts(c: Combatant, gear: GearMath.Totals, b: BalanceConfig) -> void:
+	c.crit_pct = clampi(gear.crit_pct, 0, IntMath.PERCENT)
+	c.crit_damage_pct = b.crit_damage_pct + gear.crit_damage_pct
+	c.triggers = gear.triggers
 	if gear.speed_pct != 0:
 		c.atb_fill = maxi(b.atb_min_fill, IntMath.apply_pct(c.atb_fill, IntMath.PERCENT + gear.speed_pct))
 	c.dodge_pct += gear.dodge

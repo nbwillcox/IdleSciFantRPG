@@ -74,6 +74,13 @@ static func effect_line(item: GearItem, catalog: Catalog, b: BalanceConfig) -> S
 	return Artifacts.line_for(item, catalog, b)
 
 
+## How an artifact's effect works and what it combines with (Artifacts.effect_notes); nothing
+## for an ordinary piece.
+static func effect_notes(item: GearItem, catalog: Catalog, b: BalanceConfig) -> PackedStringArray:
+	var def := Artifacts.effect_of(item, catalog)
+	return Artifacts.effect_notes(def, b) if def != null else PackedStringArray()
+
+
 ## The words after ARTIFACT on a badge: the effect's name ("OVERCHARGE"); "" without one.
 static func badge_extra(item: GearItem, catalog: Catalog) -> String:
 	var def := Artifacts.effect_of(item, catalog)
@@ -100,6 +107,7 @@ static func tooltip(item: GearItem, catalog: Catalog, b: BalanceConfig) -> Strin
 		lines.append("%s +%s (bonus)" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.int_text(item.affix_values[i])])
 	if item.is_artifact():
 		lines.append(ARTIFACT_TEXT % [SEPARATOR, effect_line(item, catalog, b)])
+		lines.append_array(effect_notes(item, catalog, b))
 	if item.protected:
 		lines.append(PROTECTED_TEXT)
 	return "\n".join(lines)

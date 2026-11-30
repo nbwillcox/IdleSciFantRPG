@@ -18,6 +18,10 @@ class Totals:
 	var dodge: int = 0
 	var start_shield_pct: int = 0
 	var start_atb_pct: int = 0
+	## Build directions: points of critical chance, percent added to a critical hit, triggers.
+	var crit_pct: int = 0
+	var crit_damage_pct: int = 0
+	var triggers: Array[TriggerDef] = []
 
 
 ## A unit's worn gear, summed. With a catalog every artifact adds its own effect; without one

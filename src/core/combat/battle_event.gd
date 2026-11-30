@@ -9,7 +9,8 @@ extends RefCounted
 ## kind          src             dst              value           flags
 ## battle_start  NONE            NONE             stage           BOSS; REGROUP (has "regroup": fight 1..regroup_victories) while regrouping
 ## spawn         combatant id    slot on side     max hp          ENEMY, BOSS
-## hit           attacker id     target id        damage          -
+## hit           attacker id     target id        damage          CRIT (a critical hit), CHAIN (a chain's jump), BLEED (Bleed damage; src is who applied it)
+## bleed         applier id/NONE target id        stacks now      - (0 = the Bleed ran out)
 ## dodge         attacker id     target id        0               -
 ## skill         user id         NONE             0               - (has "def": skill id; hits and heals follow)
 ## heal          healer id       target id        HP restored     -
@@ -76,12 +77,15 @@ const UNLOCK: StringName = &"unlock"
 const SELL: StringName = &"sell"
 const BLITZ: StringName = &"blitz"
 const BLITZ_END: StringName = &"blitz_end"
+const BLEED: StringName = &"bleed" ## Bleed stacks on `dst` changed to `value` (0: it ran out).
 const MYTHIC_SHARDS: StringName = &"mythic_shards" ## A mythic kill paid `value` Rift Shards.
 
 const NONE: int = -1
 
 ## Combat-trigger flags sit in the high bits, clear of the stage, loot, and boss flags below.
 const FLAG_CRIT: int = 1 << 12 ## A HIT that was a critical hit.
+const FLAG_CHAIN: int = 1 << 13 ## A HIT (or ABSORB) made by a chain trigger.
+const FLAG_BLEED: int = 1 << 14 ## A HIT (or ABSORB) that is Bleed damage.
 
 const FLAG_ENEMY: int = 1 << 0
 const FLAG_BOSS: int = 1 << 1

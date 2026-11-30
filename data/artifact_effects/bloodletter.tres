@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArtifactEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/artifact_effect_def.gd" id="1_effect"]
+[ext_resource type="Script" path="res://src/core/defs/trigger_def.gd" id="2_trigger"]
+
+[sub_resource type="Resource" id="trigger"]
+script = ExtResource("2_trigger")
+when = 1
+does = 1
+pct = 8
+count = 2
+
+[resource]
+script = ExtResource("1_effect")
+id = &"bloodletter"
+display_name = "Bloodletter"
+kind = 10
+amount = 8
+weight = 1
+crit_pct = 10
+trigger = SubResource("trigger")

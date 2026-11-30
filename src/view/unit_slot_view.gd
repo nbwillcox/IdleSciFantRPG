@@ -20,6 +20,8 @@ const ATB_HEIGHT: float = 4.0
 ## the slot by NAME_OVERHANG a side); the bars thicken up to BAR_GROW_MAX times.
 const NAME_OVERHANG: float = 70.0
 const BAR_GROW_MAX: float = 1.75
+## A bleeding fighter's name carries its stacks, in words.
+const BLEED_TEXT: String = "%s  ·  BLEED %d"
 
 @onready var sprite: UnitSprite = $Sprite
 @onready var _name_label: Label = $NameLabel
@@ -33,6 +35,7 @@ var max_hp: int = 1
 var hp: int = 0
 var is_enemy: bool = false
 var shield: int = 0
+var bleed: int = 0
 
 
 ## Keeps the name and bars readable on a field drawn at `field_scale` (the mobile layout):
@@ -101,6 +104,7 @@ func occupy(id: int, name_text: String, tag: String, enemy: bool, boss: bool, ma
 	_set_shield(0)
 	fade_info(1.0)
 	sprite.setup(Palette.MAGENTA if enemy else Palette.CYAN, tag, enemy, boss, art)
+	bleed = 0
 	_name_label.text = name_text
 	_atb_bar.set_values(0, 1)
 	_refresh_hp()
@@ -130,7 +134,14 @@ func apply_heal(amount: int) -> void:
 	_refresh_hp()
 
 
+## Shows how many Bleed stacks this fighter carries (0 takes the words away).
+func set_bleed(stacks: int) -> void:
+	bleed = maxi(0, stacks)
+	_name_label.text = BLEED_TEXT % [display_name, bleed] if bleed > 0 else display_name
+
+
 func knock_out() -> void:
+	set_bleed(0)
 	hp = 0
 	_refresh_hp()
 	_atb_bar.set_values(0, 1)

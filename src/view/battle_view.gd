@@ -59,6 +59,10 @@ const SOUND_HINT_TEXT: String = "CLICK ANYWHERE TO TURN ON SOUND"
 const MOBILE_SOUND_HINT_TEXT: String = "TAP ANYWHERE FOR SOUND"
 const PAUSE_TIP: String = "Pause: resume, records, settings, save and exit."
 const GOLD_TIP: String = "Gold: %s"
+## Floating numbers for critical hits and Bleed (section 6, "Triggers").
+const CRIT_NUMBER: String = "%s!"
+const BLEED_NUMBER: String = "%s bleed"
+const BLEED_CALLOUT: String = "BLEED x%d"
 ## Loot notices: a dropped piece against what its best user wears (drop_versus).
 const DROP_UPGRADE: String = "Upgrade for %s: %s."
 const DROP_UPGRADE_PLAIN: String = "Upgrade for %s."
@@ -446,20 +450,47 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_log.push_line("%s joins the fight." % _name(src))
 		BattleEvent.HIT:
 			var target: UnitSlotView = _slots_by_id.get(dst)
-			if _last_strike != [src, dst, BattleEvent.ABSORB]:
+			var crit := BattleEvent.has_flag(ev, BattleEvent.FLAG_CRIT)
+			var chain := BattleEvent.has_flag(ev, BattleEvent.FLAG_CHAIN)
+			var bleed := BattleEvent.has_flag(ev, BattleEvent.FLAG_BLEED)
+			# A chain's jump and Bleed are not swings: the attacker does not step for them.
+			if not chain and not bleed and _last_strike != [src, dst, BattleEvent.ABSORB]:
 				_strike_step(src, dst)
 			_last_strike = [src, dst, kind]
 			if target != null:
 				target.apply_damage(value)
-				target.sprite.flash(_flash_seconds, 0.0 if Settings.get_bool(Settings.REDUCE_MOTION) else _shake_px)
-				_sparks.spawn(_spark_by_id.get(src, HitSparkPool.Kind.SHOT), target.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(target))
-				if _boss_ids.has(src):
+				if not bleed:
+					target.sprite.flash(_flash_seconds, 0.0 if Settings.get_bool(Settings.REDUCE_MOTION) else _shake_px)
+					_sparks.spawn(_spark_by_id.get(src, HitSparkPool.Kind.SHOT), target.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(target))
+				if _boss_ids.has(src) and not bleed:
 					shake_field()
-				if _super_ids.has(src):
+				if _super_ids.has(src) and not bleed:
 					_presence.impact()
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
-					_float_text(target, UiFormat.short_text(value), Palette.MAGENTA, CALLOUT_FONT_SIZE if _super_ids.has(src) else 0)
-			_log.push_line("%s hits %s for %s." % [_name(src), _name(dst), UiFormat.short_text(value)])
+					# In words and size, never colour alone: a critical hit is larger and ends in "!",
+					# Bleed is smaller and says so.
+					if bleed:
+						_float_text(target, BLEED_NUMBER % UiFormat.short_text(value), Palette.MAGENTA, DODGE_FONT_SIZE)
+					else:
+						_float_text(target, (CRIT_NUMBER if crit else "%s") % UiFormat.short_text(value), Palette.MAGENTA,
+							CALLOUT_FONT_SIZE if crit or _super_ids.has(src) else 0)
+			if crit:
+				_log.push_line("%s lands a critical hit on %s for %s." % [_name(src), _name(dst), UiFormat.short_text(value)])
+			elif chain:
+				_log.push_line("%s's hit chains to %s for %s." % [_name(src), _name(dst), UiFormat.short_text(value)])
+			elif not bleed: # Bleed ticks every second: its numbers show it, the log stays readable.
+				_log.push_line("%s hits %s for %s." % [_name(src), _name(dst), UiFormat.short_text(value)])
+		BattleEvent.BLEED:
+			var bleeder: UnitSlotView = _slots_by_id.get(dst)
+			if bleeder != null:
+				var before := bleeder.bleed
+				bleeder.set_bleed(value)
+				if value > before and Settings.get_bool(Settings.DAMAGE_NUMBERS):
+					_float_text(bleeder, BLEED_CALLOUT % value, Palette.TEXT_2, DODGE_FONT_SIZE)
+				if before == 0 and value > 0:
+					_log.push_line("%s is bleeding." % _name(dst))
+				elif value == 0 and before > 0:
+					_log.push_line("%s stops bleeding." % _name(dst))
 		BattleEvent.SKILL:
 			var user: UnitSlotView = _slots_by_id.get(src)
 			var skill := Data.catalog.find_skill(ev.get(BattleEvent.KEY_DEF, &""))

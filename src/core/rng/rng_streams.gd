@@ -8,6 +8,7 @@ const TARGET: StringName = &"target"
 const HIT: StringName = &"hit"
 const LOOT: StringName = &"loot"
 const ENV: StringName = &"env"
+const CRIT: StringName = &"crit" ## Critical rolls; drawn only by a fighter that has critical chance.
 
 var base_seed: int = 0
 var _streams: Dictionary[StringName, RandomNumberGenerator] = {}

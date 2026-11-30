@@ -141,9 +141,9 @@ func _json_copy(data: Dictionary) -> Dictionary:
 
 # --- Effects are data --------------------------------------------------------------------------
 
-func test_eight_distinct_effects_are_defined_in_data() -> void:
+func test_distinct_effects_are_defined_in_data() -> void:
 	var effects := catalog.artifact_effects
-	check_eq(effects.size(), 8, "eight artifact effects")
+	check_eq(effects.size(), 13, "thirteen artifact effects: eight for stats and rewards, five for the build directions")
 	check(catalog.validate().is_empty(), "the catalog is valid (%s)" % ", ".join(catalog.validate()))
 	check_eq(effects[0].id, Artifacts.LEGACY, "the legacy effect comes first")
 	check_eq(effects[0].kind, ArtifactEffectDef.Kind.DAMAGE_PCT, "the legacy effect is the damage every artifact used to give")
@@ -162,7 +162,7 @@ func test_eight_distinct_effects_are_defined_in_data() -> void:
 		check(def.weight > 0, "%s can be rolled" % def.id)
 		check_eq(Artifacts.effect_line(def), "%s: %s" % [def.display_name, sentence], "%s line is its name and its sentence" % def.id)
 		check(FileAccess.file_exists("res://data/artifact_effects/%s.tres" % def.id), "%s is a data file" % def.id)
-	check_eq(kinds.size(), ArtifactEffectDef.Kind.size(), "every kind of effect is used, each once")
+	check_eq(kinds.size(), ArtifactEffectDef.Kind.size(), "every kind of effect is used")
 
 
 func test_each_effect_changes_what_it_says_and_nothing_else() -> void:
@@ -171,7 +171,9 @@ func test_each_effect_changes_what_it_says_and_nothing_else() -> void:
 		ArtifactEffectDef.Kind.DAMAGE_PCT: "damage", ArtifactEffectDef.Kind.MAX_HP_PCT: "hp", ArtifactEffectDef.Kind.SPEED_PCT: "speed",
 		ArtifactEffectDef.Kind.DODGE: "dodge", ArtifactEffectDef.Kind.START_SHIELD_PCT: "shield", ArtifactEffectDef.Kind.START_ATB_PCT: "atb",
 		ArtifactEffectDef.Kind.GOLD_PCT: "", ArtifactEffectDef.Kind.XP_PCT: "",
+		ArtifactEffectDef.Kind.CRIT_CHANCE: "crit", ArtifactEffectDef.Kind.CRIT_DAMAGE: "critdmg", ArtifactEffectDef.Kind.TRIGGER: "triggers",
 	}
+	var order := PackedStringArray(["damage", "hp", "speed", "dodge", "shield", "atb", "crit", "critdmg", "triggers"])
 	for effect: ArtifactEffectDef in catalog.artifact_effects:
 		var piece := _artifact(&"arc_blade", 30, 500, effect.id)
 		var with := _fighter(piece, def)
@@ -189,8 +191,20 @@ func test_each_effect_changes_what_it_says_and_nothing_else() -> void:
 			changed.append("shield")
 		if with.atb != base.atb:
 			changed.append("atb")
-		var want := PackedStringArray([expected[effect.kind]]) if not expected[effect.kind].is_empty() else PackedStringArray()
+		if with.crit_pct != base.crit_pct:
+			changed.append("crit")
+		if with.crit_damage_pct != base.crit_damage_pct:
+			changed.append("critdmg")
+		if with.triggers.size() != base.triggers.size():
+			changed.append("triggers")
+		# What its kind names, plus critical chance when the effect brings some of its own.
+		var want := PackedStringArray()
+		for field: String in order:
+			if field == expected[effect.kind] or (field == "crit" and effect.crit_pct > 0):
+				want.append(field)
 		check_eq(changed, want, "%s changes only what it names" % effect.id)
+		check_eq(base.crit_pct, 0, "no critical chance without an effect that gives it")
+		check_eq(base.crit_damage_pct, balance.crit_damage_pct, "a critical hit's base damage is the balance's")
 		check(with.power == base.power and with.gear_power == base.gear_power and with.reduction == base.reduction, "%s leaves the rest alone" % effect.id)
 		match effect.kind:
 			ArtifactEffectDef.Kind.DAMAGE_PCT:
@@ -208,6 +222,14 @@ func test_each_effect_changes_what_it_says_and_nothing_else() -> void:
 				check_eq(with.shield, IntMath.apply_pct(with.max_hp, effect.amount), "%s starts behind a shield" % effect.id)
 			ArtifactEffectDef.Kind.START_ATB_PCT:
 				check_eq(with.atb, mini(balance.atb_max, base.atb + IntMath.apply_pct(balance.atb_max, effect.amount)), "%s starts with a fuller gauge" % effect.id)
+			ArtifactEffectDef.Kind.CRIT_CHANCE:
+				check_eq(with.crit_pct, effect.amount + effect.crit_pct, "%s adds critical chance" % effect.id)
+			ArtifactEffectDef.Kind.CRIT_DAMAGE:
+				check_eq(with.crit_damage_pct, balance.crit_damage_pct + effect.amount, "%s adds critical damage" % effect.id)
+				check_eq(with.crit_pct, effect.crit_pct, "%s brings its own critical chance" % effect.id)
+			ArtifactEffectDef.Kind.TRIGGER:
+				check(with.triggers.size() == 1 and with.triggers[0] == effect.trigger, "%s gives the wearer its trigger" % effect.id)
+				check_eq(with.crit_pct, effect.crit_pct, "%s brings the critical chance it says" % effect.id)
 	# Two worn artifacts add up; without a catalog (bare tests) an artifact is the legacy effect.
 	var unit := Unit.new(def.id, 30)
 	unit.gear[WEAPON] = _artifact(&"arc_blade", 30, 510, &"overcharge")
@@ -290,7 +312,7 @@ func test_effect_rolls_leave_the_loot_stream_alone() -> void:
 	var bare := catalog.duplicate() as Catalog
 	var none: Array[ArtifactEffectDef] = []
 	bare.artifact_effects = none
-	check_eq(catalog.artifact_effects.size(), 8, "the real catalog keeps its effects")
+	check_eq(catalog.artifact_effects.size(), 13, "the real catalog keeps its effects")
 	var a := make_state(first_ids(1), 30, 50, 4242)
 	var b := make_state(first_ids(1), 30, 50, 4242)
 	a.ascension.count = 6
