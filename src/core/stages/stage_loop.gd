@@ -85,10 +85,11 @@ func _start_battle() -> void:
 	var fighters: Array[Combatant] = []
 	var hp_pct := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP)
 	var damage_pct := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE)
+	var doctrine := Doctrines.chosen(state, catalog)
 	for slot: int in state.party.size():
 		var unit := state.roster[state.party[slot]]
 		var def := catalog.find_unit(unit.def_id)
-		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct, catalog))
+		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct, catalog, doctrine))
 	_mythic = MythicRules.roll(state, catalog, balance)
 	var enemies: Array[Combatant] = []
 	if _mythic != null:

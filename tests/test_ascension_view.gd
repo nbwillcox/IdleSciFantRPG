@@ -311,8 +311,12 @@ func test_cancel_and_escape_change_nothing() -> void:
 	var gains := (confirm.get(&"_gains") as VBoxContainer)
 	check_eq((gains.get_child(0) as Label).text, "+3 Rift Shards", "it shows the real reward")
 	var resets := confirm.get(&"_resets") as VBoxContainer
-	check_eq((resets.get_child(0) as Label).text, "Unit levels and XP: every unit restarts at level %d" % RiftPerks.run_start_level(state, catalog, balance), "levels reset to the perk's start")
-	check_eq((resets.get_child(2) as Label).text, "Stage: the new run starts at stage %d" % RiftPerks.run_start_stage(state, catalog, balance), "stage resets to the perk's start")
+	var start_level := RiftPerks.run_start_level(state, catalog, balance)
+	var lost := state.roster.size() * (balance.ascension_min_level - start_level)
+	check_eq((resets.get_child(0) as Label).text, "Levels: %d units restart at level %d. %d levels lost in all; the highest was %d." % [
+		state.roster.size(), start_level, lost, balance.ascension_min_level], "levels reset to the perk's start, in numbers")
+	var start_stage := RiftPerks.run_start_stage(state, catalog, balance)
+	check_eq((resets.get_child(2) as Label).text, "Stage: from stage 40 back to stage %d (%d stages)." % [start_stage, 40 - start_stage], "stage resets to the perk's start, in numbers")
 	check(_label(confirm, &"_keeps").text.begins_with("Roster"), "what stays")
 	check(_label(confirm, &"_artifacts").text.begins_with("Artifacts reset"), "the artifact rule before ascension V")
 	_click(confirm.cancel_button())

@@ -1,27 +1,40 @@
 class_name AscendConfirm
 extends OverlayPanel
-## Confirms an ascension (ARCHITECTURE.md section 8): what it pays, what resets (with where the
-## new run starts, from RiftPerks), what stays, and the artifact rule in force (worn artifacts
-## reset before keep_artifacts_ascensions; from then on they stay and the bag's artifacts and junk
-## sell first, with the figure). Confirm calls Game.ascend() once (a second press does nothing)
-## and emits ascended; Cancel, Esc, or B close it and change nothing. Keys start on Cancel.
-## The Ascension chamber adds it beside itself in Overlays on first use.
+## Confirms an ascension (ARCHITECTURE.md section 8), in plain numbers: what it pays, what is
+## lost (how many levels, stages, and pieces, and whether any of them are artifacts or
+## protected), what stays, and the artifact rule in force (worn artifacts reset before
+## keep_artifacts_ascensions; from then on they stay and the bag's artifacts and junk sell
+## first, with the figure). Every figure is read from one AscensionPlan (Game.ascension_plan),
+## the same plan Game.ascend() then applies, so what is shown is what happens.
+##
+## Confirm ascends once: it hands Game.ascend() the signature of the plan on screen, and a
+## second press, or a run that changed since the figures were drawn, does nothing (the dialog
+## then shows the new figures to confirm again). Cancel, Esc, or B close it and change nothing.
+## Keys start on Cancel. The Ascension chamber adds it beside itself in Overlays on first use.
 
 signal ascended
 
-const FRAME: Vector2 = Vector2(980, 760)
+const FRAME: Vector2 = Vector2(1040, 840)
 const HEIGHT_SHARE: float = 0.9
 const TITLE_TEXT: String = "CONFIRM ASCENSION"
 const GAIN_SHARDS: String = "+%s Rift Shards"
 const GAIN_STATS: String = "All stats %s  to  %s"
 const GAIN_XP: String = "XP bonus %s  to  %s"
-const GAIN_SALE: String = "+%s gold from selling %d bag piece%s first"
-const RESET_LEVELS: String = "Unit levels and XP: every unit restarts at level %d"
-const RESET_GEAR: String = "Gear: every worn piece and everything in the bag"
-const RESET_GEAR_KEEPING: String = "Gear: everything but worn artifacts; the bag is emptied"
-const RESET_STAGE: String = "Stage: the new run starts at stage %d"
-const KEEPS_TEXT: String = "Roster, environments, gold, upgrades, Rift Perks and shards, and every ascension bonus."
-const KEEPS_KEEPING_TEXT: String = "Roster, worn artifacts, environments, gold, upgrades, Rift Perks and shards, and every ascension bonus."
+const GAIN_HELD: String = "Rift Shards on hand: %s  to  %s"
+const GAIN_SALE: String = "+%s gold from selling %d bag piece%s first (gold: %s  to  %s)"
+const RESET_LEVELS: String = "Levels: %d unit%s restart at level %d. %s level%s lost in all; the highest was %d."
+const RESET_GEAR: String = "Gear: %d worn piece%s and %d bag piece%s are lost."
+const RESET_GEAR_NONE: String = "Gear: no piece is lost."
+const RESET_ARTIFACTS: String = "Of those, %d %s."
+const RESET_PROTECTED: String = "Protection does not survive an ascension: %d protected piece%s %s lost too."
+const SOLD_PROTECTED: String = "%d protected bag piece%s %s sold with the rest."
+const RESET_STAGE: String = "Stage: from stage %s back to stage %d (%s stage%s)."
+const KEEPS_TEXT: String = "Roster: %d unit%s  ·  Gold: %s  ·  Upgrade levels: %s  ·  Rift Perk ranks: %s  ·  Environments: %d  ·  Every ascension bonus"
+const KEEPS_WORN: String = "  ·  Worn pieces that stay: %d"
+const KEEPS_RELICS: String = "  ·  Bag relics: %d"
+const KEEPS_DOCTRINE: String = "  ·  Doctrine: %s"
+const CHANGED_TITLE: String = "THE RUN CHANGED"
+const CHANGED_TEXT: String = "Something changed while this was open, so nothing happened. These are the new figures: confirm again."
 const ARTIFACTS_LATER: String = "Artifacts reset with the rest of your gear. Keeping worn artifacts starts once you have ascended %d times (%d so far)."
 const ARTIFACTS_KEEP: String = "Worn artifacts stay on their units. %s"
 const SALE_TEXT: String = "First, %d bag piece%s (artifacts and junk) sell for %s gold."
@@ -37,7 +50,10 @@ var _keeps: Label
 var _artifacts: Label
 var _cancel: Button
 var _confirm: Button
+var _changed: PanelContainer
 var _done: bool = false
+## The signature of the plan on screen (AscensionPlan.signature): what Confirm agrees to.
+var _shown: String = ""
 
 
 func title() -> String:
@@ -103,11 +119,16 @@ func build() -> void:
 	note_row.add_child(_artifacts)
 	note.add_child(note_row)
 	body.add_child(note)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(spacer)
+	_changed = RiftKit.notice("warning.svg", Palette.RIFT_AMBER)
+	_changed.name = "Changed"
+	RiftKit.set_notice(_changed, "warning.svg", Palette.RIFT_AMBER, CHANGED_TITLE, CHANGED_TEXT)
+	_changed.visible = false
+	body.add_child(_changed)
+	# Cancel and Confirm sit under the scrolling figures, outside them: however long the list
+	# of what is lost, the two buttons stay in view and cover none of it.
 	var actions := flow_box(Flow.STACK_NARROW, 16)
-	body.add_child(actions)
+	actions.name = "Actions"
+	(body.get_parent().get_parent() as Control).add_child(actions)
 	_cancel = Button.new()
 	_cancel.name = "Cancel"
 	_cancel.text = CANCEL_TEXT
@@ -137,55 +158,97 @@ func apply_layout() -> void:
 
 func open() -> void:
 	_done = false
+	_changed.visible = false
 	super.open()
 
 
+## The signature of the plan on screen (for tests).
+func shown_signature() -> String:
+	return _shown
+
+
 func refresh() -> void:
-	var state := Game.state
 	var b := Data.balance
-	var catalog := Data.catalog
-	var count := state.ascension.count
-	var ready := AscensionRules.can_ascend(state, b)
-	_from.text = RiftStyle.roman(count)
-	_to.text = RiftStyle.roman(count + 1)
-	var keeping := Selling.keeps_artifacts(state, b)
-	var sale := Selling.ascension_sale(state, catalog, b)
-	var sale_gold := Selling.total_value(sale, catalog, b)
-	var gains: Array[String] = [GAIN_SHARDS % UiFormat.short_text(RiftPerks.shards_for_ascending(state, b)),
-		GAIN_STATS % [_pct(AscensionRules.stat_pct(count, b)), _pct(AscensionRules.stat_pct(count + 1, b))],
-		GAIN_XP % [_pct(AscensionRules.xp_pct(count, b)), _pct(AscensionRules.xp_pct(count + 1, b))]]
-	if keeping and not sale.is_empty():
-		gains.append(GAIN_SALE % [UiFormat.short_text(sale_gold), sale.size(), "" if sale.size() == 1 else "s"])
-	_fill(_gains, gains)
-	var resets: Array[String] = [RESET_LEVELS % RiftPerks.run_start_level(state, catalog, b),
-		RESET_GEAR_KEEPING if keeping else RESET_GEAR,
-		RESET_STAGE % RiftPerks.run_start_stage(state, catalog, b)]
-	_fill(_resets, resets)
-	_keeps.text = KEEPS_KEEPING_TEXT if keeping else KEEPS_TEXT
-	if keeping:
-		var sold := SALE_TEXT % [sale.size(), "" if sale.size() == 1 else "s", UiFormat.short_text(sale_gold)] if not sale.is_empty() else NO_SALE_TEXT
+	# One plan: every figure below is read from it, and Confirm applies this very plan.
+	var plan := Game.ascension_plan()
+	_shown = plan.signature()
+	_from.text = RiftStyle.roman(plan.from_count)
+	_to.text = RiftStyle.roman(plan.to_count)
+	_fill(_gains, gain_lines(plan))
+	_fill(_resets, loss_lines(plan))
+	_keeps.text = keep_line(plan)
+	if plan.keeps_artifacts:
+		var sold := SALE_TEXT % [plan.bag_sold.size(), "" if plan.bag_sold.size() == 1 else "s", UiFormat.short_text(plan.sale_gold)] \
+			if not plan.bag_sold.is_empty() else NO_SALE_TEXT
 		_artifacts.text = ARTIFACTS_KEEP % sold
 	else:
-		_artifacts.text = ARTIFACTS_LATER % [b.keep_artifacts_ascensions, count]
-	_confirm.disabled = not ready or _done
-	_confirm.accessibility_description = "Resets this run and pays %s Rift Shards." % UiFormat.int_text(RiftPerks.shards_for_ascending(state, b))
+		_artifacts.text = ARTIFACTS_LATER % [b.keep_artifacts_ascensions, plan.from_count]
+	_confirm.disabled = not plan.allowed or _done
+	_confirm.accessibility_description = "Resets this run and pays %s Rift Shards." % UiFormat.int_text(plan.shards)
 
 
-## Ascends once: the first press locks the button; the rules check the level again.
+## What the ascension pays, one line each.
+static func gain_lines(plan: AscensionPlan) -> Array[String]:
+	var out: Array[String] = [GAIN_SHARDS % UiFormat.short_text(plan.shards),
+		GAIN_HELD % [UiFormat.short_text(plan.shards_after - plan.shards), UiFormat.short_text(plan.shards_after)],
+		GAIN_STATS % [_pct(plan.stat_pct_from), _pct(plan.stat_pct_to)],
+		GAIN_XP % [_pct(plan.xp_pct_from), _pct(plan.xp_pct_to)]]
+	if not plan.bag_sold.is_empty():
+		out.append(GAIN_SALE % [UiFormat.short_text(plan.sale_gold), plan.bag_sold.size(), "" if plan.bag_sold.size() == 1 else "s",
+			UiFormat.short_text(plan.gold_kept), UiFormat.short_text(plan.gold_after)])
+	return out
+
+
+## What the ascension takes, in numbers: levels, stages, pieces, and of those the artifacts
+## and the protected ones.
+static func loss_lines(plan: AscensionPlan) -> Array[String]:
+	var out: Array[String] = [RESET_LEVELS % [plan.units, "" if plan.units == 1 else "s", plan.start_level,
+		UiFormat.int_text(plan.levels_lost), "" if plan.levels_lost == 1 else "s", plan.highest_level]]
+	if plan.pieces_lost() > 0:
+		var gear := RESET_GEAR % [plan.worn_lost.size(), "" if plan.worn_lost.size() == 1 else "s",
+			plan.bag_lost.size(), "" if plan.bag_lost.size() == 1 else "s"]
+		if plan.artifacts_lost > 0:
+			gear += " " + RESET_ARTIFACTS % [plan.artifacts_lost, "is an artifact" if plan.artifacts_lost == 1 else "are artifacts"]
+		out.append(gear)
+	else:
+		out.append(RESET_GEAR_NONE)
+	var stages := plan.stages_lost()
+	out.append(RESET_STAGE % [UiFormat.int_text(plan.stage_from), plan.start_stage, UiFormat.int_text(stages), "" if stages == 1 else "s"])
+	if plan.protected_lost > 0:
+		out.append(RESET_PROTECTED % [plan.protected_lost, "" if plan.protected_lost == 1 else "s", "is" if plan.protected_lost == 1 else "are"])
+	if plan.protected_sold > 0:
+		out.append(SOLD_PROTECTED % [plan.protected_sold, "" if plan.protected_sold == 1 else "s", "is" if plan.protected_sold == 1 else "are"])
+	return out
+
+
+## What stays, with its figures.
+static func keep_line(plan: AscensionPlan) -> String:
+	var out := KEEPS_TEXT % [plan.units, "" if plan.units == 1 else "s", UiFormat.short_text(plan.gold_kept),
+		UiFormat.int_text(plan.upgrade_levels), UiFormat.int_text(plan.perk_ranks), plan.environments]
+	if not plan.worn_kept.is_empty():
+		out += KEEPS_WORN % plan.worn_kept.size()
+	if not plan.bag_kept.is_empty():
+		out += KEEPS_RELICS % plan.bag_kept.size()
+	var doctrine := Data.catalog.find_doctrine(plan.doctrine)
+	if doctrine != null:
+		out += KEEPS_DOCTRINE % doctrine.display_name
+	return out
+
+
+## Ascends once, on the plan shown: the first press locks the button, and Game.ascend refuses a
+## plan that is no longer the run's. Then the new figures show, to be confirmed again.
 func _on_confirm() -> void:
 	if _done:
 		return
-	if not AscensionRules.can_ascend(Game.state, Data.balance):
-		refresh()
-		return
 	_done = true
 	_confirm.disabled = true
-	var before := Game.state.ascension.count
-	Game.ascend()
-	var ok := Game.state.ascension.count == before + 1
+	if not Game.ascend(_shown):
+		_done = false
+		_changed.visible = AscensionRules.can_ascend(Game.state, Data.balance)
+		refresh()
+		return
 	close()
-	if ok:
-		ascended.emit()
+	ascended.emit()
 
 
 func _section(word: String, file: String, token: StringName) -> VBoxContainer:

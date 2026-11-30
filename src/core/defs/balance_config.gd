@@ -200,6 +200,7 @@ extends Resource
 @export var bleed_duration_ticks: int = 0 ## How long Bleed lasts after its newest stack.
 @export var bleed_interval_ticks: int = 0 ## Bleed deals its damage once every this many ticks.
 @export var trigger_depth_max: int = 0 ## A hit made by a trigger is one deeper; nothing fires at this depth.
+@export var doctrine_unlock_ascensions: int = 0 ## From this many ascensions a save may choose its doctrine (Doctrines).
 @export var log_lines: int = 0
 @export var hp_warn_pct: int = 0 ## HP bar turns amber below this.
 @export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.
@@ -307,6 +308,8 @@ func validate() -> PackedStringArray:
 		problems.append("chain_max_bounces must be >= 0")
 	if bleed_max_stacks < 1 or bleed_duration_ticks < 1 or bleed_interval_ticks < 1:
 		problems.append("bleed_max_stacks, bleed_duration_ticks, and bleed_interval_ticks must be >= 1")
+	if doctrine_unlock_ascensions < 0:
+		problems.append("doctrine_unlock_ascensions must be >= 0")
 	if trigger_depth_max < 1 or trigger_depth_max > 3:
 		problems.append("trigger_depth_max must be 1..3: triggers must stop")
 	if growth_per_level == null or enemy_growth_per_stage == null:

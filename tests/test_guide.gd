@@ -257,7 +257,7 @@ func test_the_objective_follows_the_run() -> void:
 	for unit: Unit in state.roster:
 		unit.level = balance.ascension_min_level
 	check_eq(_objective_id(state), Guide.FIRST_ASCENSION, "then ascending")
-	check_eq(str(Guide.objective(state, catalog, balance)[Guide.KEY_TEXT]), "Ascend: 2x speed, Blitz", "naming what it unlocks")
+	check_eq(str(Guide.objective(state, catalog, balance)[Guide.KEY_TEXT]), "Ascend: 2x speed, Blitz, a Doctrine", "naming what it unlocks")
 	state.run_best_stage = 200
 	AscensionRules.ascend(state, balance, catalog)
 	check(state.shards > 0, "the ascension paid shards")
@@ -306,7 +306,7 @@ func test_the_next_buy_is_the_cheapest_purchase() -> void:
 
 
 func test_the_next_unlock_names_only_what_exists() -> void:
-	var expected := {1: ["2x speed", "Blitz"], 2: ["4x speed", "Auto blitz"], 3: ["Auto-sell", "Artifacts"], 5: ["Artifact keeping"]}
+	var expected := {1: ["2x speed", "Blitz", "a Doctrine"], 2: ["4x speed", "Auto blitz"], 3: ["Auto-sell", "Artifacts"], 5: ["Artifact keeping"]}
 	var state := _fresh()
 	for count: int in 7:
 		state.ascension.count = count
@@ -331,7 +331,7 @@ func test_the_next_unlock_names_only_what_exists() -> void:
 	moved.blitz_unlock_ascensions = 4
 	moved.blitz_auto_ascensions = 4
 	check_eq(Array(Guide.unlocks_at(4, catalog, moved)), ["Blitz", "Auto blitz"], "the names follow the data, not a list")
-	check_eq(Array(Guide.unlocks_at(1, catalog, moved)), ["2x speed"], "and leave where the data moved them from")
+	check_eq(Array(Guide.unlocks_at(1, catalog, moved)), ["2x speed", "a Doctrine"], "and leave where the data moved them from")
 
 
 func _at(ascensions: int) -> GameState:
@@ -404,7 +404,7 @@ func test_the_strip_shows_the_objective_and_the_next_strip() -> void:
 	check_eq(guide.objective_text(), "Win your first battle", "the objective, in one line")
 	check_eq(guide.buy_text(), "Reinforced Plating Lv 1 60", "the next buy and its price")
 	check_eq(guide.buy_fraction(), 0.0, "its meter starts empty")
-	check_eq(guide.unlock_text(), "Ascension 1: 2x speed, Blitz", "the next unlock, by name")
+	check_eq(guide.unlock_text(), "Ascension 1: 2x speed, Blitz, a Doctrine", "the next unlock, by name")
 	check_eq(guide.unlock_count_text(), "Lv 1 / %d" % balance.ascension_min_level, "with the level it needs")
 	check_eq(guide.hint_id(), &"", "no hint when none is due")
 	state.gold = 30

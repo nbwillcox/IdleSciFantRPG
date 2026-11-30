@@ -6,8 +6,9 @@ extends RefCounted
 ## Level scores plus gear bonuses, then the ascension bonus on every stat, then permanent
 ## upgrade bonuses on max HP and damage.
 static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: BalanceConfig,
-		hp_bonus_pct: int = 0, damage_bonus_pct: int = 0, catalog: Catalog = null) -> Combatant:
+		hp_bonus_pct: int = 0, damage_bonus_pct: int = 0, catalog: Catalog = null, doctrine: DoctrineDef = null) -> Combatant:
 	var gear := GearMath.totals(unit, b, catalog)
+	Doctrines.add_to(gear, doctrine) # The save's permanent choice reaches every active unit.
 	var bonus_pct := AscensionRules.stat_pct(ascensions, b)
 	var scores := Progression.abilities_at_level(def.abilities, unit.level, b)
 	for ability: AbilityBlock.Ability in AbilityBlock.ALL:

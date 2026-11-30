@@ -87,6 +87,11 @@ static func add_to(totals: GearMath.Totals, item: GearItem, catalog: Catalog, b:
 	if def == null:
 		totals.damage_pct += b.artifact_damage_pct
 		return
+	add_effect(totals, def)
+
+
+## Adds one effect to a unit's totals: an artifact's own, or one a doctrine gives (Doctrines).
+static func add_effect(totals: GearMath.Totals, def: ArtifactEffectDef) -> void:
 	totals.crit_pct += def.crit_pct
 	match def.kind:
 		ArtifactEffectDef.Kind.CRIT_CHANCE:

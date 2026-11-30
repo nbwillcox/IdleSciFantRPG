@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DoctrineDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/doctrine_def.gd" id="1_doctrine"]
+[ext_resource type="Script" path="res://src/core/defs/artifact_effect_def.gd" id="2_effect"]
+[ext_resource type="Script" path="res://src/core/defs/trigger_def.gd" id="3_trigger"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_effect")
+id = &"precision_edge"
+display_name = "Precision"
+kind = 8
+amount = 20
+weight = 0
+crit_pct = 0
+
+[sub_resource type="Resource" id="trigger_1"]
+script = ExtResource("3_trigger")
+when = 1
+does = 0
+pct = 50
+count = 2
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_effect")
+id = &"precision_arc"
+display_name = "Precision"
+kind = 10
+amount = 50
+weight = 0
+crit_pct = 0
+trigger = SubResource("trigger_1")
+
+[resource]
+script = ExtResource("1_doctrine")
+id = &"precision"
+display_name = "Precision"
+motto = "Strike true: critical hits that leap from enemy to enemy."
+effects = Array[ExtResource("2_effect")]([SubResource("effect_0"), SubResource("effect_1")])

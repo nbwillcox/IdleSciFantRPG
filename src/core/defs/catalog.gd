@@ -13,6 +13,7 @@ extends Resource
 @export var upgrades: Array[UpgradeDef] = [] ## Permanent upgrade tracks, in menu order.
 @export var perks: Array[RiftPerkDef] = [] ## Rift Perks bought with shards, in menu order.
 @export var mythic_roster: MythicRoster ## The two mythic bosses, their relics and powers (MythicRules).
+@export var doctrines: Array[DoctrineDef] = [] ## The permanent choice (Doctrines); one may be chosen per save.
 @export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
 
@@ -33,6 +34,13 @@ func find_gear(id: StringName) -> GearDef:
 		if def.id == id:
 			return def
 	return MythicRules.find_relic(self, id)
+
+
+func find_doctrine(id: StringName) -> DoctrineDef:
+	for def: DoctrineDef in doctrines:
+		if def.id == id:
+			return def
+	return null
 
 
 func find_artifact_effect(id: StringName) -> ArtifactEffectDef:
@@ -183,4 +191,15 @@ func validate() -> PackedStringArray:
 			problems.append("artifact effect %s: a TRIGGER effect needs a trigger, and only it has one" % def.id)
 		if def.trigger != null and not def.trigger.is_valid():
 			problems.append("artifact effect %s: its trigger needs pct > 0 and count >= 1" % def.id)
+	var doctrine_ids := {}
+	for def: DoctrineDef in doctrines:
+		if def.id == &"" or doctrine_ids.has(def.id) or def.display_name.is_empty() or def.effects.is_empty():
+			problems.append("doctrine %s needs a unique id, a name, and at least one effect" % def.id)
+		doctrine_ids[def.id] = true
+		for effect: ArtifactEffectDef in def.effects:
+			if effect == null or effect.amount <= 0 or (effect.kind == ArtifactEffectDef.Kind.TRIGGER) != (effect.trigger != null) \
+					or (effect.trigger != null and not effect.trigger.is_valid()):
+				problems.append("doctrine %s has an effect with no amount or a bad trigger" % def.id)
+			elif effect.kind == ArtifactEffectDef.Kind.GOLD_PCT or effect.kind == ArtifactEffectDef.Kind.XP_PCT:
+				problems.append("doctrine %s: doctrine effects are battle effects (gold and XP stay with artifacts)" % def.id)
 	return problems

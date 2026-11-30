@@ -31,6 +31,9 @@ var hints_seen: Dictionary[StringName, bool] = {}
 ## each effect this save has ever found. About discovery, not ownership: nothing is taken out
 ## when a piece is sold, replaced, or lost to an ascension.
 var journal_bases: Dictionary[StringName, int] = {}
+## The doctrine this save chose (Doctrines): permanent, kept through every ascension. Empty
+## until the player chooses one.
+var doctrine: StringName = &""
 var journal_effects: Dictionary[StringName, int] = {}
 
 
@@ -78,6 +81,7 @@ func to_dict() -> Dictionary:
 		"run_start_stage": run_start_stage, "run_best_stage": run_best_stage, "records": _records_dict(),
 		"rng_states": rng.to_dict(), "hints_seen": _names(hints_seen),
 		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
+		"doctrine": String(doctrine),
 	}
 
 
@@ -126,6 +130,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	var effects: Dictionary = journal.get("effects", {}) if journal.get("effects") is Dictionary else {}
 	for id: Variant in effects:
 		state.journal_effects[StringName(str(id))] = int(effects[id])
+	state.doctrine = StringName(str(d.get("doctrine", "")))
 	return state
 
 

@@ -62,6 +62,12 @@ const READY_TEXT: String = "Ready. You will confirm before anything resets."
 const DETAILS_SHOW: String = "SHOW WHAT RESETS"
 const DETAILS_HIDE: String = "HIDE DETAILS"
 const ASCEND_ICON: String = "ascend.svg"
+const DOCTRINE_CHOOSE: String = "DOCTRINE: CHOOSE ONE"
+const DOCTRINE_CHOSEN: String = "DOCTRINE: %s"
+const DOCTRINE_LOCKED: String = "DOCTRINE: ASCENSION %d"
+const DOCTRINE_CHOOSE_TIP: String = "Choose your squad's doctrine: one permanent choice that changes how every unit fights."
+const DOCTRINE_CHOSEN_TIP: String = "Your doctrine, chosen for good: %s"
+const DOCTRINE_LOCKED_TIP: String = "Doctrines open at Ascension %d. One permanent choice that changes how every unit fights; you can read them now."
 const LOCK_ICON: String = "lock.svg"
 
 var _shade: ColorRect
@@ -121,6 +127,9 @@ var _reason_lock: TextureRect
 var _footer: HBoxContainer
 var _lore: Label
 var _confirm_panel: AscendConfirm
+var _doctrine_button: Button
+var _doctrine_panel: DoctrinePanel
+var _perks_head: HBoxContainer
 var _breath: float = 0.0
 
 
@@ -165,6 +174,19 @@ func confirm_panel() -> AscendConfirm:
 		get_parent().add_child(_confirm_panel)
 		_confirm_panel.ascended.connect(close)
 	return _confirm_panel
+
+
+## The doctrine dialog (made on first use, beside this panel in Overlays).
+func doctrine_panel() -> DoctrinePanel:
+	if _doctrine_panel == null:
+		_doctrine_panel = DoctrinePanel.new()
+		_doctrine_panel.name = "DoctrinePanel"
+		get_parent().add_child(_doctrine_panel)
+	return _doctrine_panel
+
+
+func doctrine_button() -> Button:
+	return _doctrine_button
 
 
 func card(id: StringName) -> PerkCard:
@@ -293,7 +315,18 @@ func _build_perks() -> void:
 	words.add_child(RiftStyle.text(PERKS_SUBTITLE, RiftStyle.BODY, 20, RiftStyle.color(Palette.RIFT_TEXT_2)))
 	head.add_child(words)
 	head.add_child(RiftStyle.rule(false, 0.8))
+	_perks_head = head
 	_perks_col.add_child(head)
+	# The one permanent choice sits with the permanent perks: beside their heading on desktop,
+	# on its own line under it on the mobile layout.
+	_doctrine_button = Button.new()
+	_doctrine_button.name = "Doctrine"
+	_doctrine_button.set_meta(UiNav.KEY_META, "doctrine")
+	_doctrine_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	RiftStyle.style_button(_doctrine_button, Palette.RIFT_VIOLET, 18)
+	Layout.set_min(_doctrine_button, Vector2(0, 46))
+	_doctrine_button.pressed.connect(_on_doctrine_pressed)
+	head.add_child(_doctrine_button)
 	_grid = GridContainer.new()
 	_grid.columns = 3
 	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -561,6 +594,11 @@ func apply_layout() -> void:
 		head.move_child(_meta, -1)
 		head.move_child(close_button(), -1)
 	_strip.visible = mobile
+	var doctrine_home: Control = _perks_col if mobile else _perks_head
+	if _doctrine_button.get_parent() != doctrine_home:
+		_doctrine_button.reparent(doctrine_home, false)
+	if mobile:
+		_perks_col.move_child(_doctrine_button, _perks_head.get_index() + 1)
 	_columns.vertical = mobile
 	_columns.add_theme_constant_override(&"separation", 20 if mobile else COLUMN_GAP)
 	_columns.move_child(_summary_col, 0 if mobile else _columns.get_child_count() - 1)
@@ -608,6 +646,8 @@ func open() -> void:
 func close() -> void:
 	if _confirm_panel != null and _confirm_panel.visible:
 		_confirm_panel.close()
+	if _doctrine_panel != null and _doctrine_panel.visible:
+		_doctrine_panel.close()
 	set_process(false)
 	super.close()
 
@@ -628,6 +668,7 @@ func content_key() -> String:
 	for value: int in [state.ascension.count, state.shards, state.highest_level(), state.best_stage,
 			state.run_start_stage, state.run_best_stage]:
 		parts.append(str(value))
+	parts.append(String(state.doctrine))
 	for def: RiftPerkDef in Data.catalog.perks:
 		parts.append(str(RiftPerks.level(state, def.id)))
 	if Selling.keeps_artifacts(state, b):
@@ -669,6 +710,18 @@ func refresh() -> void:
 	_button.tooltip_text = _reason.text
 	_button.accessibility_description = _reason.text
 	_lore.text = Game.ascension_lore(count + 1)
+	var doctrine := Doctrines.chosen(state, catalog)
+	if doctrine != null:
+		_doctrine_button.text = DOCTRINE_CHOSEN % doctrine.display_name.to_upper()
+		_doctrine_button.tooltip_text = DOCTRINE_CHOSEN_TIP % " ".join(Doctrines.effect_lines(doctrine))
+	elif Doctrines.is_unlocked(state, b):
+		_doctrine_button.text = DOCTRINE_CHOOSE
+		_doctrine_button.tooltip_text = DOCTRINE_CHOOSE_TIP
+	else:
+		_doctrine_button.text = DOCTRINE_LOCKED % b.doctrine_unlock_ascensions
+		_doctrine_button.tooltip_text = DOCTRINE_LOCKED_TIP % b.doctrine_unlock_ascensions
+	_doctrine_button.accessibility_name = _doctrine_button.text.capitalize()
+	_doctrine_button.accessibility_description = _doctrine_button.tooltip_text
 	for def: RiftPerkDef in catalog.perks:
 		_cards[def.id].refresh(state, catalog, b)
 
@@ -723,6 +776,12 @@ func _on_ascend_pressed() -> void:
 		refresh()
 		return
 	confirm_panel().open()
+
+
+## Opens the doctrine dialog: to choose (once unlocked), or to read what is locked or chosen.
+func _on_doctrine_pressed() -> void:
+	Audio.play_sfx(&"click")
+	doctrine_panel().open()
 
 
 func _on_details_toggled(on: bool) -> void:

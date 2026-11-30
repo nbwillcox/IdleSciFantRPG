@@ -208,6 +208,8 @@ static func unlocks_at(n: int, catalog: Catalog, b: BalanceConfig) -> PackedStri
 			out.append("%dx speed" % b.speed_options[index])
 	if b.blitz_unlock_ascensions == n:
 		out.append("Blitz")
+	if b.doctrine_unlock_ascensions == n:
+		out.append("a Doctrine")
 	if b.blitz_auto_ascensions == n:
 		out.append("Auto blitz")
 	if b.auto_sell_ascensions == n:
@@ -224,6 +226,7 @@ static func unlocks_at(n: int, catalog: Catalog, b: BalanceConfig) -> PackedStri
 ## The last ascension that unlocks anything.
 static func last_unlock_ascension(catalog: Catalog, b: BalanceConfig) -> int:
 	var last: int = maxi(maxi(b.blitz_unlock_ascensions, b.blitz_auto_ascensions), maxi(b.auto_sell_ascensions, b.keep_artifacts_ascensions))
+	last = maxi(last, b.doctrine_unlock_ascensions)
 	for index: int in b.speed_options.size():
 		last = maxi(last, SpeedRules.unlock_at(index, b))
 	for rarity: RarityDef in catalog.rarities:

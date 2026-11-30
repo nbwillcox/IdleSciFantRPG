@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DoctrineDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/doctrine_def.gd" id="1_doctrine"]
+[ext_resource type="Script" path="res://src/core/defs/artifact_effect_def.gd" id="2_effect"]
+[ext_resource type="Script" path="res://src/core/defs/trigger_def.gd" id="3_trigger"]
+
+[sub_resource type="Resource" id="trigger_0"]
+script = ExtResource("3_trigger")
+when = 0
+does = 1
+pct = 10
+count = 1
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_effect")
+id = &"attrition_wound"
+display_name = "Attrition"
+kind = 10
+amount = 10
+weight = 0
+crit_pct = 0
+trigger = SubResource("trigger_0")
+
+[resource]
+script = ExtResource("1_doctrine")
+id = &"attrition"
+display_name = "Attrition"
+motto = "Bleed them: every hit leaves a wound that keeps cutting."
+effects = Array[ExtResource("2_effect")]([SubResource("effect_0")])

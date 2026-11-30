@@ -84,6 +84,8 @@ var _cover_left: float = 0.0
 var _beats: BeatQueue = BeatQueue.new()
 ## Ticks wait until every event so far has been shown (a boss battle's start, a boss win).
 var _wait_for_show: bool = false
+## True while an ascension is being applied: a second call in that time does nothing.
+var _ascending: bool = false
 
 
 func _ready() -> void:
@@ -521,16 +523,29 @@ func buy_perk(id: StringName) -> RiftPerks.Result:
 	return result
 
 
-func ascend() -> void:
-	if not AscensionRules.can_ascend(state, Data.balance):
-		return
+## What ascending now would do, in plain numbers (AscensionRules.plan): what a confirmation
+## shows, and what ascend() then applies.
+func ascension_plan() -> AscensionPlan:
+	return AscensionRules.plan(state, Data.balance, Data.catalog)
+
+
+## Ascends once. `expected` is the signature of the plan the player confirmed
+## (AscensionPlan.signature): when the run no longer matches it (a second press of the same
+## confirmation, or loot that landed meanwhile), nothing happens and this returns false. An
+## empty `expected` ascends on the current plan (dev tools). The ascension itself is one
+## transaction: plan, apply, save.
+func ascend(expected: String = "") -> bool:
+	if _ascending:
+		return false
+	var made := ascension_plan()
+	if not made.allowed or (not expected.is_empty() and made.signature() != expected):
+		return false
+	_ascending = true
 	stop_blitz() # A rush ends with its run.
-	# What ascending sells (from keep_artifacts_ascensions), measured before it happens.
-	var sale := Selling.ascension_sale(state, Data.catalog, Data.balance)
-	var sale_gold := Selling.total_value(sale, Data.catalog, Data.balance)
-	var shards := AscensionRules.ascend(state, Data.balance, Data.catalog)
-	if shards < 0:
-		return
+	AscensionRules.apply(state, made)
+	var shards := made.shards
+	var sale := made.bag_sold
+	var sale_gold := made.sale_gold
 	loop.outbox.clear()
 	release_hold()
 	_wait_for_show = false
@@ -542,6 +557,18 @@ func ascend() -> void:
 	_flush()
 	Events.state_changed.emit()
 	SaveService.save_now()
+	_ascending = false
+	return true
+
+
+## Chooses the save's doctrine, once and for good (Doctrines), and saves at once. It takes
+## effect from the next battle. Returns false when it may not be chosen.
+func choose_doctrine(id: StringName) -> bool:
+	if not Doctrines.choose(state, id, Data.catalog, Data.balance):
+		return false
+	Events.state_changed.emit()
+	SaveService.save_now()
+	return true
 
 
 ## Starts a blitz rush to the next boss, or stops the one running (the BLITZ button). Stopping

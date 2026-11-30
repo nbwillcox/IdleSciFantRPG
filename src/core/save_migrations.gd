@@ -19,8 +19,10 @@ extends RefCounted
 ##    always done (+15% damage). "journal" counts the artifacts found per gear base and per
 ##    effect; an older run's starts from the artifacts it owns. Pieces gain "protected", absent
 ##    (false) on everything an older run has.
+## 5  Doctrines: "doctrine" names the one permanent choice a save has made. An older run has
+##    made none (""), and may choose once it has ascended doctrine_unlock_ascensions times.
 
-const CURRENT: int = 4
+const CURRENT: int = 5
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -51,6 +53,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_3(out)
 			3:
 				_to_4(out)
+			4:
+				_to_5(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -97,6 +101,12 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 4 -> 5: no doctrine chosen yet.
+static func _to_5(data: Dictionary) -> void:
+	if not data.has("doctrine"):
+		data["doctrine"] = ""
 
 
 ## 3 -> 4: old artifacts name their (legacy) effect, and the journal starts from what is owned.

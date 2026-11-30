@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DoctrineDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/doctrine_def.gd" id="1_doctrine"]
+[ext_resource type="Script" path="res://src/core/defs/artifact_effect_def.gd" id="2_effect"]
+[ext_resource type="Script" path="res://src/core/defs/trigger_def.gd" id="3_trigger"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_effect")
+id = &"bastion_shield"
+display_name = "Bastion"
+kind = 4
+amount = 30
+weight = 0
+crit_pct = 0
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_effect")
+id = &"bastion_frame"
+display_name = "Bastion"
+kind = 1
+amount = 15
+weight = 0
+crit_pct = 0
+
+[resource]
+script = ExtResource("1_doctrine")
+id = &"bastion"
+display_name = "Bastion"
+motto = "Hold the line: every fight begins behind a shield."
+effects = Array[ExtResource("2_effect")]([SubResource("effect_0"), SubResource("effect_1")])

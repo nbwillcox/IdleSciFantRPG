@@ -187,3 +187,4 @@ bleed_max_stacks = 5
 bleed_duration_ticks = 60
 bleed_interval_ticks = 10
 trigger_depth_max = 1
+doctrine_unlock_ascensions = 1
