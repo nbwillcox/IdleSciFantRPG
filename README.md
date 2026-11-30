@@ -6,7 +6,7 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 
 **Play:** https://nbwillcox.github.io/IdleSciFantRPG/ (deployed by GitHub Actions on every push to `main`).
 
-**Art gallery:** https://nbwillcox.github.io/IdleSciFantRPG/gallery/ — every hero, enemy, boss, background, and icon in the game, in tabs. Also linked from the title menu and the in-game Settings panel.
+**Art gallery:** https://nbwillcox.github.io/IdleSciFantRPG/gallery/ â€” every hero, enemy, boss, background, and icon in the game, in tabs. Also linked from the title menu and the in-game Settings panel.
 
 ## Stack
 
@@ -23,7 +23,7 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 - **Time away:** the party fights on at 1x while the game is closed, for up to 8 hours (more with Long Watch). The return summary says how long you were away, whether the cap cut it short, what was earned, and what happened: bosses beaten, artifacts found, pieces sold or thrown away, and whether ascension opened. If the device clock went backward, no time is counted and the save takes the current time.
 - **Saves and achievements:** if the save cannot be read, the game keeps that file under another name and loads the last good copy; the title screen says what happened. A save from a newer version of the game is never loaded or written over. Ten achievements are kept in the save and listed under Records. Steam achievements and Steam Cloud are not part of this build, and Settings says so.
 - **Speed:** battles start at 1x. 2x unlocks at the first ascension and 4x at the second; Blitz (a 16x rush to the next boss) at the first and Auto blitz at the second. Locked controls stay visible, greyed, and say when they unlock.
-- **Keyboard / controller:** arrows or d-pad move, Enter or A confirms, Esc or B goes back. In battle: I / U / A / R open Gear, Upgrades, Ascension, Records; Esc or Start opens Settings; Page Up / Page Down (RT / LT) step the speed; B (Y) starts or stops a blitz, N (X) toggles auto blitz. Every binding can be changed in Settings → Keyboard and Controller.
+- **Keyboard / controller:** arrows or d-pad move, Enter or A confirms, Esc or B goes back. In battle: I / U / A / R open Gear, Upgrades, Ascension, Records; Esc or Start opens Settings; Page Up / Page Down (RT / LT) step the speed; B (Y) starts or stops a blitz, N (X) toggles auto blitz. Every binding can be changed in Settings â†’ Keyboard and Controller.
 - **Phone or tablet (web build):** the game lays itself out for the screen, upright or sideways.
   - Upright, the actions (Gear, Upgrades, Ascend, speed, Blitz, Auto) are a dock at the bottom and the log is a one-line ticker above it; tap the ticker to open the full log.
   - Sideways, the actions sit in the top bar.
@@ -44,12 +44,14 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 - Web export: `--headless --path . --export-release "Web" build/web/index.html`, then `--headless --path . --export-pack "Web Music" build/web/music.pck` (music loads after boot), copy `web/manifest.webmanifest` into `build/web`, then serve `build/web` with any static server.
 - Windows build: `--headless --path . --export-release "Windows Desktop" build/windows/IdleSciFiRPG.exe` (one self-contained exe). CI also attaches it to each workflow run as an artifact.
 - Sim cost: `-s res://tools/perf_report.gd` (microseconds per tick).
+- Power curve: `-s res://tools/power_curve.gd -- --stages=500,3000 --asc=0,10 --relics=0,6` (a strong party against a wave, a boss, and a super boss; see `docs/power_baseline.md`).
 - Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`; try a tuning without editing data with `--set=gold_base=6,regroup_victories=5` (integer fields of `data/balance.tres`).
 
 Dev-only arguments (after `--`):
 
 - Run setup: `--new --seed=N --party=N --stage=N --level=N --gold=N --regroup=N --artifacts=N --ascensions=N --shards=N --perks=id:level,id:level --mythic=<id> --relics=N --blitz --auto-blitz` (`--blitz` starts a blitz rush at once and needs `--ascensions=1` or more; `--auto-blitz` turns auto blitz on and needs `--ascensions=2` or more). Any of them skips the title and starts a new run shaped by them.
 - View only: `--open=Gear|Recruit|Ascension|Settings` (skips the title and opens that panel), `--offline=SECONDS` (plays that much time away when the battle starts), `--env=<id> --weather=N --tod=N`, `--title=starters|settings` (opens that title-screen view), `--scheme=VIOLET` (previews an accent scheme), `--nav=wake,down,right,accept,cancel` (presses those keys after start-up, for keyboard focus checks), `--layout=mobile|desktop` (forces the phone or desktop layout; the web build also reads `?layout=`).
+- Power curve: `-s res://tools/power_curve.gd -- --stages=500,3000 --asc=0,10 --relics=0,6` (a strong party against a wave, a boss, and a super boss; see `docs/power_baseline.md`).
 - Balance report: `--start=<unit id>` picks the first unit.
 
 **A dev run never touches your save.** A launch with any argument after `--` that starts with `--` is a dev run, whether the argument is one of the above, a mistyped one, or one the game does not know. Your save and the copies beside it are not read, copied, backed up, or written, and the settings file is read but never written, so nothing a dev run changes (volumes, the scheme, key bindings) is kept. Without `--save=`, saving is off and the run is a fresh one: the run-setup arguments and `--open=` go straight to a battle, and the others open the title screen with no Continue.
