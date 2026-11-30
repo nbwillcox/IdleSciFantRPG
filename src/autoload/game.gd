@@ -797,7 +797,10 @@ func _run_catch_up_chunk(max_ticks: int) -> void:
 			_summary.add(ev)
 		loop.outbox.clear()
 	_catchup_left -= count
-	Events.offline_progress.emit(_catchup_total - _catchup_left, _catchup_total)
+	# A catch-up too short to report (under offline_min_s) runs unseen. Its progress would open
+	# the return screen, and no summary would come to fill it.
+	if _catchup_report:
+		Events.offline_progress.emit(_catchup_total - _catchup_left, _catchup_total)
 	if _catchup_left > 0:
 		return
 	if _summary.end_stage == 0:

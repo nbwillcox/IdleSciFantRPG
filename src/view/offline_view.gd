@@ -118,7 +118,7 @@ static func notable_lines(summary: Dictionary) -> Array[Array]:
 	var out: Array[Array] = []
 	var bosses := int(summary.get("boss_wins", 0))
 	if bosses > 0:
-		out.append([BOSSES_TEXT % [UiFormat.short_text(bosses), _stage_text(summary.get("boss_stages", []), bosses)], Palette.CYAN, bosses])
+		out.append([BOSSES_TEXT % [UiFormat.short_text(bosses), _stage_text(summary.get("boss_stages", []), int(summary.get("boss_stage_count", bosses)))], Palette.CYAN, bosses])
 	if int(summary.get("super_wins", 0)) > 0:
 		out.append([SUPER_TEXT % UiFormat.short_text(int(summary["super_wins"])), Palette.CYAN, int(summary["super_wins"])])
 	if int(summary.get("mythic_wins", 0)) > 0:
@@ -139,7 +139,8 @@ static func notable_lines(summary: Dictionary) -> Array[Array]:
 	return out
 
 
-## "  (stages 10, 20, 30)" or, past the listed ones, "  (stages 10, 20, 30 and 4 more)".
+## "  (stages 10, 20, 30)" or, past the listed ones, "  (stages 10, 20, 30 and 4 more)". `total`
+## is how many different stages there were: a stage is named once however often its boss fell.
 static func _stage_text(stages: Variant, total: int) -> String:
 	var parts := PackedStringArray()
 	if stages is Array:

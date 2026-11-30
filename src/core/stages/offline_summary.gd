@@ -7,6 +7,8 @@ extends RefCounted
 ## the sim already applied every effect.
 
 ## How many boss stages and artifact finds are kept by name; the counts are always whole.
+## A boss stage is listed once however often its boss fell there (a squad knocked back past a
+## boss beats it again on the way up).
 const LISTED_MAX: int = 6
 
 var start_stage: int = 0
@@ -22,7 +24,8 @@ var unlocks: int = 0
 var boss_wins: int = 0 ## Boss battles won (super and mythic ones included).
 var super_wins: int = 0
 var mythic_wins: int = 0
-var boss_stages: PackedInt32Array = PackedInt32Array() ## The stages of the first LISTED_MAX boss wins.
+var boss_stages: PackedInt32Array = PackedInt32Array() ## The first LISTED_MAX different stages a boss fell at.
+var boss_stage_count: int = 0 ## How many different stages a boss fell at.
 var artifacts: int = 0
 ## The first LISTED_MAX artifacts found: {"def": gear base id, "tier": tier, "effect": effect id}.
 var artifact_finds: Array[Dictionary] = []
@@ -30,6 +33,8 @@ var equips: int = 0 ## Pieces auto-equip put on.
 var sold: int = 0 ## Pieces sold (auto-sell).
 var sold_gold: int = 0
 var discarded: int = 0 ## Pieces a full bag threw away.
+
+var _boss_stage_seen: Dictionary[int, bool] = {}
 
 
 func add(ev: Dictionary) -> void:
@@ -63,8 +68,12 @@ func add(ev: Dictionary) -> void:
 				boss_wins += 1
 				super_wins += int(BattleEvent.has_flag(ev, BattleEvent.FLAG_SUPER))
 				mythic_wins += int(BattleEvent.has_flag(ev, BattleEvent.FLAG_MYTHIC))
-				if boss_stages.size() < LISTED_MAX:
-					boss_stages.append(int(ev[BattleEvent.KEY_VALUE]))
+				var boss_stage := int(ev[BattleEvent.KEY_VALUE])
+				if not _boss_stage_seen.has(boss_stage):
+					_boss_stage_seen[boss_stage] = true
+					boss_stage_count += 1
+					if boss_stages.size() < LISTED_MAX:
+						boss_stages.append(boss_stage)
 		BattleEvent.WIPE:
 			wipes += 1
 		BattleEvent.LEVEL_UP:
@@ -83,7 +92,7 @@ func to_dict() -> Dictionary:
 		"start_stage": start_stage, "end_stage": end_stage, "kills": kills, "gold": gold,
 		"drops": drops, "drops_by_tier": tiers, "stages_cleared": stages_cleared,
 		"wipes": wipes, "level_ups": level_ups, "unlocks": unlocks,
-		"boss_wins": boss_wins, "super_wins": super_wins, "mythic_wins": mythic_wins, "boss_stages": Array(boss_stages),
+		"boss_wins": boss_wins, "super_wins": super_wins, "mythic_wins": mythic_wins, "boss_stages": Array(boss_stages), "boss_stage_count": boss_stage_count,
 		"artifacts": artifacts, "artifact_finds": artifact_finds.duplicate(true),
 		"equips": equips, "sold": sold, "sold_gold": sold_gold, "discarded": discarded,
 	}

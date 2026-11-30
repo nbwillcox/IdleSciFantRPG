@@ -8,6 +8,7 @@ extends "res://tests/test_case.gd"
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const OFFLINE_VIEW: GDScript = preload("res://src/view/offline_view.gd")
+const OFFLINE_SCENE: String = "res://src/scenes/offline.tscn"
 const TEST_SAVE: String = "user://test_offline_save.json"
 const HOUR: int = 3600
 const DAY: int = 86400
@@ -197,6 +198,7 @@ func test_the_summary_counts_what_mattered() -> void:
 	check_eq(int(out["boss_wins"]), 3, "three of them bosses")
 	check_eq(int(out["super_wins"]), 1, "one a super boss")
 	check_eq(out["boss_stages"], [10, 20, 100], "and at which stages")
+	check_eq(int(out["boss_stage_count"]), 3, "three different stages")
 	check_eq(int(out["drops"]), 2, "two pieces found")
 	check_eq(int(out["artifacts"]), 1, "one an artifact")
 	check_eq(out["artifact_finds"], [{"def": "arc_blade", "tier": ARTIFACT_TIER, "effect": "aegis"}], "kept by base and effect")
@@ -225,6 +227,19 @@ func test_the_summary_counts_what_mattered() -> void:
 	for entry: Array in OFFLINE_VIEW.notable_lines(summary.to_dict()):
 		many.append(str(entry[0]))
 	check(many[0].begins_with("Bosses defeated: 23  (stages 10, 20, 100, 200, 201, 202 and 17 more)"), "a long list says how many more (%s)" % many[0])
+	# A squad knocked back past a boss beats it again on the way up: every win counts, and the
+	# stage is named once.
+	var again := OfflineSummary.new()
+	for stage: int in [10, 20, 20, 20, 30, 20, 30]:
+		again.add(_victory(stage, BattleEvent.FLAG_BOSS))
+	check(again.boss_wins == 7 and again.boss_stage_count == 3, "seven wins at three stages (%d, %d)" % [again.boss_wins, again.boss_stage_count])
+	check_eq(Array(again.boss_stages), [10, 20, 30], "each stage listed once")
+	var again_lines: Array = OFFLINE_VIEW.notable_lines(again.to_dict())
+	check_eq(str(again_lines[0][0]), "Bosses defeated: 7  (stages 10, 20, 30)", "and read that way")
+	var once := OfflineSummary.new()
+	once.add(_victory(10, BattleEvent.FLAG_BOSS))
+	once.add(_victory(10, BattleEvent.FLAG_BOSS))
+	check_eq(str(OFFLINE_VIEW.notable_lines(once.to_dict())[0][0]), "Bosses defeated: 2  (stage 10)", "one stage is one stage, however many wins")
 	var ready := out.duplicate(true)
 	ready["ascension_ready"] = true
 	var ready_lines := PackedStringArray()
@@ -267,13 +282,58 @@ func test_a_real_absence_reports_its_bosses_and_ascension_opening() -> void:
 	_restore()
 
 
+## Runs the queued catch-up the way the frame loop does: a chunk of ticks at a time.
+func _catch_up_in_chunks() -> int:
+	var chunks: int = 0
+	while Game.is_catching_up():
+		Game.call("_run_catch_up_chunk", balance.offline_chunk_ticks)
+		chunks += 1
+	return chunks
+
+
+func test_an_absence_too_short_to_report_opens_no_screen() -> void:
+	_keep()
+	var offline: OverlayPanel = (load(OFFLINE_SCENE) as PackedScene).instantiate()
+	_tree().root.add_child(offline)
+	var seen: Array[int] = []
+	var listen := func(done: int, _total: int) -> void: seen.append(done)
+	Events.offline_progress.connect(listen)
+	# Just under the least absence worth a report, and more ticks than one chunk runs: the case
+	# that used to open the screen on its progress and leave it empty at 100%.
+	var short := balance.offline_min_s - 5
+	check(short * balance.ticks_per_second > balance.offline_chunk_ticks, "the short absence takes more than one chunk (%d s)" % short)
+	var before := _save(NOW - short)
+	Game.load_run(before, NOW)
+	check(Game.is_catching_up(), "a short absence is still caught up")
+	check(_catch_up_in_chunks() > 1, "over more than one chunk")
+	await _frames()
+	check(seen.is_empty(), "with no progress sent to the screen (%d)" % seen.size())
+	check(not offline.visible, "so the return screen stays closed")
+	check(int(Game.state.records.get(Records.TICKS, 0)) > int((before["records"] as Dictionary).get(Records.TICKS, 0)), "and the fighting it covered is kept")
+	# An absence worth a report shows its progress and then its summary.
+	Game.load_run(_save(NOW - 10 * balance.offline_min_s), NOW)
+	_catch_up_in_chunks()
+	await _frames()
+	check(seen.size() > 1, "a reported absence sends its progress (%d)" % seen.size())
+	check(offline.visible, "and the return screen opens")
+	check(str(offline.call("status_text")).begins_with("Away for 10m"), "with its summary (%s)" % offline.call("status_text"))
+	check(not (offline.call("line_texts") as PackedStringArray).is_empty(), "and its lines")
+	Events.offline_progress.disconnect(listen)
+	offline.close()
+	offline.get_parent().remove_child(offline)
+	offline.free()
+	UiNav.reset()
+	Layout.reset()
+	_restore()
+
+
 # --- The screen ------------------------------------------------------------------------------------
 
 func _full_summary() -> Dictionary:
 	return {"seconds": balance.offline_cap_s, "away_seconds": 3 * DAY, "capped": true, "cap_seconds": balance.offline_cap_s,
 		"start_stage": 12, "end_stage": 47, "kills": 1840, "gold": 2345678, "drops": 412, "drops_by_tier": {1: 300, 2: 80, 6: 2},
 		"stages_cleared": 96, "wipes": 21, "level_ups": 37, "unlocks": 1, "boss_wins": 9, "super_wins": 1, "mythic_wins": 0,
-		"boss_stages": [20, 30, 40, 50, 60, 70], "artifacts": 2,
+		"boss_stages": [20, 30, 40, 50, 60, 70], "boss_stage_count": 9, "artifacts": 2,
 		"artifact_finds": [{"def": "arc_blade", "tier": 6, "effect": "aegis"}, {"def": "ember_sigil", "tier": 6, "effect": "keen_edge"}],
 		"equips": 44, "sold": 120, "sold_gold": 9100, "discarded": 6, "ascension_ready": true, "highest_level": 51}
 

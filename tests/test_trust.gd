@@ -282,6 +282,7 @@ func test_the_title_says_what_happened_to_the_save() -> void:
 	var note := str(title.call("save_note_text"))
 	check(note.contains("could not be read") and note.contains("last good copy") and note.contains("save.corrupt."), "a recovered save is explained (%s)" % note)
 	check((title.get("_continue") as Button).visible, "and can be continued")
+	check_eq(str(title.call("_armed_text")), "ERASE RUN AND START OVER?", "a new game would erase the recovered run, and says so")
 	var rect := (title.get("_save_note") as Control).get_global_rect()
 	var menu := (title.get("_menu") as Control).get_global_rect().grow(SLACK)
 	check(rect.position.x >= menu.position.x and rect.end.x <= menu.end.x, "the note stays inside the menu (%s in %s)" % [rect, menu])
@@ -297,6 +298,7 @@ func test_the_title_says_what_happened_to_the_save() -> void:
 	note = str(title.call("save_note_text"))
 	check(note.contains("no good copy") and note.contains("will not delete it"), "an unreadable save with no copy is explained (%s)" % note)
 	check(not (title.get("_continue") as Button).visible, "there is nothing to continue")
+	check_eq(str(title.call("_armed_text")), "START A NEW RUN?", "a new game erases nothing here (the file is kept), so it does not say erase")
 	title.get_parent().remove_child(title)
 	title.free()
 	# An ordinary save says nothing.
@@ -311,6 +313,90 @@ func test_the_title_says_what_happened_to_the_save() -> void:
 	check_eq(str(title.call("save_note_text")), "", "a save that simply loads needs no note")
 	title.get_parent().remove_child(title)
 	title.free()
+	UiNav.reset()
+	Layout.reset()
+	_end()
+
+
+## Leaves the save folder in one of the states the title has a note for.
+func _stage_note(kind: String, state: GameState) -> void:
+	_wipe()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
+	SaveService.report = {SaveService.REPORT_HEALTH: SaveService.Health.NONE}
+	Game.state = state
+	match kind:
+		"recovered":
+			SaveService.save_now()
+			SaveService.load_save()
+			_write(SAVE, "{ cut")
+		"corrupt":
+			_write(SAVE, "{ cut")
+		"newer":
+			var data := SaveService.build_save(Time.get_unix_time_from_system())
+			data["version"] = SaveMigrations.CURRENT + 93
+			_write(SAVE, JSON.stringify(data))
+
+
+func test_the_title_keeps_its_logo_and_menu_on_the_screen_with_a_save_note() -> void:
+	var state := _played()
+	_begin(state)
+	var screen_height := float(ProjectSettings.get_setting("display/window/size/viewport_height"))
+	var sizes: Array[Vector2] = [Vector2.ZERO]
+	sizes.append_array(PHONES)
+	for kind: String in ["recovered", "corrupt", "newer"]:
+		for css: Vector2 in sizes:
+			var desktop := css == Vector2.ZERO
+			_stage_note(kind, state)
+			if not desktop:
+				Layout.simulate(css, true)
+			var title: Control = (load(TITLE_SCENE) as PackedScene).instantiate()
+			_tree().root.add_child(title)
+			if not desktop:
+				# A phone runs the web build, which has no Quit: its menu is measured without it.
+				(title.get("_quit") as Button).visible = false
+				title.call("_apply_layout")
+			await _frames()
+			var where := "%s, %s" % [kind, "desktop" if desktop else "%dx%d" % [int(css.x), int(css.y)]]
+			var screen := (Rect2(Vector2.ZERO, Layout.viewport_size()) if desktop else Layout.safe_rect()).grow(SLACK)
+			var stack := (title.get("_stack") as Control).get_global_rect()
+			var logo := (title.get("_logo") as Control).get_global_rect()
+			var menu := (title.get("_menu") as Control).get_global_rect()
+			var note := (title.get("_save_note") as Control).get_global_rect()
+			check(not str(title.call("save_note_text")).is_empty(), "%s: the title has a note" % where)
+			check(screen.encloses(logo), "%s: the logo is on the screen (%s in %s)" % [where, logo, screen])
+			check(screen.encloses(menu), "%s: the menu is on the screen (%s in %s)" % [where, menu, screen])
+			check(screen.encloses(note), "%s: the note is on the screen (%s in %s)" % [where, note, screen])
+			check(stack.encloses(note.grow(-SLACK)), "%s: the note is part of the block (%s in %s)" % [where, note, stack])
+			if desktop:
+				check(stack.size.y <= screen_height, "%s: the block fits a %d-high screen (%d)" % [where, int(screen_height), int(stack.size.y)])
+			for field: String in ["_continue", "_new"]:
+				var button := title.get(field) as Button
+				if button.visible:
+					check(screen.encloses(button.get_global_rect()), "%s: %s is on the screen" % [where, button.text])
+			title.get_parent().remove_child(title)
+			title.free()
+			UiNav.reset()
+			Layout.reset()
+	# The note comes and goes with the save while the title is open, and the block is placed again.
+	_stage_note("recovered", state)
+	var open: Control = (load(TITLE_SCENE) as PackedScene).instantiate()
+	_tree().root.add_child(open)
+	await _frames()
+	var with_note := (open.get("_stack") as Control).get_global_rect()
+	_wipe()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
+	open.call("_refresh_menu")
+	await _frames()
+	check_eq(str(open.call("save_note_text")), "", "an erased save takes its note with it")
+	_stage_note("corrupt", state)
+	open.call("_refresh_menu")
+	await _frames()
+	var again := (open.get("_stack") as Control).get_global_rect()
+	var bounds := Rect2(Vector2.ZERO, Layout.viewport_size()).grow(SLACK)
+	check(not str(open.call("save_note_text")).is_empty() and bounds.encloses(again) and again.size.y <= screen_height,
+		"a note that appears later leaves the block on the screen (%s; first %s)" % [again, with_note])
+	open.get_parent().remove_child(open)
+	open.free()
 	UiNav.reset()
 	Layout.reset()
 	_end()

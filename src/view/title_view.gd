@@ -27,6 +27,9 @@ const MENU_PADDING: int = 22
 const ARM_SECONDS: float = 4.0
 const NEW_TEXT: String = "NEW GAME"
 const NEW_ARMED_TEXT: String = "ERASE RUN AND START OVER?"
+## The same second press when the save in the way holds no run a new one would erase: an
+## unreadable save or a newer version's, both of which a new run keeps.
+const NEW_ARMED_KEPT_TEXT: String = "START A NEW RUN?"
 ## Mobile layout (Layout): the logo and menu center on the screen (side by side on a phone held
 ## sideways), the logo shrinks, and the menu narrows to the safe area.
 const MOBILE_TITLE_SIZE: int = 58
@@ -34,6 +37,11 @@ const MOBILE_GAP: int = 28
 const SIDE_MENU_WIDTH: float = 400.0
 const SIDE_MENU_MIN: float = 300.0
 const MOBILE_TITLE_MIN: int = 36
+## The save note: indented to the menu entries' text in the menu; under the logo, set off from it.
+const NOTE_INDENT: int = 31
+const NOTE_RIGHT: int = 16
+const NOTE_BELOW: int = 8
+const NOTE_ABOVE: int = 16
 
 var _backdrop: TitleBackdrop
 var _continue: Button
@@ -58,6 +66,7 @@ var _stack: BoxContainer
 var _title_label: Label
 var _rule: HoloRule
 var _menu_column: VBoxContainer
+var _logo_column: VBoxContainer
 
 
 func _ready() -> void:
@@ -157,6 +166,7 @@ func _apply_layout() -> void:
 	for button: Control in _menu_buttons:
 		(button as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if mobile else TextServer.AUTOWRAP_OFF
 	_continue_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if mobile else TextServer.AUTOWRAP_OFF
+	_place_note(mobile and not narrow, menu_width)
 	_stack.reset_size()
 	if mobile:
 		_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -186,12 +196,39 @@ func _apply_layout() -> void:
 		_footer.offset_bottom -= Layout.insets.w
 
 
+## Puts the save note where it has room and gives it the width it will have there. In the menu
+## it sits under Continue. Side by side (`beside`: a phone held sideways) the menu already fills
+## the screen's height, so there the note goes under the logo.
+## The width matters because a wrapped label only knows its height once it has a width, and its
+## container gives it one at the next sort, after the block has been placed by its minimum
+## size: until then the note asks for a line a word, tall enough to push the logo and the menu
+## off the screen.
+func _place_note(beside: bool, menu_width: float) -> void:
+	var row := _save_note.get_parent() as MarginContainer
+	var home: Container = _logo_column if beside else _menu_column
+	if row.get_parent() != home:
+		row.get_parent().remove_child(row)
+		home.add_child(row)
+		if not beside:
+			home.move_child(row, _continue_detail.get_parent().get_index() + 1)
+	row.add_theme_constant_override(&"margin_left", 0 if beside else NOTE_INDENT)
+	row.add_theme_constant_override(&"margin_right", 0 if beside else NOTE_RIGHT)
+	row.add_theme_constant_override(&"margin_top", NOTE_ABOVE if beside else 0)
+	row.add_theme_constant_override(&"margin_bottom", 0 if beside else NOTE_BELOW)
+	if not row.visible:
+		return
+	var room := _logo_column.get_combined_minimum_size().x if beside else menu_width - NOTE_INDENT - NOTE_RIGHT
+	_save_note.size.x = maxf(1.0, room)
+	_save_note.update_minimum_size()
+
+
 func _build_logo(parent: Control) -> void:
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override(&"margin_left", MENU_PADDING)
 	parent.add_child(pad)
 	var logo := VBoxContainer.new()
 	_logo = pad
+	_logo_column = logo
 	logo.add_theme_constant_override(&"separation", 0)
 	pad.add_child(logo)
 	var kicker := Label.new()
@@ -246,10 +283,7 @@ func _build_menu(parent: Control) -> void:
 	detail_row.add_theme_constant_override(&"margin_bottom", 8)
 	detail_row.add_child(_continue_detail)
 	column.add_child(detail_row)
-	var note_row := MarginContainer.new()
-	note_row.add_theme_constant_override(&"margin_left", 31)
-	note_row.add_theme_constant_override(&"margin_right", 16)
-	note_row.add_theme_constant_override(&"margin_bottom", 8)
+	var note_row := MarginContainer.new() # Its margins and its place: _place_note().
 	_save_note = Label.new()
 	_save_note.name = "SaveNote"
 	_save_note.theme_type_variation = &"Small"
@@ -315,6 +349,10 @@ func _refresh_menu() -> void:
 			("  ·  Ascension %d" % int(data["ascensions"])) if int(data.get("ascensions", 0)) > 0 else ""]
 	UiNav.link_column(_menu_buttons)
 	_disarm_new()
+	# A note that came or went changes the block's height: place it again (the first call,
+	# from _ready, is placed there).
+	if is_node_ready():
+		_apply_layout()
 
 
 func _on_continue() -> void:
@@ -325,7 +363,7 @@ func _on_new_game() -> void:
 	if SaveService.has_save() and not _new_armed:
 		_new_armed = true
 		_arm_serial += 1
-		_new.text = NEW_ARMED_TEXT
+		_new.text = _armed_text()
 		_new.add_theme_color_override(&"font_color", Palette.color(Palette.MAGENTA))
 		var serial := _arm_serial
 		get_tree().create_timer(ARM_SECONDS).timeout.connect(func() -> void:
@@ -337,6 +375,12 @@ func _on_new_game() -> void:
 	# Starters first: they note New Game as their opener before the menu hides.
 	_starters.show_choices(Game.starter_choices(_seed))
 	_set_title_visible(false)
+
+
+## What New Game asks before its second press: erasing is only the word for it when there is
+## a run to erase (one Continue would load).
+func _armed_text() -> String:
+	return NEW_ARMED_TEXT if _continue.visible else NEW_ARMED_KEPT_TEXT
 
 
 func _disarm_new() -> void:
