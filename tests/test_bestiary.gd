@@ -65,11 +65,12 @@ func test_shield_absorbs_before_hp() -> void:
 	var colossus := CombatantFactory.from_enemy(0, catalog.find_enemy(&"clockwork_colossus"), 20, balance)
 	colossus.dodge_pct = 0
 	colossus.atb_fill = 0
+	colossus.hit_cap_pct = 0 # The shield is under test, not the boss hit cap.
 	var enemies: Array[Combatant] = [colossus]
 	var party := make_party(first_ids(1), 60)
 	party[0].atb_fill = balance.atb_max
 	party[0].active_skill = null
-	var battle := Battle.new(20, party, enemies, RngStreams.new(3), balance, catalog)
+	var battle := Battle.new(20, party, enemies, RngStreams.new(3), free_gauge(), catalog)
 	colossus.shield = 1_000_000
 	var hp_before := colossus.hp
 	battle.step()

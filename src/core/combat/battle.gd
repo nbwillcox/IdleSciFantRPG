@@ -15,6 +15,9 @@ extends RefCounted
 
 enum Outcome { RUNNING, VICTORY, WIPE }
 
+## HP products are exact below this (two factors under 2^31 fit int64).
+const SAFE_FACTOR: int = 1 << 31
+
 var stage: int = 0
 var is_boss: bool = false
 var is_super: bool = false ## A super boss leads the enemies.
@@ -27,6 +30,13 @@ var events: Array[Dictionary] = []
 var atb_snapshot: PackedInt32Array = PackedInt32Array()
 ## The deepest any chain of triggers ran this battle (never above trigger_depth_max).
 var trigger_depth_peak: int = 0
+## The run's ascension count: enemies summoned mid-battle are built under the same Rift
+## Pressure as the ones that started it (EnemyScaling).
+var ascensions: int = 0
+## Every fill in this battle is fill x _fill_num / _fill_den (atb_fill_ceiling): 1 / 1 unless
+## the fastest fighter was over the ceiling when the battle began.
+var _fill_num: int = 1
+var _fill_den: int = 1
 
 var _b: BalanceConfig
 var _target_rng: RandomNumberGenerator
@@ -63,6 +73,7 @@ func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant]
 	atb_snapshot.fill(0)
 	combatants.append_array(party)
 	combatants.append_array(enemies)
+	_set_fill_scale()
 	for e: Combatant in enemies:
 		is_super = is_super or e.is_super
 		is_mythic = is_mythic or e.is_mythic
@@ -207,7 +218,8 @@ func _summon(user: Combatant, effect: SkillEffect) -> void:
 		if slot < 0:
 			return
 		_used_slots[slot] = 1
-		var c := CombatantFactory.from_enemy(slot, def, stage, _b)
+		var c := CombatantFactory.from_enemy(slot, def, stage, _b, ascensions)
+		_scale_fill(c)
 		_alive[c.side] += 1
 		_arrivals.append(c)
 		var ev := _emit(BattleEvent.SPAWN, c.id, c.slot, c.max_hp, BattleEvent.combatant_flags(c))
@@ -228,9 +240,49 @@ func _most_hurt_ally(c: Combatant) -> Combatant:
 	for other: Combatant in combatants:
 		if other.side != c.side or not other.is_alive() or other.hp >= other.max_hp:
 			continue
-		if best == null or other.hp * best.max_hp < best.hp * other.max_hp:
+		if best == null or _more_hurt(other, best):
 			best = other
 	return best
+
+
+## Whether `a` has a smaller share of its HP left than `b`. Cross-multiplied exactly while the
+## products fit; past that (HP in the billions, deep in the curve) both sides drop the same low
+## bits first, so nothing overflows.
+func _more_hurt(a: Combatant, b: Combatant) -> bool:
+	var a_hp := a.hp
+	var a_max := a.max_hp
+	var b_hp := b.hp
+	var b_max := b.max_hp
+	while a_max >= SAFE_FACTOR or b_max >= SAFE_FACTOR:
+		a_hp >>= 1
+		a_max >>= 1
+		b_hp >>= 1
+		b_max >>= 1
+	return a_hp * b_max < b_hp * a_max
+
+
+## The turn-gauge ceiling (atb_fill_ceiling): no fighter fills faster than a turn a tick, and
+## when the fastest fills faster than the ceiling, every fill in the battle is scaled so the
+## fastest fills at exactly the ceiling. Who is faster than whom does not change; a round just
+## takes more ticks, so a deep fight lasts long enough to be seen.
+func _set_fill_scale() -> void:
+	if _b.atb_fill_ceiling <= 0:
+		return
+	var fastest := 0
+	for c: Combatant in combatants:
+		fastest = maxi(fastest, mini(c.atb_fill, _b.atb_max))
+	if fastest <= _b.atb_fill_ceiling:
+		return
+	_fill_num = _b.atb_fill_ceiling
+	_fill_den = fastest
+	for c: Combatant in combatants:
+		_scale_fill(c)
+
+
+func _scale_fill(c: Combatant) -> void:
+	if _fill_den == 1:
+		return
+	c.atb_fill = maxi(_b.atb_min_fill, mini(c.atb_fill, _b.atb_max) * _fill_num / _fill_den)
 
 
 ## One hit (or dodge) at skill_pct % of a basic attack; emits hit, dodge, and KO events. A hit
@@ -259,6 +311,11 @@ func _rolls_crit(attacker: Combatant) -> bool:
 ## Damage reaches `target`: a shield soaks first, then HP. Emits absorb, hit, and KO events;
 ## `flags` (CRIT, CHAIN, BLEED) ride on the blows.
 func _land(src_id: int, target: Combatant, damage: int, flags: int) -> void:
+	if target.hit_cap_pct > 0:
+		var cap := maxi(_b.min_damage, IntMath.apply_pct(target.max_hp, target.hit_cap_pct))
+		if damage > cap:
+			damage = cap
+			flags |= BattleEvent.FLAG_CAPPED
 	if target.shield > 0:
 		var absorbed := mini(target.shield, damage)
 		target.shield -= absorbed

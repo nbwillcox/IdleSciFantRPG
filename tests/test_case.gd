@@ -20,6 +20,14 @@ func check_eq(actual: Variant, expected: Variant, message: String) -> void:
 
 
 ## A fresh copy of the shipped balance, safe to edit inside one test.
+## The balance with the turn-gauge ceiling off (atb_fill_ceiling), for bare battles that drive
+## one fighter at a turn a tick.
+func free_gauge(b: BalanceConfig = null) -> BalanceConfig:
+	var out: BalanceConfig = (b if b != null else balance).duplicate(true)
+	out.atb_fill_ceiling = 0
+	return out
+
+
 func balance_copy() -> BalanceConfig:
 	return balance.duplicate(true)
 

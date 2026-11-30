@@ -72,12 +72,13 @@ func test_hex_burst_hits_the_whole_party() -> void:
 func test_boss_calls_help_below_60_and_enrages_below_30_once_each() -> void:
 	var warden := CombatantFactory.from_enemy(0, catalog.find_enemy(&"null_warden"), STAGE, balance)
 	warden.atb_fill = 0
+	warden.hit_cap_pct = 0 # The reactions are under test, not the boss hit cap.
 	var enemies: Array[Combatant] = [warden]
 	var party := _idle_party()
 	party[0].atb_fill = balance.atb_max
 	party[0].dodge_pct = 0
 	warden.dodge_pct = 0
-	var battle := Battle.new(STAGE, party, enemies, RngStreams.new(8), balance, catalog)
+	var battle := Battle.new(STAGE, party, enemies, RngStreams.new(8), free_gauge(), catalog)
 	var base_damage := warden.damage_pct
 	# Bring the boss just above 60%, then let one hit carry it below.
 	warden.hp = warden.max_hp * 61 / IntMath.PERCENT

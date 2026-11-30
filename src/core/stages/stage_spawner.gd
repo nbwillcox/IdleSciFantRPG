@@ -17,17 +17,17 @@ static func spawn(stage: int, catalog: Catalog, rng: RngStreams, b: BalanceConfi
 	if StageState.is_super_stage(stage, b) and not supers.is_empty():
 		var lap := stage / b.super_boss_every - 1
 		var super_def: EnemyDef = supers[boss_order(rng.base_seed, ascension, supers.size(), &"super")[posmod(lap, supers.size())]]
-		out.append(CombatantFactory.from_enemy(out.size(), super_def, stage, b))
+		out.append(CombatantFactory.from_enemy(out.size(), super_def, stage, b, ascension))
 		regular_count = 0
 	elif StageState.is_boss_stage(stage, b) and not bosses.is_empty():
 		var boss_def: EnemyDef = bosses[boss_order(rng.base_seed, ascension, bosses.size())[boss_index(stage, bosses.size(), b)]]
-		out.append(CombatantFactory.from_enemy(out.size(), boss_def, stage, b))
+		out.append(CombatantFactory.from_enemy(out.size(), boss_def, stage, b, ascension))
 		regular_count = mini(b.boss_adds, b.enemy_count_max - out.size())
 	else:
 		regular_count = rng.stream(RngStreams.SPAWN).randi_range(b.enemy_count_min, EnemyScaling.count_cap(stage, b))
 	for _i: int in regular_count:
 		var def: EnemyDef = regular[rng.pick_index(RngStreams.SPAWN, regular.size())]
-		out.append(CombatantFactory.from_enemy(out.size(), def, stage, b))
+		out.append(CombatantFactory.from_enemy(out.size(), def, stage, b, ascension))
 	return out
 
 

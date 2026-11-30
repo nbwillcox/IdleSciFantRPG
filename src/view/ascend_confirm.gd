@@ -20,6 +20,7 @@ const TITLE_TEXT: String = "CONFIRM ASCENSION"
 const GAIN_SHARDS: String = "+%s Rift Shards"
 const GAIN_STATS: String = "All stats %s  to  %s"
 const GAIN_XP: String = "XP bonus %s  to  %s"
+const GAIN_PRESSURE: String = "Rift Pressure: enemies %s  to  %s HP and attack"
 const GAIN_HELD: String = "Rift Shards on hand: %s  to  %s"
 const GAIN_SALE: String = "+%s gold from selling %d bag piece%s first (gold: %s  to  %s)"
 const RESET_LEVELS: String = "Levels: %d unit%s restart at level %d. %s level%s lost in all; the highest was %d."
@@ -192,7 +193,8 @@ static func gain_lines(plan: AscensionPlan) -> Array[String]:
 	var out: Array[String] = [GAIN_SHARDS % UiFormat.short_text(plan.shards),
 		GAIN_HELD % [UiFormat.short_text(plan.shards_after - plan.shards), UiFormat.short_text(plan.shards_after)],
 		GAIN_STATS % [_pct(plan.stat_pct_from), _pct(plan.stat_pct_to)],
-		GAIN_XP % [_pct(plan.xp_pct_from), _pct(plan.xp_pct_to)]]
+		GAIN_XP % [_pct(plan.xp_pct_from), _pct(plan.xp_pct_to)],
+		GAIN_PRESSURE % [_pct(plan.pressure_pct_from), _pct(plan.pressure_pct_to)]]
 	if not plan.bag_sold.is_empty():
 		out.append(GAIN_SALE % [UiFormat.short_text(plan.sale_gold), plan.bag_sold.size(), "" if plan.bag_sold.size() == 1 else "s",
 			UiFormat.short_text(plan.gold_kept), UiFormat.short_text(plan.gold_after)])

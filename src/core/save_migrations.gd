@@ -24,8 +24,11 @@ extends RefCounted
 ## 6  Local achievements: "achievements" maps each one earned to the ticks played then, and
 ##    "boss_wipes" counts wipes on the current boss. An older run starts with none recorded;
 ##    the ones its state already meets are given when it loads, without fanfare.
+## 7  The enemy power curve and Rift Pressure (EnemyScaling). "rebalance_pending" marks a run
+##    from before them: when it loads, its stage is checked once against the new enemies and
+##    moved back to the deepest stage its squad can clear (Rebalance). Nothing else changes.
 
-const CURRENT: int = 6
+const CURRENT: int = 7
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -60,6 +63,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_5(out)
 			5:
 				_to_6(out)
+			6:
+				_to_7(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -106,6 +111,12 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 6 -> 7: the run was made before the enemy power curve; its stage is checked when it loads.
+static func _to_7(data: Dictionary) -> void:
+	if not data.has("rebalance_pending"):
+		data["rebalance_pending"] = true
 
 
 ## 5 -> 6: no achievement recorded yet, and no wipe counted against the current boss.

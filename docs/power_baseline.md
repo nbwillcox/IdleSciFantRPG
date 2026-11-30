@@ -162,3 +162,53 @@ level = stage x 100%; 3 seeds per cell; rounds/ticks are averages
 | 3000 | 3000 | 54 | 0 | 200.9K | 1573.1K | 14.7K | 50558 | 16.8K / 4204 / 1798 | 72.1K / 5404 / 1950 | 225.2K | 1.0 (1) | 1.3 (1) 1.3 | 2.3 (2) 4.0 | never | never |
 | 3000 | 3000 | 54 | 3 | 411.3K | 3325.2K | 15.8K | 132748 | 16.8K / 4204 / 1798 | 72.1K / 5404 / 1950 | 225.2K | 1.0 (1) | 1.3 (1) 1.3 | 1.7 (1) 2.3 | never | never |
 | 3000 | 3000 | 54 | 6 | 613.6K | 4855.5K | 18.9K | 132748 | 16.8K / 4204 / 1798 | 72.1K / 5404 / 1950 | 225.2K | 1.0 (1) | 1.3 (1) 1.3 | 1.3 (1) 2.0 | never | never |
+
+## E1: after the enemy power curve (change 67)
+
+    godot --headless --path . -s res://tools/power_curve.gd -- --walls --asc=0,5,10,25,50 --levels=300,1000,3000 --relics=0,6 --runs=3
+
+**What changed.** Past stage 250 enemy HP grows 5% and attack 7% for every 50 stages, compounding (defense stays linear). Rift Pressure adds 4% to enemy HP and attack per ascension up to 25, then 2%. One hit takes at most 20% of a boss's max HP, 8% of a super boss's, 5% of a mythic's. When the fastest fighter fills its turn gauge faster than 500 a tick, every fill in the battle is scaled so a round takes two ticks.
+
+**Reading the table.** `wall stage` is the deepest stage whose wave a party of that level clears three times running (`Rebalance.fit`, the rule a save from before the curve is settled by; waves are one to five enemies, so the figure is noisy by a band or two). The fights are measured there, and the wave again 300 stages past it. `[1/3 lost]` means one of the three seeds was lost and the averages are of the wins.
+
+**What it shows.**
+
+- Strong level-3000 parties (10 to 50 ascensions, with or without relics) stand at stage 2255 to 3440 instead of running through stage 3000 untouched.
+- Where a party stands, a normal wave takes 4 to 7 rounds (8 to 13 ticks), and a boss it can beat takes 8 to 13 rounds and 17 to 24 hits (15 to 26 ticks). No boss fell in fewer than 8 rounds. A super boss at the wall is usually lost: it is the gate.
+- 300 stages past the wall the wave is lost in most or all seeds.
+- A fresh run is hardly touched: ten idle hours at 1x without ascending reach level 250 at 8h 08m (7h 53m before) and stage 433 (600 before); the reference totals for the first hours (`REF_OFFLINE`, `REF_RAW` in `tests/test_speed.gd`) did not move.
+
+**Mythic bosses** (level 300, 10 ascensions, wins out of 200; Pyrathrax's `fight_turns` went from 15 to 14 to stay in its band): Varkhul 80 (40%) / 192 (96%) / 162 (81%) and Pyrathrax 90 (45%) / 96 (48%) / 90 (45%) with 0 / 3 / 6 relics. A mythic fight now lasts 50 to 68 ticks (25 to 34 before).
+gear item level = level; 3 seeds per cell
+| asc | level | relics | wall stage | wave rounds (ticks) | boss rounds (ticks) hits | super rounds (ticks) hits | wave 300 past |
+|---|---|---|---|---|---|---|---|
+| 0 | 300 | 0 | 363 | 23.7 (48) | 29.7 (59) 41.7 | 99.5 (199) [1/3 lost] 140.0 | lost |
+| 0 | 300 | 6 | 1254 | 4.0 (8) [2/3 lost] | lost  | lost  | 5.0 (10) [2/3 lost] |
+| 0 | 1000 | 0 | 811 | 11.0 (22) | 18.3 (36) 28.3 | 50.0 (100) [2/3 lost] 90.0 | 5.0 (10) [2/3 lost] |
+| 0 | 1000 | 6 | 1770 | 6.0 (11) [1/3 lost] | 11.0 (21) 20.0 | lost  | lost |
+| 0 | 3000 | 0 | 1565 | 2.0 (4) [2/3 lost] | 17.0 (33) [2/3 lost] 30.0 | lost  | 4.0 (8) [2/3 lost] |
+| 0 | 3000 | 6 | 2656 | 5.5 (10) [1/3 lost] | 10.7 (20) 20.0 | lost  | 4.0 (7) [2/3 lost] |
+| 5 | 300 | 0 | 668 | 6.5 (13) [1/3 lost] | 15.0 (30) [2/3 lost] 42.0 | lost  | 10.0 (19) [2/3 lost] |
+| 5 | 300 | 6 | 1562 | 4.0 (7) [2/3 lost] | lost  | lost  | 4.0 (8) [2/3 lost] |
+| 5 | 1000 | 0 | 1562 | 3.0 (5) [2/3 lost] | lost  | lost  | 5.0 (10) [2/3 lost] |
+| 5 | 1000 | 6 | 2110 | 5.5 (10) [1/3 lost] | 8.0 (16) [2/3 lost] 18.0 | lost  | lost |
+| 5 | 3000 | 0 | 2011 | 5.0 (9) [1/3 lost] | 12.0 (24) [2/3 lost] 31.0 | lost  | 2.0 (4) [2/3 lost] |
+| 5 | 3000 | 6 | 2890 | 5.0 (9) [1/3 lost] | 9.7 (18) 20.0 | lost  | lost |
+| 10 | 300 | 0 | 765 | 6.0 (12) [1/3 lost] | 23.0 (46) [2/3 lost] 47.0 | lost  | 7.0 (14) [2/3 lost] |
+| 10 | 300 | 6 | 1562 | 6.0 (11) [1/3 lost] | lost  | lost  | 4.0 (7) [2/3 lost] |
+| 10 | 1000 | 0 | 1565 | 2.0 (4) [2/3 lost] | lost  | lost  | 4.0 (8) [2/3 lost] |
+| 10 | 1000 | 6 | 2177 | 5.0 (9) [1/3 lost] | 8.0 (16) [2/3 lost] 20.0 | lost  | 4.0 (7) [2/3 lost] |
+| 10 | 3000 | 0 | 2255 | 2.0 (4) [2/3 lost] | lost  | lost  | 3.0 (5) [2/3 lost] |
+| 10 | 3000 | 6 | 2901 | 5.7 (10) | 8.0 (15) [1/3 lost] 17.5 | lost  | 3.0 (5) [2/3 lost] |
+| 25 | 300 | 0 | 933 | 6.0 (11) [1/3 lost] | 14.0 (28) [2/3 lost] 39.0 | lost  | 5.0 (9) [2/3 lost] |
+| 25 | 300 | 6 | 1587 | 7.0 (13) | 10.0 (20) [2/3 lost] 22.0 | lost  | 4.0 (7) [2/3 lost] |
+| 25 | 1000 | 0 | 1621 | 5.0 (10) [1/3 lost] | lost  | lost  | 3.0 (5) [2/3 lost] |
+| 25 | 1000 | 6 | 2656 | 4.0 (7) [2/3 lost] | lost  | lost  | 9.0 (18) [2/3 lost] |
+| 25 | 3000 | 0 | 2308 | 4.5 (8) [1/3 lost] | 10.5 (20) [1/3 lost] 24.0 | lost  | 2.0 (4) [2/3 lost] |
+| 25 | 3000 | 6 | 3010 | 5.0 (9) | 8.7 (16) 17.3 | lost  | 12.0 (23) [2/3 lost] |
+| 50 | 300 | 0 | 1135 | 7.0 (13) | 13.0 (26) [2/3 lost] 37.0 | lost  | 4.0 (8) [2/3 lost] |
+| 50 | 300 | 6 | 1715 | 6.0 (11) | 10.7 (20) 21.3 | lost  | 4.0 (7) [2/3 lost] |
+| 50 | 1000 | 0 | 1716 | 6.0 (11) | 9.3 (18) 22.7 | lost  | 2.0 (4) [2/3 lost] |
+| 50 | 1000 | 6 | 2656 | 5.5 (10) [1/3 lost] | 10.0 (19) [1/3 lost] 20.0 | lost  | 4.0 (7) [2/3 lost] |
+| 50 | 3000 | 0 | 2587 | 4.5 (9) [1/3 lost] | 11.0 (21) [1/3 lost] 24.0 | lost  | 3.0 (5) [2/3 lost] |
+| 50 | 3000 | 6 | 3440 | 5.0 (9) [1/3 lost] | lost  | lost  | lost |

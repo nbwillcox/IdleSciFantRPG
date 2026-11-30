@@ -20,6 +20,8 @@ extends SceneTree
 ## ticks (10 a second at 1x). hits = blows that landed on the boss before it fell.
 ##  - wave: a normal wave at the stage (the next stage when this one is a boss stage).
 ##  - boss / super: one boss, one super boss, built at the stage.
+##  - --walls [--levels=100,300,1000,3000]: instead of stage bands, parties of fixed levels:
+##    the deepest stage each can clear, the fights there, and the wave 300 stages past it.
 ##  - wiped: the same wave and boss with the party unable to hurt them (every enemy dodges),
 ##    until the party is down; "never" when the battle times out first.
 
@@ -29,6 +31,8 @@ const ARTIFACT_ASCENSIONS: int = 3
 const BUILD: Array[StringName] = [&"keen_edge", &"executioner", &"arc_conduit"]
 const DOCTRINE: StringName = &"precision"
 const KILLS_PER_STAGE: int = 3
+const WALL_FROM: int = 20000 ## --walls searches down from here.
+const PAST_STAGES: int = 300
 
 var _b: BalanceConfig
 var _catalog: Catalog
@@ -46,6 +50,10 @@ func _initialize() -> void:
 	var relic_counts := _ints("relics", "0,3,6")
 	var runs := int(_args.get("runs", "5"))
 	var level_pct := int(_args.get("level_pct", "100"))
+	if _args.has("walls"):
+		_walls(_ints("levels", "100,300,1000,3000"), ascensions, relic_counts, runs)
+		quit(0)
+		return
 	print("level = stage x %d%%; %d seeds per cell; rounds/ticks are averages" % [level_pct, runs])
 	for asc: int in ascensions:
 		print("")
@@ -56,6 +64,35 @@ func _initialize() -> void:
 			for relics: int in relic_counts:
 				print(_row(stage, asc, relics, level_pct, runs))
 	quit(0)
+
+
+## --walls: where a party of a fixed level stands. The wall is the deepest stage whose wave it
+## clears (Rebalance.fit, the rule a save from before the curve is settled by); the fights are
+## measured there, and the wave again 300 stages past it.
+func _walls(levels: PackedInt32Array, ascensions: PackedInt32Array, relic_counts: PackedInt32Array, runs: int) -> void:
+	print("gear item level = level; %d seeds per cell" % runs)
+	print("| asc | level | relics | wall stage | wave rounds (ticks) | boss rounds (ticks) hits | super rounds (ticks) hits | wave 300 past |")
+	print("|---|---|---|---|---|---|---|---|")
+	var boss_def: EnemyDef = _catalog.boss_enemies()[0]
+	var super_def: EnemyDef = _catalog.super_boss_enemies()[0]
+	for asc: int in ascensions:
+		for level: int in levels:
+			for relics: int in relic_counts:
+				var probe := _party(level, asc, relics, level, 1)
+				probe.state.stage.stage = WALL_FROM
+				var wall := Rebalance.fit(probe.state, _catalog, _b)
+				var wave_stage := wall - 1 if StageState.is_boss_stage(wall, _b) and wall > _b.stage_floor else wall
+				var wave := Tally.new()
+				var boss_fight := Tally.new()
+				var super_fight := Tally.new()
+				var past := Tally.new()
+				for run: int in runs:
+					_fight(wave, _party(level, asc, relics, level, 1 + run), wave_stage, null, false)
+					_fight(boss_fight, _party(level, asc, relics, level, 1 + run), wall, boss_def, false)
+					_fight(super_fight, _party(level, asc, relics, level, 1 + run), wall, super_def, false)
+					_fight(past, _party(level, asc, relics, level, 1 + run), wave_stage + PAST_STAGES + 1, null, false)
+				print("| %d | %d | %d | %d | %s | %s %s | %s %s | %s |" % [asc, level, relics, wall, wave.text(false),
+					boss_fight.text(false), boss_fight.hits_text(), super_fight.text(false), super_fight.hits_text(), past.text(false)])
 
 
 func _row(stage: int, asc: int, relics: int, level_pct: int, runs: int) -> String:
@@ -76,9 +113,9 @@ func _row(stage: int, asc: int, relics: int, level_pct: int, runs: int) -> Strin
 		reduction += c.reduction
 		fill = maxi(fill, c.atb_fill)
 	reduction /= maxi(1, probe.fighters.size())
-	var foe := CombatantFactory.from_enemy(0, regular, wave_stage, _b)
-	var boss := CombatantFactory.from_enemy(0, boss_def, stage, _b)
-	var super_boss := CombatantFactory.from_enemy(0, super_def, stage, _b)
+	var foe := CombatantFactory.from_enemy(0, regular, wave_stage, _b, asc)
+	var boss := CombatantFactory.from_enemy(0, boss_def, stage, _b, asc)
+	var super_boss := CombatantFactory.from_enemy(0, super_def, stage, _b, asc)
 	var wave := Tally.new()
 	var boss_fight := Tally.new()
 	var super_fight := Tally.new()
@@ -104,13 +141,14 @@ func _row(stage: int, asc: int, relics: int, level_pct: int, runs: int) -> Strin
 func _fight(tally: Tally, party: Party, stage: int, lone: EnemyDef, helpless: bool) -> void:
 	var enemies: Array[Combatant] = []
 	if lone != null:
-		enemies.append(CombatantFactory.from_enemy(0, lone, stage, _b))
+		enemies.append(CombatantFactory.from_enemy(0, lone, stage, _b, party.state.ascension.count))
 	else:
 		enemies = StageSpawner.spawn(stage, _catalog, party.state.rng, _b, party.state.ascension.count)
 	if helpless:
 		for e: Combatant in enemies:
 			e.dodge_pct = IntMath.PERCENT
 	var battle := Battle.new(stage, party.fighters, enemies, party.state.rng, _b, _catalog)
+	battle.ascensions = party.state.ascension.count
 	battle.run(_b.battle_max_ticks)
 	var side := DefEnums.Side.ENEMY if helpless else DefEnums.Side.PARTY
 	var rounds := 0

@@ -25,7 +25,7 @@ func test_victory_advances_one() -> void:
 func test_enemy_stats_linear_in_stage() -> void:
 	var hound := catalog.find_enemy(&"rift_hound")
 	check_eq(hound.hp_pct, 100, "test def is the 100% archetype")
-	for stage: int in [1, 2, 6, 10, 55, 300]:
+	for stage: int in [1, 2, 6, 10, 55, balance.enemy_growth_linear_stages]: # Past these the curve compounds (test_enemy_power).
 		var expected_hp: int = balance.enemy_hp_base + balance.enemy_hp_per_stage_x100 * stage / IntMath.PERCENT
 		if stage <= balance.opening_stages: # The opening lightens enemies; later stages are the formula alone.
 			expected_hp = IntMath.apply_pct(expected_hp, Opening.enemy_hp_pct(stage, balance))

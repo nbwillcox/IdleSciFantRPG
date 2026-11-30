@@ -34,6 +34,9 @@ var journal_bases: Dictionary[StringName, int] = {}
 ## The doctrine this save chose (Doctrines): permanent, kept through every ascension. Empty
 ## until the player chooses one.
 var doctrine: StringName = &""
+## Set on a save from before the enemy power curve (version 7): its stage is checked against
+## the curve once, when it loads (Rebalance), and the mark is cleared.
+var rebalance_pending: bool = false
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
 var achievements: Dictionary[StringName, int] = {}
@@ -85,6 +88,7 @@ func to_dict() -> Dictionary:
 		"rng_states": rng.to_dict(), "hints_seen": _names(hints_seen),
 		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
 		"doctrine": String(doctrine), "achievements": _counts(achievements), "boss_wipes": stage.boss_wipes,
+		"rebalance_pending": rebalance_pending,
 	}
 
 
@@ -138,6 +142,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	for id: Variant in earned:
 		state.achievements[StringName(str(id))] = int(earned[id])
 	state.stage.boss_wipes = int(d.get("boss_wipes", 0))
+	state.rebalance_pending = bool(d.get("rebalance_pending", false))
 	return state
 
 

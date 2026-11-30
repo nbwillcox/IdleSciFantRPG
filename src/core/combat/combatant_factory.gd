@@ -62,6 +62,11 @@ static func _apply_skills(c: Combatant, skills: Array[SkillDef], b: BalanceConfi
 			c.reactions.append(skill)
 
 
+## `max_hp` raised by a skill list's max HP passives, as an enemy's is when it is built.
+static func with_hp_passives(max_hp: int, skills: Array[SkillDef]) -> int:
+	return IntMath.apply_pct(max_hp, IntMath.PERCENT + _passive_pct(skills, SkillEffect.Kind.MAX_HP_PCT))
+
+
 ## Sum of a passive effect's percent over a skill list's passives.
 static func _passive_pct(skills: Array[SkillDef], kind: SkillEffect.Kind) -> int:
 	var total: int = 0
@@ -74,7 +79,8 @@ static func _passive_pct(skills: Array[SkillDef], kind: SkillEffect.Kind) -> int
 	return total
 
 
-static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig) -> Combatant:
+## `ascensions` is the run's count: Rift Pressure (EnemyScaling) raises HP and attack with it.
+static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig, ascensions: int = 0) -> Combatant:
 	var c := Combatant.new()
 	c.id = b.party_size + slot
 	c.side = DefEnums.Side.ENEMY
@@ -83,8 +89,12 @@ static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig) -
 	c.is_boss = def.is_boss
 	c.is_super = def.is_super
 	c.level = stage
-	c.max_hp = EnemyScaling.hp(stage, def, b)
-	c.power = EnemyScaling.attack(stage, def, b)
+	c.max_hp = EnemyScaling.hp(stage, def, b, ascensions)
+	c.power = EnemyScaling.attack(stage, def, b, ascensions)
+	if def.is_super:
+		c.hit_cap_pct = b.super_hit_cap_pct
+	elif def.is_boss:
+		c.hit_cap_pct = b.boss_hit_cap_pct
 	_apply_scores(c, Progression.grown(def.abilities, b.enemy_growth_per_stage, stage, b), def.channel, b)
 	c.reduction += EnemyScaling.defense(stage, def, b)
 	_apply_skills(c, def.skills, b, true)

@@ -73,6 +73,10 @@ static func spawn(mythic: MythicDef, party: Array[Combatant], stage: int, b: Bal
 		roster: MythicRoster = null) -> Combatant:
 	var c := CombatantFactory.from_enemy(0, mythic.enemy, stage, b)
 	c.is_mythic = true
+	# A mythic is sized against the party, not the stage: its HP floor is the stage formula as
+	# it was before the curve, and Rift Pressure never reaches it.
+	c.max_hp = CombatantFactory.with_hp_passives(EnemyScaling.linear_hp_of(stage, mythic.enemy, b), mythic.enemy.skills)
+	c.hit_cap_pct = b.mythic_hit_cap_pct
 	empower(c, mythic, party, b)
 	if roster != null and relics > 0:
 		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + roster.vengeance_hp_pct * relics)

@@ -81,15 +81,22 @@ func stop_blitz(reason: Blitz.End = Blitz.End.STOPPED) -> void:
 	_out(ev)
 
 
-func _start_battle() -> void:
+## The active squad as battle fighters: levels, gear, the ascension bonus, upgrades, and the
+## doctrine. Relic powers are added after the enemies are sized (MythicRules.apply_relics).
+static func party_fighters(run: GameState, defs: Catalog, b: BalanceConfig) -> Array[Combatant]:
 	var fighters: Array[Combatant] = []
-	var hp_pct := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP)
-	var damage_pct := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE)
-	var doctrine := Doctrines.chosen(state, catalog)
-	for slot: int in state.party.size():
-		var unit := state.roster[state.party[slot]]
-		var def := catalog.find_unit(unit.def_id)
-		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct, catalog, doctrine))
+	var hp_pct := Upgrades.bonus_pct(run, defs, DefEnums.UpgradeEffect.HP)
+	var damage_pct := Upgrades.bonus_pct(run, defs, DefEnums.UpgradeEffect.DAMAGE)
+	var doctrine := Doctrines.chosen(run, defs)
+	for slot: int in run.party.size():
+		var unit := run.roster[run.party[slot]]
+		var def := defs.find_unit(unit.def_id)
+		fighters.append(CombatantFactory.from_unit(slot, unit, def, run.ascension.count, b, hp_pct, damage_pct, defs, doctrine))
+	return fighters
+
+
+func _start_battle() -> void:
+	var fighters := party_fighters(state, catalog, balance)
 	_mythic = MythicRules.roll(state, catalog, balance)
 	var enemies: Array[Combatant] = []
 	if _mythic != null:
@@ -100,6 +107,7 @@ func _start_battle() -> void:
 	for slot: int in fighters.size():
 		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
+	battle.ascensions = state.ascension.count
 	_mark_regroup(battle.events[0])
 	phase = Phase.BATTLE
 	_battle_cursor = 0

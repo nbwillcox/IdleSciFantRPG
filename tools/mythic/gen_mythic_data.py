@@ -68,7 +68,7 @@ MYTHICS = [
         "id": "pyrathrax", "name": "Pyrathrax", "title": "The Ruby Cataclysm", "channel": CASTER,
         "scores": (20, 22, 12, 10, 18, 24),
         "skills": ["dread_presence", "volcanic_wrath", "magma_heart"],
-        "fight_turns": 15, "hit_hp_pct": 10, "speed_pct": 150, "armor_pct": 30, "dodge_pct": 20, "shards": 25,
+        "fight_turns": 14, "hit_hp_pct": 10, "speed_pct": 150, "armor_pct": 30, "dodge_pct": 20, "shards": 25,
         "lore": "A machine built to hold a volcano's heart. The heart won.",
         "flavor": "Six legs, two wings, and a furnace where mercy should be.",
         "relics": [

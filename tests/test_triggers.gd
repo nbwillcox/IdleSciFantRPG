@@ -69,7 +69,7 @@ func _dummies(count: int, b: BalanceConfig = null) -> Array[Combatant]:
 
 func _fight(attacker: Combatant, enemies: Array[Combatant], seed_number: int, b: BalanceConfig = null) -> Battle:
 	var party: Array[Combatant] = [attacker]
-	return Battle.new(1, party, enemies, RngStreams.new(seed_number), b if b != null else balance)
+	return Battle.new(1, party, enemies, RngStreams.new(seed_number), free_gauge(b))
 
 
 ## The HIT events of `battle` from event index `from` on, with (or, for 0, without any of) `flag`.
@@ -153,7 +153,7 @@ func test_trigger_numbers_are_balance_and_definition_data() -> void:
 func test_a_fight_without_critical_chance_draws_and_shows_nothing_new() -> void:
 	var rng := RngStreams.new(11)
 	var party: Array[Combatant] = [_attacker(0, [])]
-	var battle := Battle.new(1, party, _dummies(3), rng, balance)
+	var battle := Battle.new(1, party, _dummies(3), rng, free_gauge())
 	for _n: int in 200:
 		battle.step()
 	check(not rng.get_states().has(RngStreams.CRIT), "the critical stream is never touched")

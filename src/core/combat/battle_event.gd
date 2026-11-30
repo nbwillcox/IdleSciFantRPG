@@ -88,6 +88,7 @@ const NONE: int = -1
 const FLAG_CRIT: int = 1 << 12 ## A HIT that was a critical hit.
 const FLAG_CHAIN: int = 1 << 13 ## A HIT (or ABSORB) made by a chain trigger.
 const FLAG_BLEED: int = 1 << 14 ## A HIT (or ABSORB) that is Bleed damage.
+const FLAG_CAPPED: int = 1 << 15 ## A HIT (or ABSORB) held to the target's hit cap (bosses).
 
 const FLAG_ENEMY: int = 1 << 0
 const FLAG_BOSS: int = 1 << 1

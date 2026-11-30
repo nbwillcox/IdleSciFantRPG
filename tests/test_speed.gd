@@ -27,7 +27,9 @@ const REF_OFFLINE_LEVEL: int = 44
 const REF_RAW: Dictionary = {"gold": 4379, "stage": 27, "level": 25, "kills": 241, "drops": 75}
 ## A blitz rush through the tick driver at 60 frames a second (seed 7: four level-60 units,
 ## one ascension, stage 21 to the stage 30 boss).
-const REF_RUSH: Dictionary = {"frames": 356, "ticks": 948, "gold": 758, "stage": 30, "kills": 34, "wins": 9}
+## Frames and ticks were 356 and 948 before Rift Pressure (the rush runs at one ascension, so
+## its enemies are 4% tougher); gold, stage, kills, and wins did not move.
+const REF_RUSH: Dictionary = {"frames": 378, "ticks": 1006, "gold": 758, "stage": 30, "kills": 34, "wins": 9}
 ## boss_every for the boss-free reference runs.
 const NO_BOSS_EVERY: int = 1000000
 
@@ -216,6 +218,7 @@ func _old_fields(run: Dictionary) -> Dictionary:
 	var out := _json_copy(run)
 	out.erase("hints_seen")
 	out.erase("journal")
+	out.erase("rebalance_pending")
 	var pieces: Array = (out["gear"] as Array).duplicate()
 	for unit: Variant in out["roster"]:
 		pieces.append_array((unit as Dictionary)["gear"])

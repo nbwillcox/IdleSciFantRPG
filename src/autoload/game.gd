@@ -54,6 +54,7 @@ const AUTO_BLITZ_ARG: String = "--auto-blitz"
 const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
 const MYTHIC_ARG: String = "--mythic=" ## The first battle meets this mythic boss (varkhul, pyrathrax).
+const REBALANCE_NOTE: String = "The rift grew stronger. Your squad regrouped at stage %d."
 const CLOCK_BACKWARD_NOTE: String = "This device's clock is earlier than your last save, so no time away was counted. The save now uses the current time."
 const CLOCK_INVALID_NOTE: String = "The save's time stamp could not be read, so no time away was counted. The save now uses the current time."
 const RELICS_ARG: String = "--relics=" ## Unit 0 wears the first relics of the mythic roster (1-6, by roster order).
@@ -87,6 +88,9 @@ var _catchup_ready_before: bool = false ## Whether the run could already ascend 
 ## A note for the player about the save's clock (a backward clock, a stamp that could not be
 ## read): the battle screen shows it once (take_clock_note).
 var _clock_note: String = ""
+## Set when a run from before the enemy power curve was moved back on load (Rebalance): the
+## battle screen and the return summary say so once (take_rebalance_note).
+var _rebalance_note: String = ""
 var _summary: OfflineSummary
 var _last_summary: Dictionary = {}
 var _hold_left: float = 0.0
@@ -231,6 +235,12 @@ func seconds_to_next_battle() -> float:
 func load_run(data: Dictionary, now_unix: float) -> void:
 	state = GameState.from_dict(data)
 	Artifacts.repair(state, Data.catalog) # An artifact flag only counts on an artifact tier.
+	_rebalance_note = ""
+	if state.rebalance_pending:
+		var stood := state.stage.stage
+		var fitted := Rebalance.settle(state, Data.catalog, Data.balance)
+		if fitted < stood:
+			_rebalance_note = REBALANCE_NOTE % fitted
 	loop = StageLoop.new(Data.balance, Data.catalog, state)
 	EnvDirector.from_dict(data.get("env", {}))
 	settings_from_dict(data.get("settings", {}))
@@ -291,6 +301,16 @@ func _note_first_try_boss() -> void:
 
 
 ## The battle screen's one-time note about the save's clock ("" when there is none).
+## The line that tells the player, once, that the run was moved back when the enemies grew
+## stronger ("" when it was not). Reading it does not clear it: rebalance_note_shown() does.
+func rebalance_note() -> String:
+	return _rebalance_note
+
+
+func rebalance_note_shown() -> void:
+	_rebalance_note = ""
+
+
 func take_clock_note() -> String:
 	var note := _clock_note
 	_clock_note = ""

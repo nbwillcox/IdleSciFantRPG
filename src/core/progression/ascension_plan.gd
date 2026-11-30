@@ -16,6 +16,8 @@ var stat_pct_from: int = 0
 var stat_pct_to: int = 0
 var xp_pct_from: int = 0
 var xp_pct_to: int = 0
+var pressure_pct_from: int = 0 ## Rift Pressure: what enemy HP and attack are multiplied by, before and after.
+var pressure_pct_to: int = 0
 var sale_gold: int = 0 ## Gold from the bag pieces sold first (0 before artifact keeping).
 var gold_after: int = 0
 

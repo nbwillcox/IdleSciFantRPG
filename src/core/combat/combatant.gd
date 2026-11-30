@@ -35,6 +35,8 @@ var bleed_damage: int = 0
 var bleed_left: int = 0
 var bleed_clock: int = 0
 var bleed_src: int = -1
+## One hit takes at most this share of max HP (0 = no cap): bosses, super bosses, mythics.
+var hit_cap_pct: int = 0
 var relic_powers: Array[SkillDef] = [] ## Mythic relic powers (party); each fires on its own every_turns cadence, before the active.
 
 

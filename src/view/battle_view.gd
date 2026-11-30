@@ -62,6 +62,8 @@ const GOLD_TIP: String = "Gold: %s"
 ## Floating numbers for critical hits and Bleed (section 6, "Triggers").
 const CRIT_NUMBER: String = "%s!"
 const BLEED_NUMBER: String = "%s bleed"
+## A hit held to a boss's hit cap says so, in words.
+const CAPPED_NUMBER: String = "%s CAPPED"
 const BLEED_CALLOUT: String = "BLEED x%d"
 ## Loot notices: a dropped piece against what its best user wears (drop_versus).
 const DROP_UPGRADE: String = "Upgrade for %s: %s."
@@ -190,6 +192,9 @@ func _ready() -> void:
 	# A loot notice's comparison carries a hint with every stat (drop_versus): let hover reach it.
 	_log.mouse_filter = Control.MOUSE_FILTER_PASS
 	Events.achievement_unlocked.connect(_on_achievement)
+	if not Game.rebalance_note().is_empty():
+		_log.push_line(Game.rebalance_note())
+		Game.rebalance_note_shown()
 	var clock_note := Game.take_clock_note()
 	if not clock_note.is_empty():
 		_log.push_line(clock_note)
@@ -475,6 +480,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 					# Bleed is smaller and says so.
 					if bleed:
 						_float_text(target, BLEED_NUMBER % UiFormat.short_text(value), Palette.MAGENTA, DODGE_FONT_SIZE)
+					elif BattleEvent.has_flag(ev, BattleEvent.FLAG_CAPPED):
+						_float_text(target, CAPPED_NUMBER % UiFormat.short_text(value), Palette.AMBER, CALLOUT_FONT_SIZE)
 					else:
 						_float_text(target, (CRIT_NUMBER if crit else "%s") % UiFormat.short_text(value), Palette.MAGENTA,
 							CALLOUT_FONT_SIZE if crit or _super_ids.has(src) else 0)

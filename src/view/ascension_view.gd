@@ -37,6 +37,7 @@ const PERKS_SUBTITLE: String = "Purchased with shards. Kept forever."
 const NEXT_TITLE: String = "NEXT ASCENSION"
 const REWARD_TEXT: String = "+%s RIFT SHARDS"
 const REWARD_RULE: String = "1 per %d stages pushed this run"
+const PRESSURE_TIP: String = "Rift Pressure: every ascension makes the next run's enemies tougher. Your own bonus always grows faster."
 const REWARD_TIP: String = "This run began at stage %d and reached stage %d: %d stages pushed, 1 Rift Shard per %d.\nPaid when you ascend; not part of the shards you can spend now."
 const RESETS_TEXT: String = "Unit levels & XP  ·  Gear  ·  Stage"
 const RESETS_KEEPING_TEXT: String = "Unit levels & XP  ·  Gear, except worn artifacts  ·  Stage"
@@ -103,6 +104,8 @@ var _stats_now: Label
 var _stats_after: Label
 var _xp_now: Label
 var _xp_after: Label
+var _pressure_now: Label
+var _pressure_after: Label
 var _details_toggle: Button
 var _details: VBoxContainer
 var _resets: Label
@@ -408,6 +411,16 @@ func _build_summary() -> void:
 	grid.add_child(RiftStyle.icon("arrow.svg", 20.0, RiftStyle.color(Palette.RIFT_TEXT_2)))
 	_xp_after = _cell("", RiftStyle.NAME, 22, Palette.RIFT_TEAL)
 	grid.add_child(_xp_after)
+	# Rift Pressure: what the next run's enemies gain. Not a reward, so it is not in teal.
+	var pressure_name := _cell("Enemy HP and attack", RiftStyle.NAME, 17, Palette.RIFT_TEXT_2, HORIZONTAL_ALIGNMENT_LEFT)
+	pressure_name.tooltip_text = PRESSURE_TIP
+	pressure_name.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.add_child(pressure_name)
+	_pressure_now = _cell("", RiftStyle.NAME, 17, Palette.RIFT_TEXT_2)
+	grid.add_child(_pressure_now)
+	grid.add_child(RiftStyle.icon("arrow.svg", 20.0, RiftStyle.color(Palette.RIFT_TEXT_2)))
+	_pressure_after = _cell("", RiftStyle.NAME, 17, Palette.RIFT_TEXT)
+	grid.add_child(_pressure_after)
 	_sum_a.add_child(_table)
 
 	_details_toggle = Button.new()
@@ -697,6 +710,8 @@ func refresh() -> void:
 	_stats_after.text = _pct_text(AscensionRules.stat_pct(count + 1, b))
 	_xp_now.text = _pct_text(AscensionRules.xp_pct(count, b))
 	_xp_after.text = _pct_text(AscensionRules.xp_pct(count + 1, b))
+	_pressure_now.text = _pct_text(EnemyScaling.pressure_pct(count, b))
+	_pressure_after.text = _pct_text(EnemyScaling.pressure_pct(count + 1, b))
 	_refresh_keeping(state, b)
 	var level := state.highest_level()
 	var need := b.ascension_min_level

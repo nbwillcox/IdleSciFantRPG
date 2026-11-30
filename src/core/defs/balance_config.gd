@@ -220,6 +220,34 @@ extends Resource
 ## A super boss's entrance holds the fight this long (real time) for its longer arrival.
 @export var super_entrance_ms: int = 0
 
+@export_group("Enemy power")
+## Past enemy_growth_linear_stages the stage formula compounds (EnemyScaling): every
+## enemy_growth_band_stages stages multiply HP by 100 + enemy_hp_growth_pct percent and attack by
+## 100 + enemy_atk_growth_pct, a part of a band counting in proportion. Defense stays linear:
+## damage is subtractive, and a wall made of defense is a stalemate.
+@export var enemy_growth_linear_stages: int = 0
+@export var enemy_growth_band_stages: int = 1
+@export var enemy_hp_growth_pct: int = 0
+@export var enemy_atk_growth_pct: int = 0
+@export var enemy_stat_max: int = 0 ## HP and attack stop here, so nothing downstream can pass int64.
+## Rift Pressure: each ascension adds this many percent to enemy HP and attack, up to the soft
+## cap; each one past it adds pressure_pct_after_cap.
+@export var pressure_pct_per_ascension: int = 0
+@export var pressure_soft_cap_ascensions: int = 0
+@export var pressure_pct_after_cap: int = 0
+## One hit takes at most this share of a boss's max HP (0 = no cap), after critical hits,
+## chains, and Bleed are worked out. The safety net under the curve.
+@export var boss_hit_cap_pct: int = 0
+@export var super_hit_cap_pct: int = 0
+@export var mythic_hit_cap_pct: int = 0
+## When the fastest fighter in a battle fills its turn gauge faster than this per tick, every
+## fill in the battle is scaled so the fastest fills at exactly this (0 = off).
+@export var atb_fill_ceiling: int = 0
+## A save from before the curve regroups at the deepest stage whose wave it beats within this
+## many party rounds, found in at most rebalance_max_probes battles (Rebalance).
+@export var rebalance_wall_turns: int = 1
+@export var rebalance_max_probes: int = 1
+
 ## Returns a list of problems; empty means the config is usable.
 func validate() -> PackedStringArray:
 	var problems := PackedStringArray()
@@ -312,6 +340,21 @@ func validate() -> PackedStringArray:
 		problems.append("doctrine_unlock_ascensions must be >= 0")
 	if trigger_depth_max < 1 or trigger_depth_max > 3:
 		problems.append("trigger_depth_max must be 1..3: triggers must stop")
+	if enemy_growth_linear_stages < opening_stages or enemy_growth_band_stages < 1:
+		problems.append("enemy_growth_linear_stages must cover the opening and enemy_growth_band_stages must be >= 1")
+	if enemy_hp_growth_pct < 0 or enemy_atk_growth_pct < 0 or enemy_stat_max < 1:
+		problems.append("enemy growth percents must be >= 0 and enemy_stat_max >= 1")
+	if pressure_pct_per_ascension < 0 or pressure_pct_per_ascension >= ascension_bonus_pct \
+			or pressure_pct_after_cap < 0 or pressure_pct_after_cap > pressure_pct_per_ascension \
+			or pressure_soft_cap_ascensions < 0:
+		problems.append("pressure must be >= 0, below ascension_bonus_pct, and no larger past its soft cap: ascending stays a gain")
+	for cap: int in [boss_hit_cap_pct, super_hit_cap_pct, mythic_hit_cap_pct]:
+		if cap < 0 or cap > IntMath.PERCENT:
+			problems.append("hit cap percents must be 0..100")
+	if atb_fill_ceiling < 0 or atb_fill_ceiling > atb_max:
+		problems.append("atb_fill_ceiling must be 0..atb_max")
+	if rebalance_wall_turns < 1 or rebalance_max_probes < 1:
+		problems.append("rebalance_wall_turns and rebalance_max_probes must be >= 1")
 	if growth_per_level == null or enemy_growth_per_stage == null:
 		problems.append("growth_per_level or enemy_growth_per_stage missing")
 	return problems
