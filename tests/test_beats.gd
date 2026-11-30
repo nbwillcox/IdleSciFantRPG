@@ -347,6 +347,7 @@ func test_every_event_is_shown_once_in_order_and_the_sim_keeps_its_pace() -> voi
 		check(worst > 0, "%dx: beats were in play (%d events waiting at most)" % [balance.speed_options[index], worst])
 		var paced := state.to_dict()
 		paced.erase("achievements") # Given by the driver; raw ticks have no driver.
+		paced.erase("rift") # So is the rift schedule: it runs on live, active frames.
 		runs.append(JSON.stringify(paced))
 		ran.append(ticks)
 		_unlisten()
@@ -359,6 +360,7 @@ func test_every_event_is_shown_once_in_order_and_the_sim_keeps_its_pace() -> voi
 		loop.tick()
 	var raw := plain.to_dict()
 	raw.erase("achievements")
+	raw.erase("rift")
 	check_eq(str(runs[0]), JSON.stringify(raw), "the paced fight is the same run as raw ticks")
 	Data.balance.boss_every = boss_every
 	balance.boss_every = boss_every

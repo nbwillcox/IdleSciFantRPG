@@ -208,6 +208,18 @@
 [ext_resource type="Resource" path="res://data/achievements/manual_boss.tres" id="ach_manual_boss"]
 [ext_resource type="Resource" path="res://data/achievements/manual_super.tres" id="ach_manual_super"]
 [ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="13_consumable"]
+[ext_resource type="Script" path="res://src/core/defs/rift_modifier_def.gd" id="14_rift_modifier"]
+[ext_resource type="Resource" path="res://data/rift_track.tres" id="rift_track"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/mirror_hide.tres" id="rm_mirror_hide"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/dead_air.tres" id="rm_dead_air"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/glass_trove.tres" id="rm_glass_trove"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/open_wounds.tres" id="rm_open_wounds"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/lone_signal.tres" id="rm_lone_signal"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/closing_door.tres" id="rm_closing_door"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/volatile_cores.tres" id="rm_volatile_cores"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/dull_edge.tres" id="rm_dull_edge"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/last_fury.tres" id="rm_last_fury"]
+[ext_resource type="Resource" path="res://data/rift_modifiers/gilded_maw.tres" id="rm_gilded_maw"]
 [ext_resource type="Resource" path="res://data/consumables/item_medkit.tres" id="con_item_medkit"]
 [ext_resource type="Resource" path="res://data/consumables/item_nano_revive.tres" id="con_item_nano_revive"]
 [ext_resource type="Resource" path="res://data/consumables/item_overclock.tres" id="con_item_overclock"]
@@ -225,6 +237,8 @@ skills = Array[ExtResource("8_skill")]([ExtResource("sk_cleave"), ExtResource("s
 gear = Array[ExtResource("4_gear")]([ExtResource("g_arc_blade"), ExtResource("g_sigil_revolver"), ExtResource("g_ward_staff"), ExtResource("g_rivet_maul"), ExtResource("g_plated_coat"), ExtResource("g_rune_harness"), ExtResource("g_brass_cuirass"), ExtResource("g_ion_weave"), ExtResource("g_ember_sigil"), ExtResource("g_mind_prism"), ExtResource("g_focus_lens"), ExtResource("g_ion_band"), ExtResource("g_clockwork_charm"), ExtResource("g_ward_ring")])
 rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource("r_good"), ExtResource("r_rare"), ExtResource("r_majestic"), ExtResource("r_legendary"), ExtResource("r_glowing")])
 mythic_roster = ExtResource("mythic_roster")
+rift_modifiers = Array[ExtResource("14_rift_modifier")]([ExtResource("rm_mirror_hide"), ExtResource("rm_dead_air"), ExtResource("rm_glass_trove"), ExtResource("rm_open_wounds"), ExtResource("rm_lone_signal"), ExtResource("rm_closing_door"), ExtResource("rm_volatile_cores"), ExtResource("rm_dull_edge"), ExtResource("rm_last_fury"), ExtResource("rm_gilded_maw")])
+rift_track = ExtResource("rift_track")
 consumables = Array[ExtResource("13_consumable")]([ExtResource("con_item_medkit"), ExtResource("con_item_nano_revive"), ExtResource("con_item_overclock"), ExtResource("con_item_shield_cell"), ExtResource("con_item_purge"), ExtResource("con_item_rift_bomb"), ExtResource("con_item_focus_scope")])
 achievements = Array[ExtResource("12_achievement")]([ExtResource("ach_first_boss"), ExtResource("ach_first_ascension"), ExtResource("ach_first_artifact"), ExtResource("ach_blitz_unlocked"), ExtResource("ach_steady_hand"), ExtResource("ach_full_squad"), ExtResource("ach_stage_50"), ExtResource("ach_ten_bosses"), ExtResource("ach_sworn"), ExtResource("ach_curator"), ExtResource("ach_manual_boss"), ExtResource("ach_manual_super")])
 doctrines = Array[ExtResource("11_doctrine")]([ExtResource("doc_precision"), ExtResource("doc_attrition"), ExtResource("doc_bastion")])

@@ -93,6 +93,10 @@ var _catchup_ready_before: bool = false ## Whether the run could already ascend 
 ## Manual command mode (set_manual): the player gives each unit its command. Never saved: a
 ## run always loads in AUTO, and time away is always fought in AUTO.
 var manual: bool = false
+## The Rift Incursion being fought (null outside one). While it runs it stands in for the stage
+## loop (`loop` is the rift), and the stage loop waits in `_main_loop`, untouched.
+var rift: RiftRun = null
+var _main_loop: StageLoop = null
 var _clock_note: String = ""
 ## Set when a run from before the enemy power curve was moved back on load (Rebalance): the
 ## battle screen and the return summary say so once (take_rebalance_note).
@@ -197,6 +201,11 @@ func _open_run(args: PackedStringArray) -> void:
 func stop() -> void:
 	running = false
 	set_manual(false)
+	if rift != null: # A rift does not outlive the battle screen.
+		rift.leave()
+		loop = _main_loop
+		_main_loop = null
+		rift = null
 	release_hold()
 	_wait_for_show = false
 	_show_all(_beats.flush())
@@ -332,6 +341,7 @@ func _begin_catch_up(away: OfflineRules.Away) -> void:
 	if capped <= 0:
 		return
 	set_manual(false) # Time away is always fought in AUTO.
+	leave_rift() # And always on the stages.
 	_catchup_away = away
 	_catchup_ready_before = AscensionRules.can_ascend(state, b)
 	_catchup_seconds = capped
@@ -724,6 +734,65 @@ func toggle_blitz() -> void:
 		start_blitz()
 
 
+## Enters the open rift at `tier` (RiftRules.begin). The player must be here; a rush ends.
+## The stage loop waits until the rift is over. Returns whether the rift was entered.
+func enter_rift(tier: int) -> bool:
+	if rift != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
+		return false
+	var run := RiftRules.begin(state, Data.catalog, Data.balance, tier)
+	if run == null:
+		return false
+	if is_blitzing():
+		stop_blitz()
+	_flush()
+	run.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
+	_main_loop = loop
+	rift = run
+	loop = run
+	release_hold()
+	_flush()
+	Events.rift_changed.emit()
+	Events.state_changed.emit()
+	return true
+
+
+## The player walks out of the rift, keeping what it earned.
+func leave_rift() -> void:
+	if rift == null:
+		return
+	rift.leave()
+	_end_rift()
+
+
+## Hands the screen back to the stage loop once the rift is over: its last events are shown,
+## and the stage's battle starts afresh.
+func _end_rift() -> void:
+	if rift == null or not rift.done:
+		return
+	_flush()
+	loop = _main_loop
+	_main_loop = null
+	rift = null
+	release_hold()
+	_wait_for_show = false
+	loop.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
+	loop.restart_battle()
+	loop.announce_stage()
+	_flush()
+	Events.rift_changed.emit()
+	Events.state_changed.emit()
+	SaveService.save_now()
+
+
+## Moves the rift schedule on (RiftRules.update) on a live frame with the player here, and says
+## so when a rift opens or closes.
+func _update_rifts() -> void:
+	if rift != null or state == null or not ActivePlay.is_active():
+		return
+	if RiftRules.update(state, Data.catalog, Data.balance) != RiftRules.Change.NONE:
+		Events.rift_changed.emit()
+
+
 ## Turns manual command on or off. On needs the player here (ActivePlay) and a live battle
 ## loop, and ends a blitz rush; it runs at 1x. Returns whether the mode is now `on`.
 func set_manual(on: bool) -> bool:
@@ -745,6 +814,7 @@ func set_manual(on: bool) -> bool:
 func _on_active_changed(active: bool) -> void:
 	if not active:
 		set_manual(false)
+		leave_rift() # A rift is fought only while the player is here; what it earned is kept.
 
 
 func toggle_manual() -> bool:
@@ -810,7 +880,7 @@ func is_blitzing() -> bool:
 ## Whether a blitz rush could start now. WAIT while a boss's fall and fanfare hold the next
 ## stage, or while time away is caught up.
 func blitz_check() -> Blitz.Result:
-	if state == null or loop == null:
+	if state == null or loop == null or rift != null:
 		return Blitz.Result.LOCKED
 	var result := Blitz.check(state, Data.balance, loop.blitz)
 	if result == Blitz.Result.OK and (is_holding() or is_catching_up()):
@@ -891,6 +961,9 @@ func _process(delta: float) -> void:
 			break
 	if ran:
 		_flush()
+	if rift != null and rift.done:
+		_end_rift()
+	_update_rifts()
 
 
 ## Auto blitz: a rush starts by itself whenever one can, but only once a battle is under way,

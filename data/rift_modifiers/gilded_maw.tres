@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RiftModifierDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_modifier_def.gd" id="1_modifier"]
+
+[resource]
+script = ExtResource("1_modifier")
+id = &"gilded_maw"
+display_name = "Gilded Maw"
+gold_pct = 300
+xp_pct = 0

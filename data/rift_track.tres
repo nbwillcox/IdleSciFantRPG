@@ -1,0 +1,218 @@
+[gd_resource type="Resource" script_class="RiftTrackDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/rift/rift_track_def.gd" id="1_track"]
+[ext_resource type="Script" path="res://src/core/rift/rift_track_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("2_step")
+cores = 10
+kind = 0
+id = &"item_medkit"
+amount = 1
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("2_step")
+cores = 30
+kind = 0
+id = &"item_purge"
+amount = 1
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("2_step")
+cores = 60
+kind = 0
+id = &"item_shield_cell"
+amount = 1
+
+[sub_resource type="Resource" id="step_4"]
+script = ExtResource("2_step")
+cores = 100
+kind = 0
+id = &"item_overclock"
+amount = 1
+
+[sub_resource type="Resource" id="step_5"]
+script = ExtResource("2_step")
+cores = 150
+kind = 1
+id = &""
+amount = 2
+
+[sub_resource type="Resource" id="step_6"]
+script = ExtResource("2_step")
+cores = 210
+kind = 0
+id = &"item_focus_scope"
+amount = 1
+
+[sub_resource type="Resource" id="step_7"]
+script = ExtResource("2_step")
+cores = 280
+kind = 0
+id = &"item_rift_bomb"
+amount = 1
+
+[sub_resource type="Resource" id="step_8"]
+script = ExtResource("2_step")
+cores = 360
+kind = 3
+id = &""
+amount = 5
+
+[sub_resource type="Resource" id="step_9"]
+script = ExtResource("2_step")
+cores = 450
+kind = 0
+id = &"item_nano_revive"
+amount = 1
+
+[sub_resource type="Resource" id="step_10"]
+script = ExtResource("2_step")
+cores = 550
+kind = 4
+id = &"VOID"
+amount = 1
+
+[sub_resource type="Resource" id="step_11"]
+script = ExtResource("2_step")
+cores = 660
+kind = 0
+id = &"item_medkit"
+amount = 2
+
+[sub_resource type="Resource" id="step_12"]
+script = ExtResource("2_step")
+cores = 780
+kind = 0
+id = &"item_purge"
+amount = 2
+
+[sub_resource type="Resource" id="step_13"]
+script = ExtResource("2_step")
+cores = 910
+kind = 1
+id = &""
+amount = 2
+
+[sub_resource type="Resource" id="step_14"]
+script = ExtResource("2_step")
+cores = 1050
+kind = 0
+id = &"item_shield_cell"
+amount = 2
+
+[sub_resource type="Resource" id="step_15"]
+script = ExtResource("2_step")
+cores = 1200
+kind = 2
+id = &""
+amount = 2
+
+[sub_resource type="Resource" id="step_16"]
+script = ExtResource("2_step")
+cores = 1360
+kind = 0
+id = &"item_overclock"
+amount = 2
+
+[sub_resource type="Resource" id="step_17"]
+script = ExtResource("2_step")
+cores = 1530
+kind = 0
+id = &"item_focus_scope"
+amount = 2
+
+[sub_resource type="Resource" id="step_18"]
+script = ExtResource("2_step")
+cores = 1710
+kind = 2
+id = &""
+amount = 2
+
+[sub_resource type="Resource" id="step_19"]
+script = ExtResource("2_step")
+cores = 1900
+kind = 0
+id = &"item_rift_bomb"
+amount = 2
+
+[sub_resource type="Resource" id="step_20"]
+script = ExtResource("2_step")
+cores = 2100
+kind = 4
+id = &"EMBER"
+amount = 1
+
+[sub_resource type="Resource" id="step_21"]
+script = ExtResource("2_step")
+cores = 2310
+kind = 0
+id = &"item_nano_revive"
+amount = 3
+
+[sub_resource type="Resource" id="step_22"]
+script = ExtResource("2_step")
+cores = 2530
+kind = 0
+id = &"item_medkit"
+amount = 3
+
+[sub_resource type="Resource" id="step_23"]
+script = ExtResource("2_step")
+cores = 2760
+kind = 1
+id = &""
+amount = 2
+
+[sub_resource type="Resource" id="step_24"]
+script = ExtResource("2_step")
+cores = 3000
+kind = 0
+id = &"item_purge"
+amount = 3
+
+[sub_resource type="Resource" id="step_25"]
+script = ExtResource("2_step")
+cores = 3250
+kind = 3
+id = &""
+amount = 10
+
+[sub_resource type="Resource" id="step_26"]
+script = ExtResource("2_step")
+cores = 3510
+kind = 0
+id = &"item_shield_cell"
+amount = 3
+
+[sub_resource type="Resource" id="step_27"]
+script = ExtResource("2_step")
+cores = 3780
+kind = 0
+id = &"item_overclock"
+amount = 3
+
+[sub_resource type="Resource" id="step_28"]
+script = ExtResource("2_step")
+cores = 4060
+kind = 2
+id = &""
+amount = 2
+
+[sub_resource type="Resource" id="step_29"]
+script = ExtResource("2_step")
+cores = 4350
+kind = 0
+id = &"item_focus_scope"
+amount = 3
+
+[sub_resource type="Resource" id="step_30"]
+script = ExtResource("2_step")
+cores = 4650
+kind = 4
+id = &"ABYSS"
+amount = 1
+
+[resource]
+script = ExtResource("1_track")
+steps = Array[ExtResource("2_step")]([SubResource("step_1"), SubResource("step_2"), SubResource("step_3"), SubResource("step_4"), SubResource("step_5"), SubResource("step_6"), SubResource("step_7"), SubResource("step_8"), SubResource("step_9"), SubResource("step_10"), SubResource("step_11"), SubResource("step_12"), SubResource("step_13"), SubResource("step_14"), SubResource("step_15"), SubResource("step_16"), SubResource("step_17"), SubResource("step_18"), SubResource("step_19"), SubResource("step_20"), SubResource("step_21"), SubResource("step_22"), SubResource("step_23"), SubResource("step_24"), SubResource("step_25"), SubResource("step_26"), SubResource("step_27"), SubResource("step_28"), SubResource("step_29"), SubResource("step_30")])

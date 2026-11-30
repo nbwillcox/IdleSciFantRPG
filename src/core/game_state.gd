@@ -43,6 +43,19 @@ var active_seconds: int = 0
 ## Consumables held (Supplies): ConsumableDef id -> count. Kept through every ascension.
 var supplies: Dictionary[StringName, int] = {}
 var supply_rolls: int = 0 ## Boss supply drops rolled so far: seeds the next one.
+## Rift Incursions (RiftRules). Void Cores: the balance to spend, and every one ever earned
+## (the reward track reads that). Times are on the active-play clock.
+var void_cores: int = 0
+var void_cores_earned: int = 0
+var rift_tier: int = 0 ## The highest tier cleared.
+var rift_next_at: int = 0 ## When the next rift opens (0: not scheduled yet).
+var rift_open_until: int = 0 ## When the open rift closes (0: none is open).
+var rift_offer: Array[StringName] = [] ## The open rift's modifiers.
+var rift_count: int = 0 ## Rifts opened so far: seeds the next roll.
+var rift_clears: int = 0
+var rift_best_ticks: int = 0 ## The fastest clear, in ticks (0: none yet).
+var rift_track_claimed: int = 0 ## Reward track steps claimed, in order.
+var cosmetics: Array[StringName] = [] ## Accent schemes this save has unlocked.
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
 var achievements: Dictionary[StringName, int] = {}
@@ -95,7 +108,25 @@ func to_dict() -> Dictionary:
 		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
 		"doctrine": String(doctrine), "achievements": _counts(achievements), "boss_wipes": stage.boss_wipes,
 		"rebalance_pending": rebalance_pending, "active_seconds": active_seconds, "supplies": _counts(supplies), "supply_rolls": supply_rolls,
+		"void_cores": void_cores, "void_cores_earned": void_cores_earned, "cosmetics": _names_list(cosmetics),
+		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
+			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
 	}
+
+
+static func _names_list(names: Array[StringName]) -> Array:
+	var out: Array = []
+	for id: StringName in names:
+		out.append(String(id))
+	return out
+
+
+static func _to_names(value: Variant) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if value is Array:
+		for id: Variant in value:
+			out.append(StringName(str(id)))
+	return out
 
 
 static func from_dict(d: Dictionary) -> GameState:
@@ -154,6 +185,18 @@ static func from_dict(d: Dictionary) -> GameState:
 	for id: Variant in held:
 		state.supplies[StringName(str(id))] = maxi(0, int(held[id]))
 	state.supply_rolls = int(d.get("supply_rolls", 0))
+	state.void_cores = maxi(0, int(d.get("void_cores", 0)))
+	state.void_cores_earned = maxi(state.void_cores, int(d.get("void_cores_earned", 0)))
+	state.cosmetics = _to_names(d.get("cosmetics"))
+	var rift: Dictionary = d.get("rift", {}) if d.get("rift") is Dictionary else {}
+	state.rift_tier = int(rift.get("tier", 0))
+	state.rift_next_at = int(rift.get("next_at", 0))
+	state.rift_open_until = int(rift.get("open_until", 0))
+	state.rift_offer = _to_names(rift.get("offer"))
+	state.rift_count = int(rift.get("count", 0))
+	state.rift_clears = int(rift.get("clears", 0))
+	state.rift_best_ticks = int(rift.get("best_ticks", 0))
+	state.rift_track_claimed = int(rift.get("track_claimed", 0))
 	return state
 
 

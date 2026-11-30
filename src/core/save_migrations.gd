@@ -31,8 +31,11 @@ extends RefCounted
 ##    on. An older run starts it at 0.
 ## 9  Supplies: "supplies" counts the consumables held and "supply_rolls" the boss supply
 ##    drops rolled. An older run holds none.
+## 10 Rift Incursions: "void_cores", "void_cores_earned", "rift" (tier, schedule, offer,
+##    counters, reward track), and "cosmetics" (unlocked accent schemes). An older run has
+##    none of it; its first rift is scheduled from its first active frame.
 
-const CURRENT: int = 9
+const CURRENT: int = 10
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -73,6 +76,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_8(out)
 			8:
 				_to_9(out)
+			9:
+				_to_10(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -119,6 +124,17 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 9 -> 10: no Void Cores, no rift seen, nothing unlocked.
+static func _to_10(data: Dictionary) -> void:
+	for key: String in ["void_cores", "void_cores_earned"]:
+		if not data.has(key):
+			data[key] = 0
+	if not data.has("rift"):
+		data["rift"] = {}
+	if not data.has("cosmetics"):
+		data["cosmetics"] = []
 
 
 ## 8 -> 9: no supplies held, no supply drop rolled.

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RiftModifierDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_modifier_def.gd" id="1_modifier"]
+
+[resource]
+script = ExtResource("1_modifier")
+id = &"dead_air"
+display_name = "Dead Air"
+no_healing = true

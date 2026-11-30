@@ -7,7 +7,7 @@ const AWAY_S: float = 7200.0
 const FRAME: float = 1.0 / 60.0
 ## Save keys that belong to the endgame's systems: none may change while the player is away.
 ## Later milestones add theirs.
-const NEW_SYSTEM_KEYS: Array[String] = ["active_seconds", "supplies", "supply_rolls"]
+const NEW_SYSTEM_KEYS: Array[String] = ["active_seconds", "supplies", "supply_rolls", "void_cores", "void_cores_earned", "rift", "cosmetics"]
 
 var _saved_state: GameState
 var _saved_loop: StageLoop

@@ -230,6 +230,22 @@ extends Resource
 @export var supply_boss_drop_pct: int = 0 ## Chance a boss beaten during active play leaves one supply.
 @export var supply_super_drops: int = 0 ## A super boss leaves this many, for certain. ## How full a defending unit's gauge starts toward its next turn.
 
+@export_group("Rift Incursions")
+## A rift opens every rift_interval_active_s of active play, give or take the jitter percent,
+## and stays open for rift_window_active_s of active play.
+@export var rift_interval_active_s: int = 1
+@export var rift_interval_jitter_pct: int = 0
+@export var rift_window_active_s: int = 1
+@export var rift_waves_min: int = 1
+@export var rift_waves_max: int = 1
+@export var rift_tier_max: int = 1
+@export var rift_tier_power_pct: int = 0 ## Enemy HP and attack added per tier above the first.
+@export var rift_second_modifier_tier: int = 1 ## From this tier a rift is fought under two modifiers.
+@export var rift_cores_per_wave: int = 0 ## Void Cores per wave won, times the tier.
+@export var rift_cores_clear: int = 0 ## Void Cores for the rift boss, times the tier.
+@export var rift_supply_pct: int = 0 ## Chance a cleared rift leaves a supply.
+@export var rift_artifact_pct: int = 0 ## Chance a cleared rift leaves an artifact.
+
 @export_group("Active play")
 ## The player counts as here for this long after their last input (ActivePlay); the endgame's
 ## systems move only while they are.
@@ -375,6 +391,12 @@ func validate() -> PackedStringArray:
 		problems.append("the manual bonuses must be >= 0")
 	if supply_boss_drop_pct < 0 or supply_boss_drop_pct > IntMath.PERCENT or supply_super_drops < 0:
 		problems.append("supply_boss_drop_pct must be 0..100 and supply_super_drops >= 0")
+	if rift_interval_active_s < 1 or rift_window_active_s < 1 or rift_interval_jitter_pct < 0 or rift_interval_jitter_pct >= IntMath.PERCENT:
+		problems.append("rift_interval_active_s and rift_window_active_s must be >= 1 and the jitter 0..99")
+	if rift_waves_min < 1 or rift_waves_max < rift_waves_min or rift_tier_max < 1 or rift_tier_power_pct < 0 or rift_second_modifier_tier < 1:
+		problems.append("rift waves, tiers, and tier power must be sane")
+	if rift_cores_per_wave < 0 or rift_cores_clear < 0 or rift_supply_pct < 0 or rift_supply_pct > IntMath.PERCENT or rift_artifact_pct < 0 or rift_artifact_pct > IntMath.PERCENT:
+		problems.append("rift rewards must be >= 0 and the chances 0..100")
 	if active_idle_grace_s < 1 or active_hint_after_s < 0:
 		problems.append("active_idle_grace_s must be >= 1 and active_hint_after_s >= 0")
 	if rebalance_wall_turns < 1 or rebalance_max_probes < 1:

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RiftModifierDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_modifier_def.gd" id="1_modifier"]
+
+[resource]
+script = ExtResource("1_modifier")
+id = &"closing_door"
+display_name = "Closing Door"
+time_limit_ticks = 300

@@ -14,6 +14,8 @@ extends Resource
 @export var perks: Array[RiftPerkDef] = [] ## Rift Perks bought with shards, in menu order.
 @export var mythic_roster: MythicRoster ## The two mythic bosses, their relics and powers (MythicRules).
 @export var achievements: Array[AchievementDef] = [] ## Local achievements (Achievements), in the order the Records screen lists them.
+@export var rift_modifiers: Array[RiftModifierDef] = [] ## What a Rift Incursion can be fought under (RiftRules).
+@export var rift_track: RiftTrackDef ## The Void Core reward track.
 @export var consumables: Array[ConsumableDef] = [] ## Supplies (Supplies), in the order the Supplies panel lists them.
 @export var doctrines: Array[DoctrineDef] = [] ## The permanent choice (Doctrines); one may be chosen per save.
 @export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
@@ -40,6 +42,13 @@ func find_gear(id: StringName) -> GearDef:
 
 func find_achievement(id: StringName) -> AchievementDef:
 	for def: AchievementDef in achievements:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_rift_modifier(id: StringName) -> RiftModifierDef:
+	for def: RiftModifierDef in rift_modifiers:
 		if def.id == id:
 			return def
 	return null
@@ -212,6 +221,20 @@ func validate() -> PackedStringArray:
 		if def.id == &"" or achievement_ids.has(def.id) or def.title.is_empty() or def.description.is_empty() or def.amount < 1:
 			problems.append("achievement %s needs a unique id, a title, a description, and an amount >= 1" % def.id)
 		achievement_ids[def.id] = true
+	var modifier_ids := {}
+	for def: RiftModifierDef in rift_modifiers:
+		if def == null or not def.is_valid() or modifier_ids.has(def.id):
+			problems.append("rift modifier %s needs a unique id, a name, and a rule" % (def.id if def != null else &""))
+		if def != null:
+			modifier_ids[def.id] = true
+	if rift_track != null:
+		var last_cores := 0
+		for step: RiftTrackStep in rift_track.steps:
+			if step == null or step.cores <= last_cores or step.amount < 1 \
+					or (step.kind == RiftTrackStep.Kind.SUPPLIES and find_consumable(step.id) == null):
+				problems.append("the rift track needs rising thresholds, amounts >= 1, and real supplies")
+				break
+			last_cores = step.cores
 	var consumable_ids := {}
 	for def: ConsumableDef in consumables:
 		if def == null or not def.is_valid() or consumable_ids.has(def.id):

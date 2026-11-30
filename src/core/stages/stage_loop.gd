@@ -107,6 +107,13 @@ func _after_command() -> void:
 		_resolve()
 
 
+## Says the stage again (after a mode hands the screen back): a stage event as a battle's end
+## would send.
+func announce_stage() -> void:
+	var flags := BattleEvent.FLAG_BOSS if StageState.is_boss_stage(state.stage.stage, balance) else 0
+	_emit(BattleEvent.STAGE, BattleEvent.NONE, BattleEvent.NONE, state.stage.stage, flags)
+
+
 ## Ticks the intermission still has to run (0 during a battle).
 func intermission_left() -> int:
 	return _intermission_left if phase == Phase.INTERMISSION else 0
@@ -207,6 +214,7 @@ func _pay_kill(ko: Dictionary) -> void:
 	gold_bonus += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.GOLD_PCT)
 	if manual:
 		gold_bonus += balance.manual_gold_pct
+	gold_bonus += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.GOLD_PCT)
 	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
 	state.gold += gold
 	state.count(Records.KILLS)
@@ -221,6 +229,7 @@ func _resolve() -> void:
 		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance, battle.is_super)
 		var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT)
 		xp_pct += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.XP_PCT)
+		xp_pct += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.XP_PCT)
 		if manual:
 			xp_pct += balance.manual_xp_pct
 			if battle.is_boss:

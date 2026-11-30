@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RiftModifierDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/rift_modifier_def.gd" id="1_modifier"]
+
+[resource]
+script = ExtResource("1_modifier")
+id = &"lone_signal"
+display_name = "Lone Signal"
+enemy_hp_pct = 35
+enemy_atk_pct = 35
+one_unit = true

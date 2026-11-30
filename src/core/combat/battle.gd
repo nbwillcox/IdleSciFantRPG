@@ -43,6 +43,7 @@ var manual: bool = false
 var manual_active: bool = false ## The Active style: the tick goes on while a unit waits.
 var ready: Array[Combatant] = []
 var flee_allowed: bool = true ## A mode can forbid fleeing (a rift's boss).
+var mods: BattleMods ## A rift's rules for this battle; null in every ordinary one.
 var _cursor: int = -1 ## Where in `combatants` this tick stands; -1 between ticks.
 var _chosen: Combatant ## The target the player chose for the command being carried out.
 ## Every fill in this battle is fill x _fill_num / _fill_den (atb_fill_ceiling): 1 / 1 unless
@@ -140,7 +141,7 @@ func step() -> void:
 	if not _arrivals.is_empty():
 		combatants.append_array(_arrivals)
 		_arrivals.clear()
-	if not is_over() and tick >= _b.battle_max_ticks:
+	if not is_over() and tick >= (mods.time_limit_ticks if (mods != null and mods.time_limit_ticks > 0) else _b.battle_max_ticks):
 		_emit(BattleEvent.TIMEOUT, BattleEvent.NONE, BattleEvent.NONE, tick, 0)
 		_finish(Outcome.WIPE)
 	_refresh_snapshot()
@@ -307,6 +308,8 @@ func item_refusal(user: Combatant, item: ConsumableDef, target: Combatant) -> Re
 		ConsumableDef.Aim.ALLY:
 			if target == null or target.side != user.side or not target.is_alive():
 				return Refusal.BAD_TARGET
+			if item.kind == ConsumableDef.Kind.HEAL_PCT and mods != null and mods.no_healing:
+				return Refusal.NO_EFFECT
 			if (item.kind == ConsumableDef.Kind.HEAL_PCT and target.hp >= target.max_hp) \
 					or (item.kind == ConsumableDef.Kind.CLEANSE and target.bleed_stacks <= 0):
 				return Refusal.NO_EFFECT
@@ -502,6 +505,10 @@ func _summon(user: Combatant, effect: SkillEffect) -> void:
 			return
 		_used_slots[slot] = 1
 		var c := CombatantFactory.from_enemy(slot, def, stage, _b, ascensions)
+		if mods != null:
+			c.max_hp = maxi(1, IntMath.apply_pct(c.max_hp, mods.enemy_hp_pct))
+			c.hp = c.max_hp
+			c.power = IntMath.apply_pct(c.power, mods.enemy_atk_pct)
 		_scale_fill(c)
 		_alive[c.side] += 1
 		_arrivals.append(c)
@@ -519,6 +526,8 @@ func _fill_living_foes(c: Combatant) -> void:
 
 ## The living ally (self included) with the lowest HP share below full; ties go to the lower id.
 func _most_hurt_ally(c: Combatant) -> Combatant:
+	if mods != null and mods.no_healing:
+		return null # Nobody can be healed: a healer attacks instead.
 	if _chosen != null and _chosen.side == c.side and _chosen.is_alive() and _chosen.hp < _chosen.max_hp:
 		return _chosen # The ally the player picked.
 	var best: Combatant = null
@@ -582,10 +591,14 @@ func _strike(attacker: Combatant, target: Combatant, skill_pct: int) -> void:
 		damage = IntMath.apply_pct(damage, attacker.crit_damage_pct)
 	_land(attacker.id, target, damage, BattleEvent.FLAG_CRIT if crit else 0)
 	_fire_triggers(attacker, target, damage, crit, 0)
+	if mods != null and mods.hit_bleed != null and attacker.is_alive() and not is_over():
+		_apply_bleed(attacker, target, damage, mods.hit_bleed)
 
 
 ## Whether this hit is critical. Fighters without critical chance never draw.
 func _rolls_crit(attacker: Combatant) -> bool:
+	if mods != null and mods.no_crits:
+		return false
 	if attacker.crit_next: # A Focus Scope: certain, and no roll is drawn.
 		attacker.crit_next = false
 		return true
@@ -615,13 +628,52 @@ func _land(src_id: int, target: Combatant, damage: int, flags: int) -> void:
 			return
 	target.hp = maxi(0, target.hp - damage)
 	_emit(BattleEvent.HIT, src_id, target.id, damage, flags)
+	var thrown := (flags & BattleEvent.FLAG_REFLECT) != 0
+	if mods != null and not thrown and target.side == DefEnums.Side.ENEMY:
+		_reflect(src_id, target, damage)
 	if target.is_alive():
+		_check_enrage(target)
 		_check_reactions(target)
 		return
 	_clear_bleed(target)
 	_alive[target.side] -= 1
 	_emit(BattleEvent.KO, src_id, target.id, 0, BattleEvent.combatant_flags(target))
 	_check_end()
+	if mods != null and mods.explode_pct > 0 and target.side == DefEnums.Side.ENEMY and not is_over():
+		_explode(target)
+
+
+## A rift's Mirror Hide: an enemy sends a share of the hit it took back at whoever dealt it.
+## The thrown blow cannot be dodged and is not reflected again.
+func _reflect(src_id: int, struck: Combatant, damage: int) -> void:
+	if mods.reflect_pct <= 0 or is_over():
+		return
+	var attacker := _by_id(src_id)
+	if attacker == null or attacker.side == struck.side or not attacker.is_alive():
+		return
+	_land(struck.id, attacker, maxi(_b.min_damage, IntMath.apply_pct(damage, mods.reflect_pct)), BattleEvent.FLAG_REFLECT)
+
+
+## A rift's Volatile Cores: a dying enemy hits every living party member for a share of its
+## attack. Cannot be dodged.
+func _explode(fallen: Combatant) -> void:
+	var blast := maxi(_b.min_damage, IntMath.apply_pct(HitResolver.raw_attack(fallen), mods.explode_pct))
+	for other: Combatant in combatants.duplicate():
+		if is_over():
+			return
+		if other.side != fallen.side and other.is_alive():
+			_land(fallen.id, other, maxi(_b.min_damage, blast - other.reduction), BattleEvent.FLAG_REFLECT)
+
+
+## A rift's Last Fury: the boss, the first time it is under the mark, hits harder for the rest
+## of the fight.
+func _check_enrage(c: Combatant) -> void:
+	if mods == null or mods.enrage_below_pct <= 0 or c.enraged or not c.is_boss:
+		return
+	if c.hp * IntMath.PERCENT < c.max_hp * mods.enrage_below_pct:
+		c.enraged = true
+		c.damage_pct += mods.enrage_damage_pct
+		_emit(BattleEvent.ENRAGE, c.id, c.id, mods.enrage_damage_pct, 0)
 
 
 ## Runs the attacker's triggers for a hit of `damage` that landed on `target`. `depth` is how
@@ -692,7 +744,10 @@ func _tick_bleeds() -> void:
 		c.bleed_clock -= 1
 		if c.bleed_clock <= 0:
 			c.bleed_clock = _b.bleed_interval_ticks
-			_land(c.bleed_src, c, c.bleed_stacks * c.bleed_damage, BattleEvent.FLAG_BLEED)
+			var bled := c.bleed_stacks * c.bleed_damage
+			if mods != null:
+				bled = maxi(_b.min_damage, IntMath.apply_pct(bled, mods.bleed_pct))
+			_land(c.bleed_src, c, bled, BattleEvent.FLAG_BLEED)
 		if c.is_alive() and c.bleed_left <= 0:
 			_clear_bleed(c)
 			_emit(BattleEvent.BLEED, BattleEvent.NONE, c.id, 0, 0)

@@ -84,6 +84,10 @@ const READY: StringName = &"ready" ## Manual command: src is ready and waits for
 const DEFEND: StringName = &"defend" ## src defends until its next turn.
 const ITEM: StringName = &"item" ## src uses a consumable (def = its id) on dst (NONE for one without a target).
 const REVIVE: StringName = &"revive" ## dst is back in the fight with value HP.
+const ENRAGE: StringName = &"enrage" ## src (a rift's boss) enrages.
+const RIFT_WAVE: StringName = &"rift_wave" ## A rift wave begins: value = wave, dst = waves in all, src = tier; BOSS on the last.
+const RIFT_END: StringName = &"rift_end" ## The rift run is over: src = RiftRun.Result, dst = tier, value = Void Cores earned.
+const VOID_CORES: StringName = &"void_cores" ## value Void Cores were banked.
 const FLEE: StringName = &"flee" ## src calls the retreat.
 const FLED: StringName = &"fled" ## The battle ended by fleeing (value = stage).
 const MYTHIC_SHARDS: StringName = &"mythic_shards" ## A mythic kill paid `value` Rift Shards.
@@ -105,6 +109,7 @@ const FLAG_REGROUP: int = 1 << 5
 const FLAG_AUTO: int = 1 << 6 ## A SELL by auto-sell, as a drop landed.
 const FLAG_ASCEND: int = 1 << 7 ## A SELL made by ascending (the bag's artifacts and junk).
 const FLAG_SUPER: int = 1 << 8 ## Rides with BOSS when the boss is a super boss (every super_boss_every stages).
+const FLAG_REFLECT: int = 1 << 17 ## A HIT (or ABSORB) thrown back by a rift's rule: a reflected blow or a dying enemy's blast.
 const FLAG_MYTHIC: int = 1 << 16 ## Rides with BOSS and SUPER when a mythic boss (MythicRules) leads the enemies.
 
 
