@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AchievementDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/achievement_def.gd" id="1_achievement"]
+
+[resource]
+script = ExtResource("1_achievement")
+id = &"manual_super"
+title = "No Hands But Yours"
+description = "Defeat a super boss in manual command."
+kind = 10
+amount = 1

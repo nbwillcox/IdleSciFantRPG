@@ -205,6 +205,8 @@
 [ext_resource type="Resource" path="res://data/achievements/ten_bosses.tres" id="ach_ten_bosses"]
 [ext_resource type="Resource" path="res://data/achievements/sworn.tres" id="ach_sworn"]
 [ext_resource type="Resource" path="res://data/achievements/curator.tres" id="ach_curator"]
+[ext_resource type="Resource" path="res://data/achievements/manual_boss.tres" id="ach_manual_boss"]
+[ext_resource type="Resource" path="res://data/achievements/manual_super.tres" id="ach_manual_super"]
 [ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="13_consumable"]
 [ext_resource type="Resource" path="res://data/consumables/item_medkit.tres" id="con_item_medkit"]
 [ext_resource type="Resource" path="res://data/consumables/item_nano_revive.tres" id="con_item_nano_revive"]
@@ -224,7 +226,7 @@ gear = Array[ExtResource("4_gear")]([ExtResource("g_arc_blade"), ExtResource("g_
 rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource("r_good"), ExtResource("r_rare"), ExtResource("r_majestic"), ExtResource("r_legendary"), ExtResource("r_glowing")])
 mythic_roster = ExtResource("mythic_roster")
 consumables = Array[ExtResource("13_consumable")]([ExtResource("con_item_medkit"), ExtResource("con_item_nano_revive"), ExtResource("con_item_overclock"), ExtResource("con_item_shield_cell"), ExtResource("con_item_purge"), ExtResource("con_item_rift_bomb"), ExtResource("con_item_focus_scope")])
-achievements = Array[ExtResource("12_achievement")]([ExtResource("ach_first_boss"), ExtResource("ach_first_ascension"), ExtResource("ach_first_artifact"), ExtResource("ach_blitz_unlocked"), ExtResource("ach_steady_hand"), ExtResource("ach_full_squad"), ExtResource("ach_stage_50"), ExtResource("ach_ten_bosses"), ExtResource("ach_sworn"), ExtResource("ach_curator")])
+achievements = Array[ExtResource("12_achievement")]([ExtResource("ach_first_boss"), ExtResource("ach_first_ascension"), ExtResource("ach_first_artifact"), ExtResource("ach_blitz_unlocked"), ExtResource("ach_steady_hand"), ExtResource("ach_full_squad"), ExtResource("ach_stage_50"), ExtResource("ach_ten_bosses"), ExtResource("ach_sworn"), ExtResource("ach_curator"), ExtResource("ach_manual_boss"), ExtResource("ach_manual_super")])
 doctrines = Array[ExtResource("11_doctrine")]([ExtResource("doc_precision"), ExtResource("doc_attrition"), ExtResource("doc_bastion")])
 artifact_effects = Array[ExtResource("10_artifact_effect")]([ExtResource("ae_overcharge"), ExtResource("ae_bulwark_core"), ExtResource("ae_quicksilver"), ExtResource("ae_mirage"), ExtResource("ae_aegis"), ExtResource("ae_vanguard"), ExtResource("ae_prospector"), ExtResource("ae_scholar"), ExtResource("ae_keen_edge"), ExtResource("ae_executioner"), ExtResource("ae_arc_conduit"), ExtResource("ae_serrated_edge"), ExtResource("ae_bloodletter")])
 ascension_lore = PackedStringArray("The rift opens a door you did not knock on. Step through, and the road behind you folds away.", "The second crossing is quieter. Your crew wakes stronger, with old scars and no memory of the wounds.", "The third crossing tastes of copper and ozone. The old maps stop matching the stars.", "You have done this before. The rift has started to recognize you.", "Past the fifth door, time keeps its own books, and it keeps them in your favor.", "Again. Stronger. The rift bends a little further every time you push.")

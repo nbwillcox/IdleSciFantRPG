@@ -223,6 +223,10 @@ extends Resource
 @export_group("Manual command")
 @export var defend_damage_pct: int = 100 ## Share of damage a defending unit takes.
 @export var defend_atb_pct: int = 0
+## What playing by hand adds while manual command is on. Never needed to progress.
+@export var manual_gold_pct: int = 0
+@export var manual_xp_pct: int = 0
+@export var manual_boss_tier_bonus: int = 0 ## Tiers added to a boss's drop, never past Legendary.
 @export var supply_boss_drop_pct: int = 0 ## Chance a boss beaten during active play leaves one supply.
 @export var supply_super_drops: int = 0 ## A super boss leaves this many, for certain. ## How full a defending unit's gauge starts toward its next turn.
 
@@ -367,6 +371,8 @@ func validate() -> PackedStringArray:
 		problems.append("atb_fill_ceiling must be 0..atb_max")
 	if defend_damage_pct < 1 or defend_damage_pct > IntMath.PERCENT or defend_atb_pct < 0 or defend_atb_pct >= IntMath.PERCENT:
 		problems.append("defend_damage_pct must be 1..100 and defend_atb_pct 0..99")
+	if manual_gold_pct < 0 or manual_xp_pct < 0 or manual_boss_tier_bonus < 0:
+		problems.append("the manual bonuses must be >= 0")
 	if supply_boss_drop_pct < 0 or supply_boss_drop_pct > IntMath.PERCENT or supply_super_drops < 0:
 		problems.append("supply_boss_drop_pct must be 0..100 and supply_super_drops >= 0")
 	if active_idle_grace_s < 1 or active_hint_after_s < 0:

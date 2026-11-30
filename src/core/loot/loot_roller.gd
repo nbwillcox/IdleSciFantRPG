@@ -64,7 +64,11 @@ static func roll_super_tier(ascensions: int, catalog: Catalog, rng: RandomNumber
 
 ## Rolls whether this battle drops gear and builds the piece. Returns null for no drop. A super
 ## boss's drop (is_super) always lands; see roll_super_tier.
-static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Catalog, b: BalanceConfig, is_super: bool = false) -> GearItem:
+## `tier_bonus` (manual command's reward on boss drops) raises a drop that landed by that many
+## tiers, never past the tier below the artifact tier. The lifted piece is rolled on its own
+## generator, so the loot stream draws what it always did.
+static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Catalog, b: BalanceConfig, is_super: bool = false,
+		tier_bonus: int = 0) -> GearItem:
 	var rng := state.rng.stream(RngStreams.LOOT)
 	var tier: int
 	if is_super:
@@ -76,6 +80,13 @@ static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Cata
 	var bases := Opening.drop_bases(state, stage, catalog, b) # Every base; in the opening, a run's first piece is a weapon.
 	var def: GearDef = bases[rng.randi_range(0, bases.size() - 1)]
 	var item := make_item(def, catalog.rarity(tier), stage, state.next_item_uid, rng, b)
+	var below_artifact := catalog.rarities.size() - 1
+	if tier_bonus > 0 and tier < below_artifact:
+		# The lifted piece is made again on a generator of its own (a higher tier rolls more
+		# stats), so the loot stream stands exactly where the plain drop left it.
+		var bonus_rng := RandomNumberGenerator.new()
+		bonus_rng.seed = ("%d:tier_bonus:%d" % [state.seed_value, state.next_item_uid]).hash()
+		item = make_item(def, catalog.rarity(mini(tier + tier_bonus, below_artifact)), stage, state.next_item_uid, bonus_rng, b)
 	state.next_item_uid += 1
 	if item.special:
 		item.effect = Artifacts.roll_effect(catalog, effect_rng(state.seed_value, item.uid))

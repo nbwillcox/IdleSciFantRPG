@@ -38,6 +38,10 @@ static func progress(state: GameState, def: AchievementDef, b: BalanceConfig) ->
 			return state.journal_effects.size()
 		AchievementDef.Kind.FIRST_TRY_BOSS_1X:
 			return int(is_earned(state, def.id))
+		AchievementDef.Kind.MANUAL_BOSSES:
+			return int(state.records.get(Records.MANUAL_BOSSES, 0))
+		AchievementDef.Kind.MANUAL_SUPERS:
+			return int(state.records.get(Records.MANUAL_SUPERS, 0))
 	return 0
 
 

@@ -67,6 +67,8 @@ func set_manual(on: bool, active_style: bool = false) -> void:
 func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NONE, skill_index: int = 0, item_id: StringName = &"") -> Battle.Refusal:
 	if phase != Phase.BATTLE:
 		return Battle.Refusal.NOT_READY
+	if kind == Battle.Command.SWAP:
+		return _swap(unit_id, target_id)
 	var item: ConsumableDef = null
 	if kind == Battle.Command.ITEM:
 		item = catalog.find_consumable(item_id)
@@ -76,6 +78,25 @@ func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NO
 	if result == Battle.Refusal.OK:
 		if item != null:
 			Supplies.spend(state, item_id)
+		_after_command()
+	return result
+
+
+## SWAP: the ready unit in party slot `unit_id` leaves and reserve `roster_index` takes its
+## place, spending the turn. The squad changes for good (state.party), as from the Upgrades
+## screen.
+func _swap(unit_id: int, roster_index: int) -> Battle.Refusal:
+	if unit_id < 0 or unit_id >= state.party.size() or roster_index < 0 or roster_index >= state.roster.size() \
+			or state.party.has(roster_index):
+		return Battle.Refusal.BAD_TARGET
+	var unit := state.roster[roster_index]
+	var fresh := CombatantFactory.from_unit(unit_id, unit, catalog.find_unit(unit.def_id), state.ascension.count, balance,
+		Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP), Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE),
+		catalog, Doctrines.chosen(state, catalog))
+	MythicRules.apply_relics(fresh, unit, catalog)
+	var result := battle.swap(unit_id, fresh)
+	if result == Battle.Refusal.OK:
+		state.party[unit_id] = roster_index
 		_after_command()
 	return result
 
@@ -184,6 +205,8 @@ func _pay_kill(ko: Dictionary) -> void:
 	var gold := Economy.gold_per_kill(battle.stage, state.ascension.count, boss, balance, super_kill)
 	var gold_bonus := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.GOLD) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.GOLD_PCT)
 	gold_bonus += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.GOLD_PCT)
+	if manual:
+		gold_bonus += balance.manual_gold_pct
 	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
 	state.gold += gold
 	state.count(Records.KILLS)
@@ -198,6 +221,12 @@ func _resolve() -> void:
 		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance, battle.is_super)
 		var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT)
 		xp_pct += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.XP_PCT)
+		if manual:
+			xp_pct += balance.manual_xp_pct
+			if battle.is_boss:
+				state.count(Records.MANUAL_BOSSES)
+			if battle.is_super:
+				state.count(Records.MANUAL_SUPERS)
 		_award_xp(IntMath.apply_pct(xp, xp_pct))
 		for _i: int in (balance.super_drops if battle.is_super else 1):
 			_roll_loot()
@@ -251,7 +280,8 @@ func _award_xp(amount: int) -> void:
 
 
 func _roll_loot() -> void:
-	var item := LootRoller.roll_drop(state, battle.stage, battle.is_boss, catalog, balance, battle.is_super)
+	var tier_bonus := balance.manual_boss_tier_bonus if (manual and battle.is_boss) else 0
+	var item := LootRoller.roll_drop(state, battle.stage, battle.is_boss, catalog, balance, battle.is_super, tier_bonus)
 	if item != null:
 		_take_item(item, 0)
 

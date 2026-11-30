@@ -14,6 +14,8 @@ enum Kind {
 	DOCTRINE, ## A doctrine is chosen.
 	EFFECTS, ## Distinct artifact effects in the journal >= amount.
 	FIRST_TRY_BOSS_1X, ## A boss beaten on the first attempt, live, at 1x speed.
+	MANUAL_BOSSES, ## Bosses beaten in manual command >= amount.
+	MANUAL_SUPERS, ## Super bosses beaten in manual command >= amount.
 }
 
 @export var id: StringName = &""

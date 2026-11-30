@@ -35,6 +35,8 @@ const REFUSALS: Dictionary[int, String] = {
 }
 const FLEE_TIP: String = "Fall back one stage. Normal waves only."
 const NO_FLEE_TIP: String = "There is no fleeing a boss."
+const SWAP_TIP: String = "Send this unit to the reserve and bring another in. It takes the turn."
+const SWAP_TEXT: String = "%s: swap with whom?"
 const ITEM_TIP: String = "Use a supply. It takes this unit's turn."
 const NO_ITEMS_TIP: String = "You hold no supplies. Bosses leave some, and the Gear screen's SUPPLIES sells them."
 const ITEMS_TEXT: String = "%s: use which supply?"
@@ -53,6 +55,7 @@ var _pending: Battle.Command = Battle.Command.ATTACK
 var _pending_skill: int = 0
 var _pending_item: StringName = &""
 var _item: Button
+var _swap: Button
 var _items: HFlowContainer ## The supplies held, one button each, and BACK.
 var _targets: PackedInt32Array = PackedInt32Array()
 var _target_at: int = 0
@@ -97,6 +100,7 @@ func _ready() -> void:
 	_commands = _column
 	_attack = _button("ATTACK", "A basic hit on the enemy you choose.", _on_attack)
 	_item = _button("ITEM", ITEM_TIP, _open_items)
+	_swap = _button("SWAP", SWAP_TIP, _open_reserves)
 	_defend = _button("DEFEND", DEFEND_TIP, _send.bind(Battle.Command.DEFEND, BattleEvent.NONE))
 	_flee = _button("FLEE", FLEE_TIP, _send.bind(Battle.Command.FLEE, BattleEvent.NONE))
 	_auto = _button("AUTO", AUTO_TIP, _send.bind(Battle.Command.AUTO, BattleEvent.NONE))
@@ -199,6 +203,7 @@ func _open_for(id: int) -> void:
 	var battle := _battle()
 	_flee.disabled = battle == null or not battle.can_flee()
 	_flee.tooltip_text = NO_FLEE_TIP if _flee.disabled else FLEE_TIP
+	_swap.visible = Game.state != null and Game.state.roster.size() > Game.state.party.size()
 	_item.disabled = not _holds_any()
 	_item.tooltip_text = NO_ITEMS_TIP if _item.disabled else ITEM_TIP
 	_show_mode()
@@ -274,6 +279,37 @@ func _open_items() -> void:
 	_items.add_child(back)
 	mode = Mode.ITEMS
 	_title.text = ITEMS_TEXT % _name(unit_id)
+	_info.text = ""
+	_show_mode()
+	if UiNav.keyboard:
+		(_items.get_child(0) as Button).grab_focus()
+
+
+## The reserve, one button each (name and level), then BACK. The list shares the items' row.
+func _open_reserves() -> void:
+	if mode != Mode.MENU or Game.state == null:
+		return
+	for child: Node in _items.get_children():
+		_items.remove_child(child)
+		child.queue_free()
+	for index: int in Game.state.roster.size():
+		if Game.state.party.has(index):
+			continue
+		var unit := Game.state.roster[index]
+		var b := Button.new()
+		b.text = "%s LV %d" % [Data.catalog.find_unit(unit.def_id).display_name.to_upper(), unit.level]
+		RiftStyle.style_button(b, Palette.RIFT_VIOLET, TEXT_PX)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_send.bind(Battle.Command.SWAP, index))
+		_items.add_child(b)
+	var back := Button.new()
+	back.text = "BACK"
+	RiftStyle.style_button(back, Palette.RIFT_TEAL, TEXT_PX)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(_close_items)
+	_items.add_child(back)
+	mode = Mode.ITEMS
+	_title.text = SWAP_TEXT % _name(unit_id)
 	_info.text = ""
 	_show_mode()
 	if UiNav.keyboard:
@@ -495,6 +531,8 @@ func _send(kind: Battle.Command, target_id: int) -> void:
 			narrated.emit("%s defends." % who)
 		Battle.Command.FLEE:
 			narrated.emit("%s calls the retreat." % who)
+		Battle.Command.SWAP:
+			narrated.emit("%s falls back to the reserve." % who)
 	Audio.play_sfx(&"click")
 	_leave_menu()
 	_open_next()

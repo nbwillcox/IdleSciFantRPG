@@ -405,7 +405,7 @@ func test_the_title_keeps_its_logo_and_menu_on_the_screen_with_a_save_note() -> 
 # --- Achievements ----------------------------------------------------------------------------------
 
 func test_achievements_are_data_earned_from_the_run_and_kept() -> void:
-	check_eq(catalog.achievements.size(), 10, "ten achievements")
+	check_eq(catalog.achievements.size(), 12, "twelve achievements")
 	check(catalog.validate().is_empty(), "the catalog is valid (%s)" % ", ".join(catalog.validate()))
 	for id: StringName in [&"first_ascension", &"first_artifact", &"first_boss", &"blitz_unlocked", &"steady_hand"]:
 		check(catalog.find_achievement(id) != null, "%s is defined" % id)
@@ -613,7 +613,7 @@ func test_settings_records_and_the_log_show_them() -> void:
 	var records: OverlayPanel = view.get_node("Overlays/Records")
 	records.open()
 	await _frames()
-	check_eq(str(records.call("achievements_caption")), "ACHIEVEMENTS  1 / 10", "Records counts the achievements earned")
+	check_eq(str(records.call("achievements_caption")), "ACHIEVEMENTS  1 / 12", "Records counts the achievements earned")
 	var earned := str(records.call("achievement_text", &"first_boss"))
 	check(earned.contains("Gatebreaker") and earned.contains("Defeat a boss.") and earned.contains("EARNED"), "an earned one says EARNED (%s)" % earned.replace("\n", " | "))
 	var locked := str(records.call("achievement_text", &"ten_bosses"))

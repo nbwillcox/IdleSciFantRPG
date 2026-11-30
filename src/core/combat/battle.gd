@@ -15,7 +15,7 @@ extends RefCounted
 
 enum Outcome { RUNNING, VICTORY, WIPE, FLED }
 ## What a ready unit can be told to do (command).
-enum Command { AUTO, ATTACK, SKILL, DEFEND, FLEE, ITEM }
+enum Command { AUTO, ATTACK, SKILL, DEFEND, FLEE, ITEM, SWAP }
 enum Refusal { OK, NOT_READY, BAD_TARGET, NO_SKILL, COOLDOWN, NO_EFFECT, NO_FLEE, NO_ITEM }
 
 const NO_SKILL: int = -1
@@ -275,6 +275,28 @@ func damage_range(attacker: Combatant, target: Combatant, skill_pct: int = IntMa
 			damage = maxi(_b.min_damage, IntMath.apply_pct(damage, _b.defend_damage_pct))
 		out[i] = damage
 	return out
+
+
+## The ready unit `unit_id` leaves the field and `replacement` stands in its place (same id and
+## slot), its gauge empty: the swap is the turn. A spawn event shows the newcomer.
+func swap(unit_id: int, replacement: Combatant) -> Refusal:
+	var leaving := _ready_unit(unit_id)
+	if leaving == null or is_over():
+		return Refusal.NOT_READY
+	_clear_bleed(leaving)
+	replacement.id = leaving.id
+	replacement.slot = leaving.slot
+	replacement.side = leaving.side
+	_scale_fill(replacement)
+	replacement.atb = 0
+	combatants[combatants.find(leaving)] = replacement
+	ready.erase(leaving)
+	var ev := _emit(BattleEvent.SPAWN, replacement.id, replacement.slot, replacement.max_hp, BattleEvent.combatant_flags(replacement))
+	ev[BattleEvent.KEY_DEF] = replacement.def_id
+	if replacement.shield > 0:
+		_emit(BattleEvent.SHIELD, replacement.id, replacement.id, replacement.shield, 0)
+	_refresh_snapshot()
+	return Refusal.OK
 
 
 ## Why `user` could not use `item` on `target` right now (OK when it could).
