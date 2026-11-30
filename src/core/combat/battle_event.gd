@@ -11,6 +11,7 @@ extends RefCounted
 ## spawn         combatant id    slot on side     max hp          ENEMY, BOSS
 ## hit           attacker id     target id        damage          CRIT (a critical hit), CHAIN (a chain's jump), BLEED (Bleed damage; src is who applied it)
 ## bleed         applier id/NONE target id        stacks now      - (0 = the Bleed ran out)
+## first_try     NONE            NONE             stage           BOSS (a boss fell with no wipe against it first; follows its victory)
 ## dodge         attacker id     target id        0               -
 ## skill         user id         NONE             0               - (has "def": skill id; hits and heals follow)
 ## heal          healer id       target id        HP restored     -
@@ -77,6 +78,7 @@ const UNLOCK: StringName = &"unlock"
 const SELL: StringName = &"sell"
 const BLITZ: StringName = &"blitz"
 const BLITZ_END: StringName = &"blitz_end"
+const FIRST_TRY: StringName = &"first_try" ## A boss was beaten on the first attempt (StageLoop).
 const BLEED: StringName = &"bleed" ## Bleed stacks on `dst` changed to `value` (0: it ran out).
 const MYTHIC_SHARDS: StringName = &"mythic_shards" ## A mythic kill paid `value` Rift Shards.
 

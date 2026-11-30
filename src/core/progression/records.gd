@@ -12,5 +12,6 @@ const DROPS: StringName = &"drops"
 const ARTIFACTS: StringName = &"artifacts"
 const SKILLS: StringName = &"skills_used"
 const TICKS: StringName = &"ticks"
+const FIRST_TRY_BOSSES: StringName = &"first_try_bosses" ## Bosses beaten with no wipe on that boss stage first.
 
-const KEYS: Array[StringName] = [KILLS, BOSSES, VICTORIES, WIPES, GOLD, DROPS, ARTIFACTS, SKILLS, TICKS]
+const KEYS: Array[StringName] = [KILLS, BOSSES, VICTORIES, WIPES, GOLD, DROPS, ARTIFACTS, SKILLS, TICKS, FIRST_TRY_BOSSES]

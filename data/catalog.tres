@@ -194,6 +194,18 @@
 [ext_resource type="Resource" path="res://data/doctrines/attrition.tres" id="doc_attrition"]
 [ext_resource type="Resource" path="res://data/doctrines/bastion.tres" id="doc_bastion"]
 
+[ext_resource type="Script" path="res://src/core/defs/achievement_def.gd" id="12_achievement"]
+[ext_resource type="Resource" path="res://data/achievements/first_boss.tres" id="ach_first_boss"]
+[ext_resource type="Resource" path="res://data/achievements/first_ascension.tres" id="ach_first_ascension"]
+[ext_resource type="Resource" path="res://data/achievements/first_artifact.tres" id="ach_first_artifact"]
+[ext_resource type="Resource" path="res://data/achievements/blitz_unlocked.tres" id="ach_blitz_unlocked"]
+[ext_resource type="Resource" path="res://data/achievements/steady_hand.tres" id="ach_steady_hand"]
+[ext_resource type="Resource" path="res://data/achievements/full_squad.tres" id="ach_full_squad"]
+[ext_resource type="Resource" path="res://data/achievements/stage_50.tres" id="ach_stage_50"]
+[ext_resource type="Resource" path="res://data/achievements/ten_bosses.tres" id="ach_ten_bosses"]
+[ext_resource type="Resource" path="res://data/achievements/sworn.tres" id="ach_sworn"]
+[ext_resource type="Resource" path="res://data/achievements/curator.tres" id="ach_curator"]
+
 [resource]
 script = ExtResource("1_catalog")
 units = Array[ExtResource("2_unit")]([ExtResource("u_orin"), ExtResource("u_vex"), ExtResource("u_tamsin"), ExtResource("u_brask"), ExtResource("u_sable_quickhex"), ExtResource("u_dace_runeslinger"), ExtResource("u_mara_ninegauge"), ExtResource("u_juno_starshot"), ExtResource("u_kael_voltguard"), ExtResource("u_lyra_prismcore"), ExtResource("u_ryn_arcjet"), ExtResource("u_iso_nullframe"), ExtResource("u_pell_wardsmith"), ExtResource("u_quill_lattice"), ExtResource("u_temperance_gauss"), ExtResource("u_ozric_formula"), ExtResource("u_hester_boilerheart"), ExtResource("u_wick_cogspark"), ExtResource("u_imogen_aether"), ExtResource("u_barnaby_pistonfist")])
@@ -203,6 +215,7 @@ skills = Array[ExtResource("8_skill")]([ExtResource("sk_cleave"), ExtResource("s
 gear = Array[ExtResource("4_gear")]([ExtResource("g_arc_blade"), ExtResource("g_sigil_revolver"), ExtResource("g_ward_staff"), ExtResource("g_rivet_maul"), ExtResource("g_plated_coat"), ExtResource("g_rune_harness"), ExtResource("g_brass_cuirass"), ExtResource("g_ion_weave"), ExtResource("g_ember_sigil"), ExtResource("g_mind_prism"), ExtResource("g_focus_lens"), ExtResource("g_ion_band"), ExtResource("g_clockwork_charm"), ExtResource("g_ward_ring")])
 rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource("r_good"), ExtResource("r_rare"), ExtResource("r_majestic"), ExtResource("r_legendary"), ExtResource("r_glowing")])
 mythic_roster = ExtResource("mythic_roster")
+achievements = Array[ExtResource("12_achievement")]([ExtResource("ach_first_boss"), ExtResource("ach_first_ascension"), ExtResource("ach_first_artifact"), ExtResource("ach_blitz_unlocked"), ExtResource("ach_steady_hand"), ExtResource("ach_full_squad"), ExtResource("ach_stage_50"), ExtResource("ach_ten_bosses"), ExtResource("ach_sworn"), ExtResource("ach_curator")])
 doctrines = Array[ExtResource("11_doctrine")]([ExtResource("doc_precision"), ExtResource("doc_attrition"), ExtResource("doc_bastion")])
 artifact_effects = Array[ExtResource("10_artifact_effect")]([ExtResource("ae_overcharge"), ExtResource("ae_bulwark_core"), ExtResource("ae_quicksilver"), ExtResource("ae_mirage"), ExtResource("ae_aegis"), ExtResource("ae_vanguard"), ExtResource("ae_prospector"), ExtResource("ae_scholar"), ExtResource("ae_keen_edge"), ExtResource("ae_executioner"), ExtResource("ae_arc_conduit"), ExtResource("ae_serrated_edge"), ExtResource("ae_bloodletter")])
 ascension_lore = PackedStringArray("The rift opens a door you did not knock on. Step through, and the road behind you folds away.", "The second crossing is quieter. Your crew wakes stronger, with old scars and no memory of the wounds.", "The third crossing tastes of copper and ozone. The old maps stop matching the stars.", "You have done this before. The rift has started to recognize you.", "Past the fifth door, time keeps its own books, and it keeps them in your favor.", "Again. Stronger. The rift bends a little further every time you push.")

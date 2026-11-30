@@ -189,6 +189,7 @@ func _ready() -> void:
 	_log.max_lines = b.log_lines
 	# A loot notice's comparison carries a hint with every stat (drop_versus): let hover reach it.
 	_log.mouse_filter = Control.MOUSE_FILTER_PASS
+	Events.achievement_unlocked.connect(_on_achievement)
 	var clock_note := Game.take_clock_note()
 	if not clock_note.is_empty():
 		_log.push_line(clock_note)
@@ -723,6 +724,15 @@ func _slot_tooltip(def_id: StringName, enemy: bool, boss: bool, slot_index: int)
 	if unit_def == null or Game.state == null or slot_index >= Game.state.party.size():
 		return ""
 	return UnitText.unit_tooltip(unit_def, Game.state.roster[Game.state.party[slot_index]].level, Data.balance)
+
+
+## An achievement earned in play: its title and what earned it, in the log.
+func _on_achievement(id: StringName) -> void:
+	var def := Data.catalog.find_achievement(id)
+	if def == null:
+		return
+	Layout.haptic(Layout.HAPTIC_MEDIUM)
+	_log.push_line("[b]Achievement: %s.[/b] %s" % [UiFormat.colored(def.title, Palette.color(Palette.CYAN)), def.description])
 
 
 ## A loot notice: the piece, how it compares with what its best user wears (the verdict by the

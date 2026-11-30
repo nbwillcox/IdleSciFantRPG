@@ -21,8 +21,11 @@ extends RefCounted
 ##    (false) on everything an older run has.
 ## 5  Doctrines: "doctrine" names the one permanent choice a save has made. An older run has
 ##    made none (""), and may choose once it has ascended doctrine_unlock_ascensions times.
+## 6  Local achievements: "achievements" maps each one earned to the ticks played then, and
+##    "boss_wipes" counts wipes on the current boss. An older run starts with none recorded;
+##    the ones its state already meets are given when it loads, without fanfare.
 
-const CURRENT: int = 5
+const CURRENT: int = 6
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -55,6 +58,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_4(out)
 			4:
 				_to_5(out)
+			5:
+				_to_6(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -101,6 +106,14 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 5 -> 6: no achievement recorded yet, and no wipe counted against the current boss.
+static func _to_6(data: Dictionary) -> void:
+	if not data.has("achievements"):
+		data["achievements"] = {}
+	if not data.has("boss_wipes"):
+		data["boss_wipes"] = 0
 
 
 ## 4 -> 5: no doctrine chosen yet.

@@ -141,6 +141,7 @@ func start() -> void:
 			SaveService.enabled = false
 		var data := SaveService.load_save()
 		if data.is_empty():
+			SaveService.set_aside_newer() # A newer version's save is kept, never written over.
 			_new_run()
 			intro_seen = _has_dev_args()
 		else:
@@ -221,6 +222,8 @@ func load_run(data: Dictionary, now_unix: float) -> void:
 	# stamped again at once so the next load measures from now.
 	var away := OfflineRules.away(now_unix, data.get("last_seen_unix", now_unix), offline_cap_seconds())
 	_clock_note = ""
+	# A run from before achievements is given, quietly, the ones its state already meets.
+	check_achievements(false)
 	if away.needs_restamp():
 		if away.invalid or away.backward_by >= Data.balance.offline_min_s:
 			_clock_note = CLOCK_INVALID_NOTE if away.invalid else CLOCK_BACKWARD_NOTE
@@ -233,6 +236,41 @@ func load_run(data: Dictionary, now_unix: float) -> void:
 ## over frames. The summary says so when the cap cut the time short.
 func begin_catch_up(seconds: float) -> void:
 	_begin_catch_up(OfflineRules.stretch(seconds, offline_cap_seconds()))
+
+
+## Gives the run every achievement its state has met and not been given. With `announce`, each
+## is sent to the screen (Events.achievement_unlocked) and the save is written; without, it is
+## recorded quietly (a save being loaded). A platform adapter, when there is one, is told
+## either way. Returns how many were given.
+func check_achievements(announce: bool = true) -> int:
+	if state == null:
+		return 0
+	var given: int = 0
+	for def: AchievementDef in Achievements.newly_met(state, Data.catalog, Data.balance):
+		given += int(_give_achievement(def.id, announce))
+	if given > 0 and announce:
+		SaveService.save_now()
+	return given
+
+
+func _give_achievement(id: StringName, announce: bool) -> bool:
+	if not Achievements.award(state, id):
+		return false
+	PlatformServices.unlock(id)
+	if announce:
+		Events.achievement_unlocked.emit(id)
+	return true
+
+
+## A boss fell on the first attempt (the sim's first_try event) while the battle was being
+## played live at 1x: the one achievement the sim cannot judge, because only the driver knows
+## the speed. Catch-up never comes here, and a blitz rush never fights a boss.
+func _note_first_try_boss() -> void:
+	if is_catching_up() or is_blitzing() or tick_multiplier() != Data.balance.speed_options[0]:
+		return
+	for def: AchievementDef in Data.catalog.achievements:
+		if def.kind == AchievementDef.Kind.FIRST_TRY_BOSS_1X and _give_achievement(def.id, true):
+			SaveService.save_now()
 
 
 ## The battle screen's one-time note about the save's clock ("" when there is none).
@@ -598,6 +636,7 @@ func choose_doctrine(id: StringName) -> bool:
 		return false
 	Events.state_changed.emit()
 	SaveService.save_now()
+	check_achievements()
 	return true
 
 
@@ -775,6 +814,7 @@ func _run_catch_up_chunk(max_ticks: int) -> void:
 	loop.restart_battle()
 	_flush()
 	Events.state_changed.emit()
+	check_achievements() # What the time away earned shows with the summary.
 	if _catchup_report:
 		Events.offline_finished.emit(_last_summary)
 	SaveService.save_now()
@@ -782,10 +822,16 @@ func _run_catch_up_chunk(max_ticks: int) -> void:
 
 func _flush() -> void:
 	var changed: bool = false
+	var won: bool = false
 	for ev: Dictionary in loop.outbox:
 		Events.sim_event.emit(ev)
 		changed = changed or _changes_menus(ev[BattleEvent.KEY_KIND])
+		won = won or ev[BattleEvent.KEY_KIND] == BattleEvent.FIRST_TRY
 	loop.outbox.clear()
+	if won:
+		_note_first_try_boss()
+	if changed:
+		check_achievements()
 	Events.atb_updated.emit(loop.battle.atb_snapshot)
 	if changed:
 		Events.state_changed.emit()

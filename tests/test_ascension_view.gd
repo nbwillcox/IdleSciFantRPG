@@ -221,7 +221,9 @@ func test_exact_cost_buys_one_rank_once_and_saves() -> void:
 	check(buy.disabled and _label(perk, &"_status").text == PerkCard.SHORT_TEXT, "then it is short again")
 	check_eq(_label(perk, &"_now").text, "+110% XP", "the card's total follows")
 	check_eq(_label(panel, &"_shards_label").text, "0 RIFT SHARDS", "the header follows")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	for path: String in [SAVE_PATH, SaveService.GOOD_NAME % SAVE_PATH.get_basename()]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	SaveService.save_path = saved_path
 	SaveService.enabled = saved_enabled
 	panel.close()
@@ -366,7 +368,9 @@ func test_confirm_ascends_exactly_once() -> void:
 	check(not confirm.visible and not panel.visible, "both panels close")
 	var restored := GameState.from_dict(SaveService.load_save())
 	check_eq(restored.ascension.count, 4, "the ascension was saved at once")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	for path: String in [SAVE_PATH, SaveService.GOOD_NAME % SAVE_PATH.get_basename()]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	SaveService.save_path = saved_path
 	SaveService.enabled = saved_enabled
 	_close(view)

@@ -10,7 +10,7 @@ signal save_erased
 signal backup_requested
 signal controls_requested
 
-const FRAME: Vector2 = Vector2(1280, 700)
+const FRAME: Vector2 = Vector2(1280, 800)
 const LABEL_WIDTH: float = 230.0
 const NARROW_LABEL_WIDTH: float = 170.0
 const NARROW_COLUMN_GAP: int = 20
@@ -53,6 +53,7 @@ var _run_header: Label
 var _main_menu: Button
 var _gallery: Button
 var _reset_note: Label
+var _platform_note: Label
 var _reset: Button
 var _left_controls: Array[Control] = []
 var _right_controls: Array[Control] = []
@@ -115,6 +116,14 @@ func build() -> void:
 		grid.add_child(swatch)
 		_swatches[id] = swatch
 	_slider_row(right, Settings.GLASS_PCT, "Glass density")
+	# Where achievements live, and what the platform offers (nothing is claimed that is not there).
+	left.add_child(_header("ACHIEVEMENTS AND CLOUD"))
+	_platform_note = Label.new()
+	_platform_note.name = "PlatformNote"
+	_platform_note.theme_type_variation = &"Small"
+	_platform_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_platform_note.text = "\n".join(PlatformServices.status_lines())
+	left.add_child(_platform_note)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(spacer)
@@ -189,6 +198,11 @@ func refresh() -> void:
 	UiNav.link_column(_left_controls, false)
 	UiNav.link_column(_right_controls, false)
 	_disarm()
+
+
+## The Achievements and Cloud lines (for tests).
+func platform_text() -> String:
+	return _platform_note.text
 
 
 func is_armed() -> bool:

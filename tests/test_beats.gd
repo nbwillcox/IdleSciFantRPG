@@ -345,7 +345,9 @@ func test_every_event_is_shown_once_in_order_and_the_sim_keeps_its_pace() -> voi
 		var expected := SECONDS * balance.ticks_per_second * balance.speed_options[index]
 		check(absi(ticks - expected) <= 1, "%dx: the sim ran its %d ticks, beats or not (%d)" % [balance.speed_options[index], expected, ticks])
 		check(worst > 0, "%dx: beats were in play (%d events waiting at most)" % [balance.speed_options[index], worst])
-		runs.append(JSON.stringify(state.to_dict()))
+		var paced := state.to_dict()
+		paced.erase("achievements") # Given by the driver; raw ticks have no driver.
+		runs.append(JSON.stringify(paced))
 		ran.append(ticks)
 		_unlisten()
 		_restore_game()
@@ -355,7 +357,9 @@ func test_every_event_is_shown_once_in_order_and_the_sim_keeps_its_pace() -> voi
 	var loop := StageLoop.new(balance, catalog, plain)
 	for _i: int in ran[0]:
 		loop.tick()
-	check_eq(str(runs[0]), JSON.stringify(plain.to_dict()), "the paced fight is the same run as raw ticks")
+	var raw := plain.to_dict()
+	raw.erase("achievements")
+	check_eq(str(runs[0]), JSON.stringify(raw), "the paced fight is the same run as raw ticks")
 	Data.balance.boss_every = boss_every
 	balance.boss_every = boss_every
 

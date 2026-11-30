@@ -124,7 +124,7 @@ func test_a_backward_clock_earns_nothing_and_the_save_is_stamped_again() -> void
 	check(Game.take_clock_note().contains("could not be read"), "and says so")
 	var again: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEST_SAVE))
 	check(again["last_seen_unix"] is float and float(again["last_seen_unix"]) > 0.0, "the save has a real stamp again")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
+	SaveService.delete_save() # The save and its last good copy.
 	SaveService.save_path = saved_path
 	SaveService.enabled = saved_enabled
 	_restore()

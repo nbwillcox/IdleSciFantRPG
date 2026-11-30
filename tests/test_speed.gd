@@ -292,7 +292,7 @@ func test_a_migration_backs_the_old_save_up_first() -> void:
 	SaveService.save_path = TEST_SAVE
 	SaveService.enabled = true
 	var backup := SaveService.backup_path(1)
-	for path: String in _backups() + PackedStringArray([TEST_SAVE]):
+	for path: String in _backups() + PackedStringArray([TEST_SAVE, SaveService.GOOD_NAME % TEST_SAVE.get_basename()]):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var old_text := FileAccess.get_file_as_string(FIXTURE_EARLY)
 	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
@@ -322,7 +322,7 @@ func test_a_migration_backs_the_old_save_up_first() -> void:
 	check_eq(int(SaveService.load_save()["version"]), SaveMigrations.CURRENT, "as a current save")
 	Game.state = saved_state
 	check_eq(_backups().size(), 2, "two backups in all")
-	for path: String in [TEST_SAVE, backup, extra]:
+	for path: String in [TEST_SAVE, backup, extra, SaveService.GOOD_NAME % TEST_SAVE.get_basename()]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	SaveService.enabled = false
@@ -424,7 +424,12 @@ func _drive(index: int, ticks: int) -> Array:
 	while Game.loop.total_ticks < ticks and frames < 2000000:
 		Game._process(FRAME_S)
 		frames += 1
-	var out: Array = [JSON.stringify(state.to_dict()), frames, Game.loop.total_ticks]
+	# The run without its achievements (one of them, Steady Hand, is about the speed a boss
+	# was watched at, so it alone may differ), then the frames, the ticks, and the achievements.
+	var run := state.to_dict()
+	var earned: Dictionary = run["achievements"]
+	run.erase("achievements")
+	var out: Array = [JSON.stringify(run), frames, Game.loop.total_ticks, earned]
 	_restore_game()
 	return out
 
@@ -437,6 +442,12 @@ func test_gold_per_tick_is_the_same_at_every_speed() -> void:
 		var fast := _drive(index, TICKS)
 		check_eq(int(fast[2]), TICKS, "speed %d ran the same ticks" % index)
 		check_eq(str(fast[0]), str(slow[0]), "the same gold, loot, levels, and stage after the same ticks at %dx" % balance.speed_options[index])
+		# Achievements too, but for the one that asks for 1x.
+		var fast_earned: Dictionary = (fast[3] as Dictionary).duplicate()
+		var slow_earned: Dictionary = (slow[3] as Dictionary).duplicate()
+		check(slow_earned.has("steady_hand") and not fast_earned.has("steady_hand"), "a first-try boss counts as Steady Hand at 1x and not at %dx" % balance.speed_options[index])
+		slow_earned.erase("steady_hand")
+		check_eq(JSON.stringify(fast_earned), JSON.stringify(slow_earned), "every other achievement is earned at the same tick at %dx" % balance.speed_options[index])
 		var ratio := float(slow[1]) / float(fast[1])
 		check(absf(ratio - balance.speed_options[index]) < 0.02, "only real time changes: %dx takes 1/%d of the frames (%.3f)" % [balance.speed_options[index], balance.speed_options[index], ratio])
 

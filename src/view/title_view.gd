@@ -5,6 +5,10 @@ extends Control
 ## The menu is a UiNav scope: keys start on Continue (or New Game) and wrap top to bottom.
 ## The backdrop is a random environment plate, and its music family plays.
 
+const SAVE_RECOVERED: String = "Your save could not be read, so the last good copy (%s) was loaded instead. The unreadable file was kept as %s."
+const SAVE_RECOVERED_TEMP: String = "The last save was cut short while it was being written. The complete copy it left was loaded."
+const SAVE_CORRUPT: String = "Your save could not be read, and no good copy of it was found. It was kept as %s. Starting a new run will not delete it."
+const SAVE_NEWER: String = "This save was made by a newer version of the game (save version %d; this version reads up to %d). Update the game to continue it. It has not been changed, and a new run will keep it beside the new save."
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const SETTINGS_SCENE: PackedScene = preload("res://src/scenes/settings.tscn")
 const BACKUP_SCENE: PackedScene = preload("res://src/scenes/backup.tscn")
@@ -34,6 +38,8 @@ const MOBILE_TITLE_MIN: int = 36
 var _backdrop: TitleBackdrop
 var _continue: Button
 var _continue_detail: Label
+## What happened to the save when it could not simply be loaded (SaveService.report).
+var _save_note: Label
 var _new: Button
 var _gallery: Button
 var _quit: Button
@@ -240,6 +246,19 @@ func _build_menu(parent: Control) -> void:
 	detail_row.add_theme_constant_override(&"margin_bottom", 8)
 	detail_row.add_child(_continue_detail)
 	column.add_child(detail_row)
+	var note_row := MarginContainer.new()
+	note_row.add_theme_constant_override(&"margin_left", 31)
+	note_row.add_theme_constant_override(&"margin_right", 16)
+	note_row.add_theme_constant_override(&"margin_bottom", 8)
+	_save_note = Label.new()
+	_save_note.name = "SaveNote"
+	_save_note.theme_type_variation = &"Small"
+	_save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_save_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_save_note.add_theme_color_override(&"font_color", Palette.color(Palette.AMBER))
+	note_row.add_child(_save_note)
+	note_row.visible = false
+	column.add_child(note_row)
 	_new = _menu_button(column, NEW_TEXT, _on_new_game)
 	_menu_button(column, "SETTINGS", _on_settings)
 	_gallery = _menu_button(column, GalleryLink.BUTTON_TEXT, _on_gallery)
@@ -263,8 +282,30 @@ func _menu_button(parent: Control, text: String, action: Callable) -> Button:
 	return button
 
 
+## What the title says about a save that was recovered, could not be read, or is from a newer
+## version of the game ("" when the save simply loaded or there is none).
+static func save_note(report: Dictionary) -> String:
+	var kept := str(report.get(SaveService.REPORT_KEPT, ""))
+	match int(report.get(SaveService.REPORT_HEALTH, SaveService.Health.NONE)):
+		SaveService.Health.RECOVERED:
+			if kept.is_empty():
+				return SAVE_RECOVERED_TEMP
+			return SAVE_RECOVERED % [str(report.get(SaveService.REPORT_FROM, "a copy")), kept]
+		SaveService.Health.CORRUPT:
+			return SAVE_CORRUPT % kept
+		SaveService.Health.NEWER:
+			return SAVE_NEWER % [int(report.get(SaveService.REPORT_VERSION, 0)), SaveService.SAVE_VERSION]
+	return ""
+
+
+func save_note_text() -> String:
+	return _save_note.text if _save_note.get_parent().visible else ""
+
+
 func _refresh_menu() -> void:
 	var data := SaveService.load_save()
+	_save_note.text = save_note(SaveService.report)
+	(_save_note.get_parent() as Control).visible = not _save_note.text.is_empty()
 	_continue.visible = not data.is_empty()
 	_continue_detail.get_parent().visible = not data.is_empty()
 	if not data.is_empty():

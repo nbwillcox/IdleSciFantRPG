@@ -13,6 +13,7 @@ extends Resource
 @export var upgrades: Array[UpgradeDef] = [] ## Permanent upgrade tracks, in menu order.
 @export var perks: Array[RiftPerkDef] = [] ## Rift Perks bought with shards, in menu order.
 @export var mythic_roster: MythicRoster ## The two mythic bosses, their relics and powers (MythicRules).
+@export var achievements: Array[AchievementDef] = [] ## Local achievements (Achievements), in the order the Records screen lists them.
 @export var doctrines: Array[DoctrineDef] = [] ## The permanent choice (Doctrines); one may be chosen per save.
 @export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
@@ -34,6 +35,13 @@ func find_gear(id: StringName) -> GearDef:
 		if def.id == id:
 			return def
 	return MythicRules.find_relic(self, id)
+
+
+func find_achievement(id: StringName) -> AchievementDef:
+	for def: AchievementDef in achievements:
+		if def.id == id:
+			return def
+	return null
 
 
 func find_doctrine(id: StringName) -> DoctrineDef:
@@ -191,6 +199,11 @@ func validate() -> PackedStringArray:
 			problems.append("artifact effect %s: a TRIGGER effect needs a trigger, and only it has one" % def.id)
 		if def.trigger != null and not def.trigger.is_valid():
 			problems.append("artifact effect %s: its trigger needs pct > 0 and count >= 1" % def.id)
+	var achievement_ids := {}
+	for def: AchievementDef in achievements:
+		if def.id == &"" or achievement_ids.has(def.id) or def.title.is_empty() or def.description.is_empty() or def.amount < 1:
+			problems.append("achievement %s needs a unique id, a title, a description, and an amount >= 1" % def.id)
+		achievement_ids[def.id] = true
 	var doctrine_ids := {}
 	for def: DoctrineDef in doctrines:
 		if def.id == &"" or doctrine_ids.has(def.id) or def.display_name.is_empty() or def.effects.is_empty():

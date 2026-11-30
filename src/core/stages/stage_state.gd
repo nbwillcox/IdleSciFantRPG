@@ -9,6 +9,8 @@ extends RefCounted
 var stage: int = 0
 ## Regroup wins still owed at this stage; the battle being fought is one of them.
 var regroup_left: int = 0
+## Wipes on a boss battle since a boss was last beaten: 0 means the next boss win is a first try.
+var boss_wipes: int = 0
 
 
 func _init(start_stage: int) -> void:

@@ -34,6 +34,9 @@ func _frames(count: int = 2) -> void:
 
 
 func _open(path: String) -> Control:
+	# Past the welcome panel, whatever an earlier test file left: it opens over a fresh run and
+	# would sit on top of everything measured here. (The Intro panel is checked by opening it.)
+	Game.intro_seen = true
 	var scene: PackedScene = load(path)
 	var view: Control = scene.instantiate()
 	_tree().root.add_child(view)

@@ -155,6 +155,11 @@ func _resolve() -> void:
 		if _mythic != null:
 			_mythic_reward()
 		state.count(Records.VICTORIES)
+		if battle.is_boss:
+			if state.stage.boss_wipes == 0:
+				state.count(Records.FIRST_TRY_BOSSES)
+				_emit(BattleEvent.FIRST_TRY, BattleEvent.NONE, BattleEvent.NONE, battle.stage, BattleEvent.FLAG_BOSS)
+			state.stage.boss_wipes = 0
 		state.stage.on_victory(balance)
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
 		MythicRules.relevel(state, catalog, balance)
@@ -162,6 +167,8 @@ func _resolve() -> void:
 		_unlock_environments()
 	else:
 		state.count(Records.WIPES)
+		if battle.is_boss:
+			state.stage.boss_wipes += 1
 		state.stage.on_wipe(balance)
 	var flags := BattleEvent.FLAG_BOSS if StageState.is_boss_stage(state.stage.stage, balance) else 0
 	if flags != 0 and StageState.is_super_stage(state.stage.stage, balance) and not catalog.super_boss_enemies().is_empty():
