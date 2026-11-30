@@ -9,7 +9,7 @@ const ACHIEVEMENTS_TEXT: String = "ACHIEVEMENTS  %d / %d"
 const EARNED_TEXT: String = "EARNED"
 const LOCKED_TEXT: String = "LOCKED"
 const LOCKED_PROGRESS_TEXT: String = "LOCKED  %s"
-const ACHIEVEMENT_COLUMNS: int = 3
+const ACHIEVEMENT_COLUMNS: int = 2
 const ACHIEVEMENT_LIST_MIN: float = 150.0
 const SECONDS_PER_MINUTE: int = 60
 const MINUTES_PER_HOUR: int = 60
@@ -102,7 +102,7 @@ func build() -> void:
 func apply_layout() -> void:
 	var mobile := Layout.mobile
 	_grid.columns = NARROW_COLUMNS if Layout.narrow() else COLUMNS
-	_achievements.columns = 1 if Layout.narrow() else (2 if mobile else ACHIEVEMENT_COLUMNS)
+	_achievements.columns = 1 if Layout.narrow() else ACHIEVEMENT_COLUMNS
 	_achievement_scroll.custom_minimum_size = Vector2(0, 0.0 if mobile else ACHIEVEMENT_LIST_MIN)
 	_achievement_scroll.size_flags_vertical = Control.SIZE_FILL if mobile else Control.SIZE_EXPAND_FILL
 	# EARNED, LOCKED, or LOCKED with a count: the column is as wide as its widest, so earning
@@ -150,7 +150,7 @@ func refresh() -> void:
 func _achievement_tile(def: AchievementDef) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.name = "Achievement_%s" % def.id
-	box.theme_type_variation = &"GlassPad"
+	box.theme_type_variation = &"CardPanel" # The record tiles' own frame.
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row := HBoxContainer.new()
