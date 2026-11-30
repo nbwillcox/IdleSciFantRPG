@@ -27,8 +27,10 @@ extends RefCounted
 ## 7  The enemy power curve and Rift Pressure (EnemyScaling). "rebalance_pending" marks a run
 ##    from before them: when it loads, its stage is checked once against the new enemies and
 ##    moved back to the deepest stage its squad can clear (Rebalance). Nothing else changes.
+## 8  Active play (ActivePlay): "active_seconds" is the clock the endgame's systems keep time
+##    on. An older run starts it at 0.
 
-const CURRENT: int = 7
+const CURRENT: int = 8
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -65,6 +67,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_6(out)
 			6:
 				_to_7(out)
+			7:
+				_to_8(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -111,6 +115,12 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 7 -> 8: the active-play clock starts at 0.
+static func _to_8(data: Dictionary) -> void:
+	if not data.has("active_seconds"):
+		data["active_seconds"] = 0
 
 
 ## 6 -> 7: the run was made before the enemy power curve; its stage is checked when it loads.

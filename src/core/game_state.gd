@@ -37,6 +37,9 @@ var doctrine: StringName = &""
 ## Set on a save from before the enemy power curve (version 7): its stage is checked against
 ## the curve once, when it loads (Rebalance), and the mark is cleared.
 var rebalance_pending: bool = false
+## Whole seconds of active play (ActivePlay): the clock the endgame's systems keep time on.
+## It never moves while the player is away.
+var active_seconds: int = 0
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
 var achievements: Dictionary[StringName, int] = {}
@@ -88,7 +91,7 @@ func to_dict() -> Dictionary:
 		"rng_states": rng.to_dict(), "hints_seen": _names(hints_seen),
 		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
 		"doctrine": String(doctrine), "achievements": _counts(achievements), "boss_wipes": stage.boss_wipes,
-		"rebalance_pending": rebalance_pending,
+		"rebalance_pending": rebalance_pending, "active_seconds": active_seconds,
 	}
 
 
@@ -143,6 +146,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		state.achievements[StringName(str(id))] = int(earned[id])
 	state.stage.boss_wipes = int(d.get("boss_wipes", 0))
 	state.rebalance_pending = bool(d.get("rebalance_pending", false))
+	state.active_seconds = int(d.get("active_seconds", 0))
 	return state
 
 

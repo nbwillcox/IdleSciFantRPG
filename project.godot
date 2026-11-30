@@ -30,6 +30,7 @@ UiTheme="*res://src/autoload/ui_theme.gd"
 UiNav="*res://src/autoload/ui_nav.gd"
 Game="*res://src/autoload/game.gd"
 SaveService="*res://src/autoload/save_service.gd"
+ActivePlay="*res://src/autoload/active_play.gd"
 EnvDirector="*res://src/autoload/env_director.gd"
 Audio="*res://src/autoload/audio.gd"
 

@@ -219,6 +219,7 @@ func _old_fields(run: Dictionary) -> Dictionary:
 	out.erase("hints_seen")
 	out.erase("journal")
 	out.erase("rebalance_pending")
+	out.erase("active_seconds")
 	var pieces: Array = (out["gear"] as Array).duplicate()
 	for unit: Variant in out["roster"]:
 		pieces.append_array((unit as Dictionary)["gear"])

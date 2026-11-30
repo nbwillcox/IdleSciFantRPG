@@ -64,6 +64,7 @@ const CRIT_NUMBER: String = "%s!"
 const BLEED_NUMBER: String = "%s bleed"
 ## A hit held to a boss's hit cap says so, in words.
 const CAPPED_NUMBER: String = "%s CAPPED"
+const ACTIVE_DOT_GAP: float = 8.0 ## Between the active-play dot and the stage it sits beside.
 const BLEED_CALLOUT: String = "BLEED x%d"
 ## Loot notices: a dropped piece against what its best user wears (drop_versus).
 const DROP_UPGRADE: String = "Upgrade for %s: %s."
@@ -93,6 +94,7 @@ const AUTO_BLITZ_LOCK_TEXT: String = "Auto blitz unlocks at Ascension %d."
 @onready var _party_root: Control = $Field/Party
 @onready var _enemy_root: Control = $Field/Enemies
 @onready var _stage_label: Label = $TopBar/StageLabel
+var _active_dot: ActiveDot
 @onready var _boss_label: Label = $TopBar/BossLabel
 @onready var _regroup_label: Label = $TopBar/RegroupLabel
 @onready var _speed_bar: SpeedBar = $TopBar/MenuBar/SpeedBar
@@ -192,6 +194,11 @@ func _ready() -> void:
 	# A loot notice's comparison carries a hint with every stat (drop_versus): let hover reach it.
 	_log.mouse_filter = Control.MOUSE_FILTER_PASS
 	Events.achievement_unlocked.connect(_on_achievement)
+	_active_dot = ActiveDot.new()
+	_active_dot.name = "ActiveDot"
+	_stage_label.add_child(_active_dot)
+	_stage_label.item_rect_changed.connect(_place_active_dot)
+	_place_active_dot.call_deferred()
 	if not Game.rebalance_note().is_empty():
 		_log.push_line(Game.rebalance_note())
 		Game.rebalance_note_shown()
@@ -438,6 +445,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_mythic_shards = 0
 			_stage = value
 			_stage_label.text = "STAGE %d" % value
+			_place_active_dot()
 			_boss_label.visible = boss
 			var regroup := _show_regroup(ev)
 			_place_chips()
@@ -825,6 +833,21 @@ func _on_level_up(party_slot: int, level: int) -> void:
 	if slot.combatant_id != BattleEvent.NONE:
 		_skill_effect(SkillFxPool.Kind.LEVEL_UP, slot)
 	_log.push_line("%s reaches level %d." % [slot.display_name, level])
+
+
+## The active-play dot sits just left of the stage where the bar has room (desktop), and just
+## after the stage's text where the label starts at the screen's edge (phones).
+func _place_active_dot() -> void:
+	if _active_dot == null:
+		return
+	var reach := ActiveDot.DIAMETER + ACTIVE_DOT_GAP
+	var room := _stage_label.global_position.x - Layout.safe_rect().position.x
+	var x := -reach
+	if room < reach + ACTIVE_DOT_GAP:
+		var font := _stage_label.get_theme_font(&"font")
+		var text_width := font.get_string_size(_stage_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _stage_label.get_theme_font_size(&"font_size")).x
+		x = text_width + ACTIVE_DOT_GAP
+	_active_dot.position = Vector2(x, (_stage_label.size.y - ActiveDot.DIAMETER) * 0.5)
 
 
 func _float_text(slot: UnitSlotView, text: String, token: StringName, font_size: int = 0) -> void:

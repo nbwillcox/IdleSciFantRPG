@@ -31,7 +31,8 @@ const HINT_WIPE: StringName = &"wipe"
 const HINT_BOSS: StringName = &"boss"
 const HINT_ASCEND: StringName = &"ascend"
 const HINT_SHARDS: StringName = &"shards"
-const HINTS: Array[StringName] = [HINT_ASCEND, HINT_SHARDS, HINT_RECRUIT, HINT_UPGRADE, HINT_WIPE, HINT_BOSS, HINT_GEAR, HINT_SPEED]
+const HINT_ACTIVE: StringName = &"active"
+const HINTS: Array[StringName] = [HINT_ASCEND, HINT_SHARDS, HINT_RECRUIT, HINT_UPGRADE, HINT_WIPE, HINT_BOSS, HINT_GEAR, HINT_SPEED, HINT_ACTIVE]
 
 const KEY_ID: String = "id"
 const KEY_TEXT: String = "text"
@@ -264,6 +265,8 @@ static func hint_applies(id: StringName, state: GameState, catalog: Catalog, b: 
 			return StageState.is_boss_stage(state.stage.stage, b)
 		HINT_ASCEND:
 			return state.ascension.count == 0 and AscensionRules.can_ascend(state, b)
+		HINT_ACTIVE:
+			return b.active_hint_after_s > 0 and state.active_seconds >= b.active_hint_after_s
 		HINT_SHARDS:
 			return state.ascension.count > 0 and not _has_levels(state.perks) and state.shards >= cheapest_perk_cost(state, catalog)
 	return false
@@ -293,6 +296,8 @@ static func hint_text(id: StringName, state: GameState, catalog: Catalog, b: Bal
 		HINT_ASCEND:
 			return "A unit reached level %d: you can ASCEND. Back to stage %d with a permanent bonus%s." % [
 				b.ascension_min_level, b.start_stage, _unlock_tail(1, catalog, b).replace(": ", ", plus ")]
+		HINT_ACTIVE:
+			return "The dot by the stage shows you are here. Rifts and events only move while you play; your squad fights on either way."
 		HINT_SHARDS:
 			return "Ascending paid Rift Shards. Spend them on Rift Perks in ASCEND: they shape every run from here."
 	return ""

@@ -220,6 +220,12 @@ extends Resource
 ## A super boss's entrance holds the fight this long (real time) for its longer arrival.
 @export var super_entrance_ms: int = 0
 
+@export_group("Active play")
+## The player counts as here for this long after their last input (ActivePlay); the endgame's
+## systems move only while they are.
+@export var active_idle_grace_s: int = 1
+@export var active_hint_after_s: int = 0 ## The hint that explains the dot shows after this much active play.
+
 @export_group("Enemy power")
 ## Past enemy_growth_linear_stages the stage formula compounds (EnemyScaling): every
 ## enemy_growth_band_stages stages multiply HP by 100 + enemy_hp_growth_pct percent and attack by
@@ -353,6 +359,8 @@ func validate() -> PackedStringArray:
 			problems.append("hit cap percents must be 0..100")
 	if atb_fill_ceiling < 0 or atb_fill_ceiling > atb_max:
 		problems.append("atb_fill_ceiling must be 0..atb_max")
+	if active_idle_grace_s < 1 or active_hint_after_s < 0:
+		problems.append("active_idle_grace_s must be >= 1 and active_hint_after_s >= 0")
 	if rebalance_wall_turns < 1 or rebalance_max_probes < 1:
 		problems.append("rebalance_wall_turns and rebalance_max_probes must be >= 1")
 	if growth_per_level == null or enemy_growth_per_stage == null:

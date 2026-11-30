@@ -38,6 +38,7 @@ func _run() -> void:
 	settings.call("reset_to_defaults")
 	root.get_node("UiTheme").call("apply")
 	root.get_node("Audio").set("playback_enabled", false)
+	root.get_node("ActivePlay").call("reset")
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
 	var passed: int = 0
