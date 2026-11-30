@@ -3,7 +3,7 @@ extends RefCounted
 ## Hiring from the 20-unit pool and choosing the active party (ARCHITECTURE.md section 7).
 ## The starting unit counts toward the 10-unit roster; hires are permanent.
 
-enum Result { OK, UNKNOWN_UNIT, ALREADY_HIRED, ROSTER_FULL, NOT_ENOUGH_GOLD }
+enum Result { OK, UNKNOWN_UNIT, ALREADY_HIRED, ROSTER_FULL, NOT_ENOUGH_GOLD, BANNED }
 
 
 ## The units a new game offers (ARCHITECTURE.md section 7): starter_choices distinct ids,
@@ -29,6 +29,8 @@ static func next_cost(state: GameState, b: BalanceConfig) -> int:
 static func check_hire(state: GameState, def_id: StringName, catalog: Catalog, b: BalanceConfig) -> Result:
 	if catalog.find_unit(def_id) == null:
 		return Result.UNKNOWN_UNIT
+	if state.banned.has(def_id): # A weekly season keeps some units out.
+		return Result.BANNED
 	if state.has_unit(def_id):
 		return Result.ALREADY_HIRED
 	if state.roster.size() >= b.roster_max:

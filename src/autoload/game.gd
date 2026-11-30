@@ -99,6 +99,12 @@ var manual: bool = false
 var rift: RiftRun = null
 ## The Gauntlet run being fought (null outside one); it stands in for the stage loop as a rift does.
 var gauntlet: GauntletRun = null
+## A weekly season run is on screen: `state` and `loop` are the season's own, and the main
+## run waits, untouched, in `_season_main` / `_season_main_loop` (save_state() is always the
+## main one).
+var in_season: bool = false
+var _season_main: GameState = null
+var _season_main_loop: StageLoop = null
 var _main_loop: StageLoop = null
 var _clock_note: String = ""
 ## Set when a run from before the enemy power curve was moved back on load (Rebalance): the
@@ -206,6 +212,9 @@ func _open_run(args: PackedStringArray) -> void:
 func stop() -> void:
 	running = false
 	set_manual(false)
+	if in_season: # The battle screen is going: the season run is folded into the main save and the main run is back.
+		save_state()
+		_swap_back_from_season()
 	if rift != null or gauntlet != null: # A mode does not outlive the battle screen (a Gauntlet run stays in the save).
 		if rift != null:
 			rift.leave()
@@ -295,6 +304,8 @@ func begin_catch_up(seconds: float) -> void:
 ## recorded quietly (a save being loaded). A platform adapter, when there is one, is told
 ## either way. Returns how many were given.
 func check_achievements(announce: bool = true) -> int:
+	if in_season: # A season run earns none: achievements belong to the main run.
+		return 0
 	if state == null:
 		return 0
 	var given: int = 0
@@ -350,6 +361,7 @@ func _begin_catch_up(away: OfflineRules.Away) -> void:
 	set_manual(false) # Time away is always fought in AUTO.
 	leave_rift() # And always on the stages.
 	pause_gauntlet()
+	leave_season()
 	_catchup_away = away
 	_catchup_ready_before = AscensionRules.can_ascend(state, b)
 	_catchup_seconds = capped
@@ -694,6 +706,8 @@ func ascension_plan() -> AscensionPlan:
 ## empty `expected` ascends on the current plan (dev tools). The ascension itself is one
 ## transaction: plan, apply, save.
 func ascend(expected: String = "") -> bool:
+	if in_season or rift != null or gauntlet != null: # Not from inside a mode.
+		return false
 	if _ascending:
 		return false
 	var made := ascension_plan()
@@ -759,7 +773,7 @@ func claim_rift_step() -> RiftTrackStep:
 ## Enters the open rift at `tier` (RiftRules.begin). The player must be here; a rush ends.
 ## The stage loop waits until the rift is over. Returns whether the rift was entered.
 func enter_rift(tier: int) -> bool:
-	if rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
+	if in_season or rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
 		return false
 	var run := RiftRules.begin(state, Data.catalog, Data.balance, tier)
 	if run == null:
@@ -786,10 +800,79 @@ func leave_rift() -> void:
 	_end_rift()
 
 
+## The state the save file holds: the main run, with the season run in play folded into it as
+## it stands. Outside a season this is simply `state`.
+func save_state() -> GameState:
+	if not in_season:
+		return state
+	_season_main.season_run = state.to_dict()
+	SeasonRules.record(_season_main, Data.catalog, Data.balance, state.best_stage)
+	return _season_main
+
+
+## Starts this week's season run, or picks it up where it was put down. The week is brought
+## up to `now_unix` first (the system clock when it is not given). The player must be here.
+## From here `state` is the season's until leave_season(). Returns whether it is now in play.
+func enter_season(now_unix: float = -1.0) -> bool:
+	if in_season or rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
+		return false
+	var b := Data.balance
+	SeasonRules.sync_week(state, Data.catalog, b, Time.get_unix_time_from_system() if now_unix < 0.0 else now_unix)
+	if state.season_done or SeasonRules.seconds_left(state, b) <= 0:
+		return false
+	if is_blitzing():
+		stop_blitz()
+	_flush()
+	var run := GameState.from_dict(state.season_run) if not state.season_run.is_empty() else SeasonRules.new_run(state.season_week, Data.catalog, b)
+	_season_main = state
+	_season_main_loop = loop
+	in_season = true
+	state = run
+	loop = StageLoop.new(b, Data.catalog, state)
+	loop.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
+	release_hold()
+	_wait_for_show = false
+	Events.run_reset.emit()
+	_flush()
+	Events.rift_changed.emit()
+	Events.state_changed.emit()
+	return true
+
+
+## Puts the season run down: it is kept in the main save with its score, and the main run
+## comes back as it was left. Going away does this by itself; so does running out of time.
+func leave_season() -> void:
+	if not in_season:
+		return
+	_flush()
+	var main := save_state() # Folds the run and its score into the main save.
+	if SeasonRules.seconds_left(main, Data.balance, state) <= 0:
+		main.season_done = true
+	_swap_back_from_season()
+	release_hold()
+	_wait_for_show = false
+	loop.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
+	Events.run_reset.emit()
+	loop.restart_battle()
+	loop.announce_stage()
+	_flush()
+	Events.rift_changed.emit()
+	Events.state_changed.emit()
+	SaveService.save_now()
+
+
+func _swap_back_from_season() -> void:
+	state = _season_main
+	loop = _season_main_loop
+	_season_main = null
+	_season_main_loop = null
+	in_season = false
+
+
 ## Starts a new Gauntlet run, or with `pick_up` resumes the one that was put down. The player
 ## must be here; a rush ends; the stage loop waits. Returns whether a run is now being fought.
 func start_gauntlet(pick_up: bool = false) -> bool:
-	if rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
+	if in_season or rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
 		return false
 	if is_blitzing():
 		stop_blitz()
@@ -860,7 +943,7 @@ func _hand_back() -> void:
 ## Moves the rift schedule on (RiftRules.update) on a live frame with the player here, and says
 ## so when a rift opens or closes.
 func _update_rifts() -> void:
-	if rift != null or gauntlet != null or state == null or not ActivePlay.is_active():
+	if in_season or rift != null or gauntlet != null or state == null or not ActivePlay.is_active():
 		return
 	if RiftRules.update(state, Data.catalog, Data.balance) != RiftRules.Change.NONE:
 		Events.rift_changed.emit()
@@ -889,6 +972,7 @@ func _on_active_changed(active: bool) -> void:
 		set_manual(false)
 		leave_rift() # A rift is fought only while the player is here; what it earned is kept.
 		pause_gauntlet() # The Gauntlet waits in the save for the player to come back.
+		leave_season() # So does a season run.
 
 
 func toggle_manual() -> bool:
@@ -964,7 +1048,7 @@ func blitz_check() -> Blitz.Result:
 
 ## The tick multiplier the driver runs at: blitz_speed during a rush, else the chosen speed.
 func tick_multiplier() -> int:
-	if manual:
+	if manual or in_season: # A season is a run at 1x.
 		return MANUAL_SPEED
 	return Data.balance.blitz_speed if is_blitzing() else speed_multiplier()
 
@@ -1039,6 +1123,8 @@ func _process(delta: float) -> void:
 		_end_rift()
 	if gauntlet != null and gauntlet.done:
 		_hand_back()
+	if in_season and SeasonRules.seconds_left(_season_main, Data.balance, state) <= 0:
+		leave_season() # The week's time is used up: the score stands.
 	_update_rifts()
 
 

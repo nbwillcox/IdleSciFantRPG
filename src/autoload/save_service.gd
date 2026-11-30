@@ -168,10 +168,11 @@ func save_now() -> bool:
 
 ## The save dictionary for the current run, stamped with `now_unix`.
 func build_save(now_unix: float) -> Dictionary:
-	var data := Game.state.to_dict()
+	var main := Game.save_state() # The main run, even while a season's run is on screen.
+	var data := main.to_dict()
 	data["version"] = SAVE_VERSION
 	data["last_seen_unix"] = now_unix
-	data["ascension_bonus"] = AscensionRules.stat_pct(Game.state.ascension.count, Data.balance) - IntMath.PERCENT
+	data["ascension_bonus"] = AscensionRules.stat_pct(main.ascension.count, Data.balance) - IntMath.PERCENT
 	data["env"] = EnvDirector.to_dict()
 	data["settings"] = Game.settings_to_dict()
 	return data

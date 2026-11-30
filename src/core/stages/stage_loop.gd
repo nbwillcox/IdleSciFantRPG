@@ -21,6 +21,11 @@ var blitz: Blitz = null
 var manual: bool = false
 var manual_active: bool = false
 
+## The run's own modifiers (a weekly season's; GameState.mutators), as battle rules and as the
+## defs their reward percents are read from. Null and empty on every ordinary run.
+var _mutator_mods: BattleMods
+var _mutator_defs: Array[RiftModifierDef] = []
+var _mutator_one_unit: bool = false
 var _intermission_left: int = 0
 var _mythic: MythicDef = null ## The mythic boss leading this battle's enemies, if one broke in.
 var _battle_cursor: int = 0
@@ -31,6 +36,13 @@ func _init(b: BalanceConfig, defs: Catalog, game_state: GameState) -> void:
 	catalog = defs
 	state = game_state
 	state.stage.fit_regroup(balance)
+	for id: StringName in state.mutators:
+		var rule := catalog.find_rift_modifier(id)
+		if rule != null:
+			_mutator_defs.append(rule)
+			_mutator_one_unit = _mutator_one_unit or rule.one_unit
+	if not _mutator_defs.is_empty():
+		_mutator_mods = RiftRun.build_mods(balance, 1, _mutator_defs)
 	_unlock_environments()
 	_start_battle()
 
@@ -165,6 +177,8 @@ static func party_fighters(run: GameState, defs: Catalog, b: BalanceConfig) -> A
 
 func _start_battle() -> void:
 	var fighters := party_fighters(state, catalog, balance)
+	if _mutator_one_unit:
+		fighters = fighters.slice(0, 1)
 	_mythic = MythicRules.roll(state, catalog, balance)
 	var enemies: Array[Combatant] = []
 	if _mythic != null:
@@ -174,8 +188,14 @@ func _start_battle() -> void:
 		enemies = StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance, state.ascension.count)
 	for slot: int in fighters.size():
 		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
+	if _mutator_mods != null and _mythic == null:
+		for e: Combatant in enemies:
+			e.max_hp = clampi(IntMath.apply_pct(e.max_hp, _mutator_mods.enemy_hp_pct), EnemyScaling.MIN_SPAWN_HP, balance.enemy_stat_max)
+			e.hp = e.max_hp
+			e.power = mini(IntMath.apply_pct(e.power, _mutator_mods.enemy_atk_pct), balance.enemy_stat_max)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
 	battle.ascensions = state.ascension.count
+	battle.mods = _mutator_mods
 	battle.set_manual(manual, manual_active)
 	_mark_regroup(battle.events[0])
 	phase = Phase.BATTLE
@@ -216,6 +236,8 @@ func _pay_kill(ko: Dictionary) -> void:
 		gold_bonus += balance.manual_gold_pct
 	gold_bonus += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.GOLD_PCT)
 	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
+	for rule: RiftModifierDef in _mutator_defs:
+		gold = IntMath.apply_pct(gold, rule.gold_pct)
 	state.gold += gold
 	state.count(Records.KILLS)
 	state.count(Records.GOLD, gold)
@@ -239,7 +261,10 @@ func _resolve() -> void:
 				state.count(Records.MANUAL_BOSSES)
 			if battle.is_super:
 				state.count(Records.MANUAL_SUPERS)
-		_award_xp(IntMath.apply_pct(xp, xp_pct))
+		var xp_paid := IntMath.apply_pct(xp, xp_pct)
+		for rule: RiftModifierDef in _mutator_defs:
+			xp_paid = IntMath.apply_pct(xp_paid, rule.xp_pct)
+		_award_xp(xp_paid)
 		for _i: int in (balance.super_drops if battle.is_super else 1):
 			_roll_loot()
 		if _mythic != null:

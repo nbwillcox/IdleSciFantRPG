@@ -12,10 +12,11 @@ const GLASS_SOLID_SHADER: Shader = preload("res://src/fx/glass_solid.gdshader")
 const SCHEME_TYPE: StringName = &"Scheme"
 const SKIP_TYPES: Array[StringName] = [&"Scheme", &"Rarity", &"Rift"]
 ## Menu order for the accent swatches (default first); ids must exist as Scheme colors.
-const SCHEME_ORDER: Array[StringName] = [&"CYAN", &"AZURE", &"VIOLET", &"EMERALD", &"ICE", &"VOID", &"EMBER", &"ABYSS"]
-## Schemes a save has to earn (the rift reward track records them in GameState.cosmetics).
-const EARNED_SCHEMES: Array[StringName] = [&"VOID", &"EMBER", &"ABYSS"]
-const LOCKED_SCHEME_TIP: String = "Unlocks on the rift reward track (MODES)."
+const SCHEME_ORDER: Array[StringName] = [&"CYAN", &"AZURE", &"VIOLET", &"EMERALD", &"ICE", &"VOID", &"EMBER", &"ABYSS", &"AURORA", &"DUSK", &"TIDE"]
+## Schemes a save has to earn (GameState.cosmetics): three on the rift reward track, three from
+## a weekly season's top threshold.
+const EARNED_SCHEMES: Array[StringName] = [&"VOID", &"EMBER", &"ABYSS", &"AURORA", &"DUSK", &"TIDE"]
+const LOCKED_SCHEME_TIP: String = "Unlocks in MODES: on the rift reward track, or by a season's top score."
 const RGB_EPSILON: float = 0.003
 const TOGGLE_SIZE: Vector2i = Vector2i(56, 30)
 const GRABBER_SIZE: int = 24

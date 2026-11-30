@@ -59,6 +59,18 @@ var cosmetics: Array[StringName] = [] ## Accent schemes this save has unlocked.
 ## Kills per boss (EnemyDef id), in the stage run and the Gauntlet: the Gauntlet's gate and the
 ## trophy shelf read it. Part of the main run: it counts while away as the fights happen.
 var boss_kills: Dictionary[StringName, int] = {}
+## A season run's own rules, set only on a season's state (SeasonRules): the week's modifiers,
+## which every stage battle is fought under, and the units it keeps out of the recruit pool.
+var mutators: Array[StringName] = []
+var banned: Array[StringName] = []
+## Weekly seasons, kept on the main save. season_run is this week's run as it was last put
+## down (a whole GameState dictionary; empty: not started).
+var season_week: int = 0
+var season_run: Dictionary = {}
+var season_done: bool = false ## This week's run has used its time.
+var season_best: Dictionary[int, int] = {} ## Week -> deepest stage.
+var season_claimed: Dictionary[int, int] = {} ## Week -> thresholds paid.
+var season_badges: int = 0
 ## The Gauntlet (GauntletRules). gauntlet_run is a run put down to be picked up (empty: none).
 var gauntlet_run: Dictionary = {}
 var gauntlet_runs: int = 0 ## Runs started so far: seeds the next one's order.
@@ -116,12 +128,30 @@ func to_dict() -> Dictionary:
 		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
 		"doctrine": String(doctrine), "achievements": _counts(achievements), "boss_wipes": stage.boss_wipes,
 		"rebalance_pending": rebalance_pending, "active_seconds": active_seconds, "supplies": _counts(supplies), "supply_rolls": supply_rolls,
-		"boss_kills": _counts(boss_kills),
+		"boss_kills": _counts(boss_kills), "mutators": _names_list(mutators), "banned": _names_list(banned),
+		"season": {"week": season_week, "run": season_run.duplicate(true), "done": season_done, "best": _week_counts(season_best),
+			"claimed": _week_counts(season_claimed), "badges": season_badges},
 		"gauntlet": {"run": gauntlet_run.duplicate(true), "runs": gauntlet_runs, "best_wave": gauntlet_best_wave, "best_ticks": gauntlet_best_ticks},
 		"void_cores": void_cores, "void_cores_earned": void_cores_earned, "cosmetics": _names_list(cosmetics),
 		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
 			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
 	}
+
+
+## Week-keyed counts as JSON keeps them (text keys), and back.
+static func _week_counts(counts: Dictionary[int, int]) -> Dictionary:
+	var out := {}
+	for week: int in counts:
+		out[str(week)] = counts[week]
+	return out
+
+
+static func _from_week_counts(value: Variant) -> Dictionary[int, int]:
+	var out: Dictionary[int, int] = {}
+	if value is Dictionary:
+		for week: Variant in value:
+			out[int(str(week))] = int(value[week])
+	return out
 
 
 static func _names_list(names: Array[StringName]) -> Array:
@@ -195,6 +225,15 @@ static func from_dict(d: Dictionary) -> GameState:
 	for id: Variant in held:
 		state.supplies[StringName(str(id))] = maxi(0, int(held[id]))
 	state.supply_rolls = int(d.get("supply_rolls", 0))
+	state.mutators = _to_names(d.get("mutators"))
+	state.banned = _to_names(d.get("banned"))
+	var season: Dictionary = d.get("season", {}) if d.get("season") is Dictionary else {}
+	state.season_week = int(season.get("week", 0))
+	state.season_run = (season.get("run", {}) as Dictionary).duplicate(true) if season.get("run") is Dictionary else {}
+	state.season_done = bool(season.get("done", false))
+	state.season_best = _from_week_counts(season.get("best"))
+	state.season_claimed = _from_week_counts(season.get("claimed"))
+	state.season_badges = int(season.get("badges", 0))
 	var kills: Dictionary = d.get("boss_kills", {}) if d.get("boss_kills") is Dictionary else {}
 	for id: Variant in kills:
 		state.boss_kills[StringName(str(id))] = maxi(0, int(kills[id]))

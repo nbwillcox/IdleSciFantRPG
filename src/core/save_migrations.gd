@@ -37,8 +37,10 @@ extends RefCounted
 ## 11 The Gauntlet: "boss_kills" (kills per boss) and "gauntlet" (a run put down, runs
 ##    started, best wave and its time). An older run has no kills recorded per boss; the
 ##    Gauntlet's gate credits it the bosses its best stage must have passed.
+## 12 Weekly seasons: "season" (the week, its run, scores, what was paid, badges) on the main
+##    save, and "mutators" and "banned" (a season run's own rules; empty on a main run).
 
-const CURRENT: int = 11
+const CURRENT: int = 12
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -83,6 +85,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_10(out)
 			10:
 				_to_11(out)
+			11:
+				_to_12(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -129,6 +133,15 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 11 -> 12: no season played; a main run has no mutators and bans nobody.
+static func _to_12(data: Dictionary) -> void:
+	if not data.has("season"):
+		data["season"] = {}
+	for key: String in ["mutators", "banned"]:
+		if not data.has(key):
+			data[key] = []
 
 
 ## 10 -> 11: no kills recorded per boss, no Gauntlet run.

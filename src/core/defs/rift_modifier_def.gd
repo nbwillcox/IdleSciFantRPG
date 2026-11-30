@@ -22,6 +22,7 @@ extends Resource
 @export var xp_pct: int = 100 ## Victory XP.
 @export var cores_pct: int = 100 ## Void Cores.
 @export var artifact_pct: int = 100 ## The clear's artifact chance.
+@export var season_ok: bool = true ## May be drawn for a weekly season (a rule a three-hour stage run can live under).
 
 
 ## What it does, in sentences built from its own numbers.

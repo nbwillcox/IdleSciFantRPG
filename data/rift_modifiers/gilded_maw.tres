@@ -8,3 +8,4 @@ id = &"gilded_maw"
 display_name = "Gilded Maw"
 gold_pct = 300
 xp_pct = 0
+season_ok = false
