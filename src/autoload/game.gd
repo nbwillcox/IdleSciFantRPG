@@ -49,6 +49,8 @@ const AUTO_BLITZ_ARG: String = "--auto-blitz"
 const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
 const MYTHIC_ARG: String = "--mythic=" ## The first battle meets this mythic boss (varkhul, pyrathrax).
+const CLOCK_BACKWARD_NOTE: String = "This device's clock is earlier than your last save, so no time away was counted. The save now uses the current time."
+const CLOCK_INVALID_NOTE: String = "The save's time stamp could not be read, so no time away was counted. The save now uses the current time."
 const RELICS_ARG: String = "--relics=" ## Unit 0 wears the first relics of the mythic roster (1-6, by roster order).
 ## A hold_through() wait ends once it is within this of the intermission still to run.
 const COVER_SLACK_S: float = 0.02
@@ -75,6 +77,11 @@ var _catchup_left: int = 0
 var _catchup_total: int = 0
 var _catchup_seconds: int = 0
 var _catchup_report: bool = false
+var _catchup_away: OfflineRules.Away ## What the time away measured (the cap, a backward clock).
+var _catchup_ready_before: bool = false ## Whether the run could already ascend when catch-up began.
+## A note for the player about the save's clock (a backward clock, a stamp that could not be
+## read): the battle screen shows it once (take_clock_note).
+var _clock_note: String = ""
 var _summary: OfflineSummary
 var _last_summary: Dictionary = {}
 var _hold_left: float = 0.0
@@ -209,16 +216,39 @@ func load_run(data: Dictionary, now_unix: float) -> void:
 	loop = StageLoop.new(Data.balance, Data.catalog, state)
 	EnvDirector.from_dict(data.get("env", {}))
 	settings_from_dict(data.get("settings", {}))
-	var elapsed := now_unix - float(data.get("last_seen_unix", now_unix))
-	begin_catch_up(elapsed)
+	# Time away is what the clock says passed since the save's stamp, held to the cap. A clock
+	# that went backward (or a stamp that is no time at all) earns nothing, and the save is
+	# stamped again at once so the next load measures from now.
+	var away := OfflineRules.away(now_unix, data.get("last_seen_unix", now_unix), offline_cap_seconds())
+	_clock_note = ""
+	if away.needs_restamp():
+		if away.invalid or away.backward_by >= Data.balance.offline_min_s:
+			_clock_note = CLOCK_INVALID_NOTE if away.invalid else CLOCK_BACKWARD_NOTE
+		SaveService.save_now()
+		return
+	_begin_catch_up(away)
 
 
-## Queues `seconds` of 1x sim time (capped at offline_cap_s), run in chunks over frames.
+## Queues `seconds` of 1x sim time (capped at offline_cap_s plus Long Watch), run in chunks
+## over frames. The summary says so when the cap cut the time short.
 func begin_catch_up(seconds: float) -> void:
+	_begin_catch_up(OfflineRules.stretch(seconds, offline_cap_seconds()))
+
+
+## The battle screen's one-time note about the save's clock ("" when there is none).
+func take_clock_note() -> String:
+	var note := _clock_note
+	_clock_note = ""
+	return note
+
+
+func _begin_catch_up(away: OfflineRules.Away) -> void:
 	var b := Data.balance
-	var capped := clampi(int(seconds), 0, offline_cap_seconds())
+	var capped := away.played
 	if capped <= 0:
 		return
+	_catchup_away = away
+	_catchup_ready_before = AscensionRules.can_ascend(state, b)
 	_catchup_seconds = capped
 	release_hold()
 	_catchup_total = capped * b.ticks_per_second
@@ -735,6 +765,13 @@ func _run_catch_up_chunk(max_ticks: int) -> void:
 		_summary.end_stage = state.stage.stage
 	_last_summary = _summary.to_dict()
 	_last_summary["seconds"] = _catchup_seconds
+	# How long the player was really away, whether the cap cut it short, and what the cap is.
+	_last_summary["away_seconds"] = _catchup_away.away if _catchup_away != null else _catchup_seconds
+	_last_summary["capped"] = _catchup_away != null and _catchup_away.capped
+	_last_summary["cap_seconds"] = offline_cap_seconds()
+	# Ascension opened while away (it was not open before).
+	_last_summary["ascension_ready"] = not _catchup_ready_before and AscensionRules.can_ascend(state, Data.balance)
+	_last_summary["highest_level"] = state.highest_level()
 	loop.restart_battle()
 	_flush()
 	Events.state_changed.emit()

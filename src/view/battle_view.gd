@@ -189,6 +189,9 @@ func _ready() -> void:
 	_log.max_lines = b.log_lines
 	# A loot notice's comparison carries a hint with every stat (drop_versus): let hover reach it.
 	_log.mouse_filter = Control.MOUSE_FILTER_PASS
+	var clock_note := Game.take_clock_note()
+	if not clock_note.is_empty():
+		_log.push_line(clock_note)
 	_numbers.setup(b.damage_number_pool, b.damage_number_life_ms / MS_PER_SECOND, b.damage_number_rise_px)
 	_numbers.min_y = _top_bar.size.y
 	_sparks = HitSparkPool.new()
