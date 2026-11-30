@@ -34,8 +34,11 @@ extends RefCounted
 ## 10 Rift Incursions: "void_cores", "void_cores_earned", "rift" (tier, schedule, offer,
 ##    counters, reward track), and "cosmetics" (unlocked accent schemes). An older run has
 ##    none of it; its first rift is scheduled from its first active frame.
+## 11 The Gauntlet: "boss_kills" (kills per boss) and "gauntlet" (a run put down, runs
+##    started, best wave and its time). An older run has no kills recorded per boss; the
+##    Gauntlet's gate credits it the bosses its best stage must have passed.
 
-const CURRENT: int = 10
+const CURRENT: int = 11
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -78,6 +81,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_9(out)
 			9:
 				_to_10(out)
+			10:
+				_to_11(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -124,6 +129,13 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 10 -> 11: no kills recorded per boss, no Gauntlet run.
+static func _to_11(data: Dictionary) -> void:
+	for key: String in ["boss_kills", "gauntlet"]:
+		if not data.has(key):
+			data[key] = {}
 
 
 ## 9 -> 10: no Void Cores, no rift seen, nothing unlocked.

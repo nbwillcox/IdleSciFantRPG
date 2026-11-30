@@ -84,6 +84,9 @@ const READY: StringName = &"ready" ## Manual command: src is ready and waits for
 const DEFEND: StringName = &"defend" ## src defends until its next turn.
 const ITEM: StringName = &"item" ## src uses a consumable (def = its id) on dst (NONE for one without a target).
 const REVIVE: StringName = &"revive" ## dst is back in the fight with value HP.
+const CARRIED: StringName = &"carried" ## dst starts the battle hurt, at value HP (the Gauntlet carries HP over).
+const GAUNTLET_WAVE: StringName = &"gauntlet_wave" ## A Gauntlet wave begins: value = wave, dst = waves in all, def = the boss; BOSS and SUPER on a super wave.
+const GAUNTLET_END: StringName = &"gauntlet_end" ## The run is over: src = GauntletRun.Result, dst = the wave reached, value = Void Cores earned.
 const ENRAGE: StringName = &"enrage" ## src (a rift's boss) enrages.
 const RIFT_WAVE: StringName = &"rift_wave" ## A rift wave begins: value = wave, dst = waves in all, src = tier; BOSS on the last.
 const RIFT_END: StringName = &"rift_end" ## The rift run is over: src = RiftRun.Result, dst = tier, value = Void Cores earned.

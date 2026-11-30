@@ -97,6 +97,8 @@ var manual: bool = false
 ## The Rift Incursion being fought (null outside one). While it runs it stands in for the stage
 ## loop (`loop` is the rift), and the stage loop waits in `_main_loop`, untouched.
 var rift: RiftRun = null
+## The Gauntlet run being fought (null outside one); it stands in for the stage loop as a rift does.
+var gauntlet: GauntletRun = null
 var _main_loop: StageLoop = null
 var _clock_note: String = ""
 ## Set when a run from before the enemy power curve was moved back on load (Rebalance): the
@@ -204,11 +206,13 @@ func _open_run(args: PackedStringArray) -> void:
 func stop() -> void:
 	running = false
 	set_manual(false)
-	if rift != null: # A rift does not outlive the battle screen.
-		rift.leave()
+	if rift != null or gauntlet != null: # A mode does not outlive the battle screen (a Gauntlet run stays in the save).
+		if rift != null:
+			rift.leave()
 		loop = _main_loop
 		_main_loop = null
 		rift = null
+		gauntlet = null
 	release_hold()
 	_wait_for_show = false
 	_show_all(_beats.flush())
@@ -345,6 +349,7 @@ func _begin_catch_up(away: OfflineRules.Away) -> void:
 		return
 	set_manual(false) # Time away is always fought in AUTO.
 	leave_rift() # And always on the stages.
+	pause_gauntlet()
 	_catchup_away = away
 	_catchup_ready_before = AscensionRules.can_ascend(state, b)
 	_catchup_seconds = capped
@@ -754,7 +759,7 @@ func claim_rift_step() -> RiftTrackStep:
 ## Enters the open rift at `tier` (RiftRules.begin). The player must be here; a rush ends.
 ## The stage loop waits until the rift is over. Returns whether the rift was entered.
 func enter_rift(tier: int) -> bool:
-	if rift != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
+	if rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
 		return false
 	var run := RiftRules.begin(state, Data.catalog, Data.balance, tier)
 	if run == null:
@@ -781,15 +786,66 @@ func leave_rift() -> void:
 	_end_rift()
 
 
+## Starts a new Gauntlet run, or with `pick_up` resumes the one that was put down. The player
+## must be here; a rush ends; the stage loop waits. Returns whether a run is now being fought.
+func start_gauntlet(pick_up: bool = false) -> bool:
+	if rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
+		return false
+	if is_blitzing():
+		stop_blitz()
+	_flush()
+	var run := GauntletRules.resume(state, Data.catalog, Data.balance) if pick_up else GauntletRules.begin(state, Data.catalog, Data.balance)
+	if run == null:
+		return false
+	run.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
+	_main_loop = loop
+	gauntlet = run
+	loop = run
+	release_hold()
+	_flush()
+	Events.rift_changed.emit()
+	Events.state_changed.emit()
+	return true
+
+
+## Puts the Gauntlet run down: it stays in the save at the start of its current wave, and the
+## stages resume. Going away does this by itself.
+func pause_gauntlet() -> void:
+	if gauntlet == null:
+		return
+	_hand_back()
+
+
+## Gives the Gauntlet run up for good (its best wave is already on record).
+func abandon_gauntlet() -> void:
+	if gauntlet != null:
+		gauntlet.abandon()
+		_hand_back()
+	elif state != null and GauntletRules.has_run(state):
+		state.gauntlet_run = {}
+		Events.rift_changed.emit()
+		Events.state_changed.emit()
+		SaveService.save_now()
+
+
 ## Hands the screen back to the stage loop once the rift is over: its last events are shown,
 ## and the stage's battle starts afresh.
 func _end_rift() -> void:
 	if rift == null or not rift.done:
 		return
+	_hand_back()
+
+
+## A mode (a rift, the Gauntlet) gives the screen back: its last events are shown, the stage
+## loop returns, and the stage's battle starts afresh.
+func _hand_back() -> void:
+	if _main_loop == null:
+		return
 	_flush()
 	loop = _main_loop
 	_main_loop = null
 	rift = null
+	gauntlet = null
 	release_hold()
 	_wait_for_show = false
 	loop.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
@@ -804,7 +860,7 @@ func _end_rift() -> void:
 ## Moves the rift schedule on (RiftRules.update) on a live frame with the player here, and says
 ## so when a rift opens or closes.
 func _update_rifts() -> void:
-	if rift != null or state == null or not ActivePlay.is_active():
+	if rift != null or gauntlet != null or state == null or not ActivePlay.is_active():
 		return
 	if RiftRules.update(state, Data.catalog, Data.balance) != RiftRules.Change.NONE:
 		Events.rift_changed.emit()
@@ -832,6 +888,7 @@ func _on_active_changed(active: bool) -> void:
 	if not active:
 		set_manual(false)
 		leave_rift() # A rift is fought only while the player is here; what it earned is kept.
+		pause_gauntlet() # The Gauntlet waits in the save for the player to come back.
 
 
 func toggle_manual() -> bool:
@@ -897,7 +954,7 @@ func is_blitzing() -> bool:
 ## Whether a blitz rush could start now. WAIT while a boss's fall and fanfare hold the next
 ## stage, or while time away is caught up.
 func blitz_check() -> Blitz.Result:
-	if state == null or loop == null or rift != null:
+	if state == null or loop == null or rift != null or gauntlet != null:
 		return Blitz.Result.LOCKED
 	var result := Blitz.check(state, Data.balance, loop.blitz)
 	if result == Blitz.Result.OK and (is_holding() or is_catching_up()):
@@ -980,6 +1037,8 @@ func _process(delta: float) -> void:
 		_flush()
 	if rift != null and rift.done:
 		_end_rift()
+	if gauntlet != null and gauntlet.done:
+		_hand_back()
 	_update_rifts()
 
 

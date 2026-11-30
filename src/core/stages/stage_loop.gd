@@ -221,6 +221,9 @@ func _pay_kill(ko: Dictionary) -> void:
 	state.count(Records.GOLD, gold)
 	if boss:
 		state.count(Records.BOSSES)
+		var fallen := battle._by_id(int(ko[BattleEvent.KEY_DST]))
+		if fallen != null and not fallen.is_mythic: # Which boss, for the Gauntlet's gate and the trophy shelf.
+			state.boss_kills[fallen.def_id] = int(state.boss_kills.get(fallen.def_id, 0)) + 1
 	_emit(BattleEvent.GOLD, ko[BattleEvent.KEY_SRC], ko[BattleEvent.KEY_DST], gold, (BattleEvent.FLAG_BOSS if boss else 0) | (BattleEvent.FLAG_SUPER if super_kill else 0))
 
 

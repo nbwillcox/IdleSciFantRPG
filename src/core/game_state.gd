@@ -56,6 +56,14 @@ var rift_clears: int = 0
 var rift_best_ticks: int = 0 ## The fastest clear, in ticks (0: none yet).
 var rift_track_claimed: int = 0 ## Reward track steps claimed, in order.
 var cosmetics: Array[StringName] = [] ## Accent schemes this save has unlocked.
+## Kills per boss (EnemyDef id), in the stage run and the Gauntlet: the Gauntlet's gate and the
+## trophy shelf read it. Part of the main run: it counts while away as the fights happen.
+var boss_kills: Dictionary[StringName, int] = {}
+## The Gauntlet (GauntletRules). gauntlet_run is a run put down to be picked up (empty: none).
+var gauntlet_run: Dictionary = {}
+var gauntlet_runs: int = 0 ## Runs started so far: seeds the next one's order.
+var gauntlet_best_wave: int = 0
+var gauntlet_best_ticks: int = 0 ## How long the best run had fought when it set the mark.
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
 var achievements: Dictionary[StringName, int] = {}
@@ -108,6 +116,8 @@ func to_dict() -> Dictionary:
 		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
 		"doctrine": String(doctrine), "achievements": _counts(achievements), "boss_wipes": stage.boss_wipes,
 		"rebalance_pending": rebalance_pending, "active_seconds": active_seconds, "supplies": _counts(supplies), "supply_rolls": supply_rolls,
+		"boss_kills": _counts(boss_kills),
+		"gauntlet": {"run": gauntlet_run.duplicate(true), "runs": gauntlet_runs, "best_wave": gauntlet_best_wave, "best_ticks": gauntlet_best_ticks},
 		"void_cores": void_cores, "void_cores_earned": void_cores_earned, "cosmetics": _names_list(cosmetics),
 		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
 			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
@@ -185,6 +195,14 @@ static func from_dict(d: Dictionary) -> GameState:
 	for id: Variant in held:
 		state.supplies[StringName(str(id))] = maxi(0, int(held[id]))
 	state.supply_rolls = int(d.get("supply_rolls", 0))
+	var kills: Dictionary = d.get("boss_kills", {}) if d.get("boss_kills") is Dictionary else {}
+	for id: Variant in kills:
+		state.boss_kills[StringName(str(id))] = maxi(0, int(kills[id]))
+	var gauntlet: Dictionary = d.get("gauntlet", {}) if d.get("gauntlet") is Dictionary else {}
+	state.gauntlet_run = (gauntlet.get("run", {}) as Dictionary).duplicate(true) if gauntlet.get("run") is Dictionary else {}
+	state.gauntlet_runs = int(gauntlet.get("runs", 0))
+	state.gauntlet_best_wave = int(gauntlet.get("best_wave", 0))
+	state.gauntlet_best_ticks = int(gauntlet.get("best_ticks", 0))
 	state.void_cores = maxi(0, int(d.get("void_cores", 0)))
 	state.void_cores_earned = maxi(state.void_cores, int(d.get("void_cores_earned", 0)))
 	state.cosmetics = _to_names(d.get("cosmetics"))

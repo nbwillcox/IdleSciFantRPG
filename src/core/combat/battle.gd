@@ -92,9 +92,15 @@ func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant]
 		is_mythic = is_mythic or e.is_mythic
 	_emit(BattleEvent.BATTLE_START, BattleEvent.NONE, BattleEvent.NONE, stage, _boss_flag())
 	for c: Combatant in combatants:
-		_alive[c.side] += 1
+		if c.is_alive():
+			_alive[c.side] += 1
 		var ev := _emit(BattleEvent.SPAWN, c.id, c.slot, c.max_hp, BattleEvent.combatant_flags(c))
 		ev[BattleEvent.KEY_DEF] = c.def_id
+	for c: Combatant in combatants: # A fighter carried in already down (the Gauntlet) is shown down, and one in already hurt at its HP.
+		if not c.is_alive():
+			_emit(BattleEvent.KO, BattleEvent.NONE, c.id, 0, BattleEvent.combatant_flags(c))
+		elif c.hp < c.max_hp:
+			_emit(BattleEvent.CARRIED, BattleEvent.NONE, c.id, c.hp, 0)
 	for c: Combatant in combatants:
 		if c.shield > 0: # Up from the start (an artifact): say so, as a raised shield would.
 			_emit(BattleEvent.SHIELD, c.id, c.id, c.shield, 0)

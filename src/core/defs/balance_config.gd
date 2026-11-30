@@ -246,6 +246,16 @@ extends Resource
 @export var rift_supply_pct: int = 0 ## Chance a cleared rift leaves a supply.
 @export var rift_artifact_pct: int = 0 ## Chance a cleared rift leaves an artifact.
 
+@export_group("Gauntlet")
+@export var gauntlet_unlock_ascensions: int = 0 ## Open from this many ascensions...
+@export var gauntlet_unlock_bosses: int = 0 ## ...or this many different bosses beaten.
+@export var gauntlet_waves: int = 1
+@export var gauntlet_super_every: int = 1 ## Every this many waves the boss is a super boss.
+@export var gauntlet_heal_pct: int = 0 ## Max HP a living unit regains between fights.
+@export var gauntlet_step_pct: int = 0 ## Enemy HP and attack added per wave after the first.
+@export var gauntlet_milestones: PackedInt32Array = PackedInt32Array() ## Waves that pay Void Cores; the first opens the trophy shelf.
+@export var gauntlet_milestone_cores: int = 0 ## Paid at the first milestone; the nth pays n times this.
+
 @export_group("Active play")
 ## The player counts as here for this long after their last input (ActivePlay); the endgame's
 ## systems move only while they are.
@@ -397,6 +407,15 @@ func validate() -> PackedStringArray:
 		problems.append("rift waves, tiers, and tier power must be sane")
 	if rift_cores_per_wave < 0 or rift_cores_clear < 0 or rift_supply_pct < 0 or rift_supply_pct > IntMath.PERCENT or rift_artifact_pct < 0 or rift_artifact_pct > IntMath.PERCENT:
 		problems.append("rift rewards must be >= 0 and the chances 0..100")
+	if gauntlet_unlock_ascensions < 0 or gauntlet_unlock_bosses < 0 or gauntlet_waves < 1 or gauntlet_super_every < 1 \
+			or gauntlet_heal_pct < 0 or gauntlet_heal_pct > IntMath.PERCENT or gauntlet_step_pct < 0 or gauntlet_milestone_cores < 0:
+		problems.append("the gauntlet's gate, waves, heal, step, and cores must be sane")
+	var last_milestone := 0
+	for milestone: int in gauntlet_milestones:
+		if milestone <= last_milestone or milestone > gauntlet_waves:
+			problems.append("gauntlet_milestones must rise and stay inside gauntlet_waves")
+			break
+		last_milestone = milestone
 	if active_idle_grace_s < 1 or active_hint_after_s < 0:
 		problems.append("active_idle_grace_s must be >= 1 and active_hint_after_s >= 0")
 	if rebalance_wall_turns < 1 or rebalance_max_probes < 1:
