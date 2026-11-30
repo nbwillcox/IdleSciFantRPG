@@ -11,7 +11,8 @@ extends Control
 ##  3. the art: the gear base's painted PNG in its own colours (GearArt), or, for a base with no
 ##     painted art yet, its line icon tinted by rarity;
 ##  4. artifacts only: a thin #FF445F outline and the artifact emblem in the top-right corner;
-##  5. debug builds only: a magenta corner on a piece drawn without painted art.
+##  5. protected pieces only (GearItem.protected): a small lock in the bottom-right corner;
+##  6. debug builds only: a magenta corner on a piece drawn without painted art.
 ## Artifact status comes from GearItem.is_artifact() alone (never the art, a colour or a name),
 ## and the same art serves ordinary and artifact pieces: layers 2 and 4 are UI, not baked in.
 ## Nothing animates, so reduced motion needs nothing here.
@@ -23,6 +24,7 @@ const DIAGNOSTIC: Color = Color(1.0, 0.0, 1.0)
 ## A line icon fills this share of the square (42 of 64 px, as before the painted art).
 const LINE_ICON_SHARE: float = 0.66
 const ARTIFACT_WORD: String = "ARTIFACT"
+const LOCK_ICON: String = "lock.svg"
 
 static var _glow: GradientTexture2D
 
@@ -33,6 +35,7 @@ var _tint: Color = Color.WHITE
 var _def_id: StringName = &""
 var _slot: int = 0
 var _artifact: bool = false
+var _protected: bool = false
 var _painted: bool = false
 var _empty: bool = true
 
@@ -80,6 +83,7 @@ func show_item(item: GearItem, catalog: Catalog) -> void:
 	_slot = item.slot
 	_tint = GearText.rarity_color(item.tier, catalog)
 	_artifact = item.is_artifact()
+	_protected = item.protected
 	_apply()
 
 
@@ -90,6 +94,7 @@ func show_empty(slot: int) -> void:
 	_slot = slot
 	_tint = RiftStyle.color(Palette.RIFT_BORDER)
 	_artifact = false
+	_protected = false
 	_apply()
 
 
@@ -99,6 +104,10 @@ func is_painted() -> bool:
 
 func artifact_shown() -> bool:
 	return _artifact
+
+
+func protected_shown() -> bool:
+	return _protected
 
 
 func diagnostic_shown() -> bool:
@@ -131,6 +140,34 @@ static func badge(extra: String, px: int) -> PanelContainer:
 	var label := RiftStyle.text(words, RiftStyle.CAPS, px, RiftStyle.color(Palette.RIFT_TEXT))
 	label.name = "Words"
 	box.add_child(label)
+	return box
+
+
+## The PROTECTED badge: a lock and the word, in a thin teal outline. In words, never only the
+## lock or a colour.
+static func protected_badge(px: int) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.name = "ProtectedBadge"
+	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var teal := RiftStyle.color(Palette.RIFT_TEAL)
+	var style := RiftStyle.box(Color(teal, 0.1), Color(teal, 0.85), 1, RiftStyle.BEVEL_CHIP)
+	style.content_margin_left = 6.0
+	style.content_margin_right = 7.0
+	style.content_margin_top = 0.0
+	style.content_margin_bottom = 0.0
+	box.add_theme_stylebox_override(&"panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(row)
+	var lock := RiftStyle.icon(LOCK_ICON, float(px), teal)
+	lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lock)
+	var label := RiftStyle.text(GearText.PROTECTED_WORD, RiftStyle.CAPS, px, RiftStyle.color(Palette.RIFT_TEXT))
+	label.name = "Words"
+	row.add_child(label)
 	return box
 
 
@@ -174,6 +211,8 @@ func _draw_overlay() -> void:
 		var line := 1 if rect.size.x < 72.0 else 2
 		_overlay.draw_style_box(RiftStyle.box(Color(0, 0, 0, 0), ARTIFACT_RED, line, RiftStyle.BEVEL_CHIP), rect)
 		_draw_emblem(rect)
+	if _protected:
+		_draw_lock(rect)
 	if _diagnostic():
 		var s := clampf(rect.size.x * 0.22, 8.0, 16.0)
 		var bottom := rect.size.y - 1.0
@@ -190,6 +229,17 @@ func _draw_emblem(rect: Rect2) -> void:
 	ring.append(outer[0])
 	_overlay.draw_polyline(ring, ARTIFACT_RED, 1.0, true)
 	_overlay.draw_colored_polygon(_diamond(c, e * 0.15, e * 0.22), ARTIFACT_RED)
+
+
+## A small lock on a dark chip in the bottom-right corner (a protected piece).
+func _draw_lock(rect: Rect2) -> void:
+	var side := clampf(rect.size.x * 0.3, 14.0, 22.0)
+	var at := Rect2(rect.size - Vector2(side + 2.0, side + 2.0), Vector2(side, side))
+	var teal := RiftStyle.color(Palette.RIFT_TEAL)
+	_overlay.draw_style_box(RiftStyle.box(RiftStyle.color(Palette.RIFT_BG, 0.92), Color(teal, 0.9), 1, 3), at)
+	# Drawn at twice the shown size (the mobile canvas scales it again), as RiftStyle.icon.
+	var tex := IconSources.texture(LOCK_ICON, maxf(1.0, snappedf(side / 16.0, 0.5)))
+	_overlay.draw_texture_rect(tex, at.grow(-2.0), false, teal)
 
 
 static func _diamond(c: Vector2, half_w: float, half_h: float) -> PackedVector2Array:

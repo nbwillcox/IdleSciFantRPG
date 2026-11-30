@@ -14,6 +14,13 @@ var affix_abilities: PackedInt32Array = PackedInt32Array()
 var affix_values: PackedInt32Array = PackedInt32Array()
 var special: bool = false
 var relic: bool = false ## A mythic relic (MythicRules): permanent, never sold or discarded; def_id is its RelicDef.
+## An artifact's effect (ArtifactEffectDef id), rolled when it dropped. Empty on ordinary pieces
+## and on artifacts from before effects existed, which read as the legacy effect (Artifacts).
+var effect: StringName = &""
+## Set by the player on this one piece (never on its base type): a protected piece is never
+## sold by a junk sale, auto-sell, or the artifact sale, never thrown out of a full bag, and a
+## manual sale of it asks again first (Selling).
+var protected: bool = false
 
 
 ## Whether this piece is an artifact: the flag it rolled with (its rarity's special effect),
@@ -41,6 +48,10 @@ func to_dict() -> Dictionary:
 	}
 	if relic:
 		d["relic"] = true # Only relics carry the key, so every other saved piece keeps its shape.
+	if effect != &"":
+		d["effect"] = String(effect)
+	if protected:
+		d["protected"] = true
 	return d
 
 
@@ -58,6 +69,8 @@ static func from_dict(d: Dictionary) -> GearItem:
 	item.affix_values = _ints(d["affix_values"])
 	item.special = bool(d["special"])
 	item.relic = bool(d.get("relic", false))
+	item.effect = StringName(str(d.get("effect", "")))
+	item.protected = bool(d.get("protected", false))
 	return item
 
 

@@ -283,10 +283,10 @@ func test_gear_rebuild_keeps_focus_and_lists_follow_focus() -> void:
 	var recruit: OverlayPanel = battle.get_node("Overlays/Recruit")
 	for list_name: String in ["_roster_list", "_recruit_list"]:
 		check(((recruit.get(list_name) as Control).get_parent() as ScrollContainer).follow_focus, "%s scrolls to focus" % list_name)
-	var third := UiNav.focusables(bag)[2]
+	var card := bag.get_child(2) as GearRow
+	var third: Control = card.equip_button()
 	third.grab_focus()
 	var key := str(third.get_meta(UiNav.KEY_META))
-	var card := third.get_parent().get_parent() as Control
 	UiNav.ring.sync(10.0)
 	check(not card.tooltip_text.is_empty() and UiNav.ring.tip_text() == card.tooltip_text, "the focused piece shows its card's tooltip")
 	state.inventory.items.append(LootRoller.make_item(blade, catalog.rarity(3), 90, 999, rng, balance))

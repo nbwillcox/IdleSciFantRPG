@@ -59,6 +59,11 @@ const SOUND_HINT_TEXT: String = "CLICK ANYWHERE TO TURN ON SOUND"
 const MOBILE_SOUND_HINT_TEXT: String = "TAP ANYWHERE FOR SOUND"
 const PAUSE_TIP: String = "Pause: resume, records, settings, save and exit."
 const GOLD_TIP: String = "Gold: %s"
+## Loot notices: a dropped piece against what its best user wears (drop_versus).
+const DROP_UPGRADE: String = "Upgrade for %s: %s."
+const DROP_UPGRADE_PLAIN: String = "Upgrade for %s."
+const DROP_NO_UPGRADE: String = "No upgrade for %s: %s."
+const DROP_SAME: String = "Same stats as %s wears."
 ## Long-press tips for the dock on the mobile layout (no keys to name there).
 const MOBILE_TIPS: Dictionary[StringName, String] = {
 	Bindings.GEAR: "Gear: see what each unit wears, equip pieces from the bag, sell junk.",
@@ -178,6 +183,8 @@ func _ready() -> void:
 	_party_slots = _collect_slots(_party_root)
 	_enemy_slots = _collect_slots(_enemy_root)
 	_log.max_lines = b.log_lines
+	# A loot notice's comparison carries a hint with every stat (drop_versus): let hover reach it.
+	_log.mouse_filter = Control.MOUSE_FILTER_PASS
 	_numbers.setup(b.damage_number_pool, b.damage_number_life_ms / MS_PER_SECOND, b.damage_number_rise_px)
 	_numbers.min_y = _top_bar.size.y
 	_sparks = HitSparkPool.new()
@@ -684,8 +691,12 @@ func _slot_tooltip(def_id: StringName, enemy: bool, boss: bool, slot_index: int)
 	return UnitText.unit_tooltip(unit_def, Game.state.roster[Game.state.party[slot_index]].level, Data.balance)
 
 
+## A loot notice: the piece, how it compares with what its best user wears (the verdict by the
+## auto-equip score and the one change that matters most; hovering it lists every stat,
+## GearCompare), and for an artifact its effect in the same sentence the Gear screen uses.
 func _on_drop(ev: Dictionary, tier: int) -> void:
-	var name := GearText.log_name(ev[BattleEvent.KEY_DEF], tier, _stage, Data.catalog)
+	var item := _drop_item(ev)
+	var name := GearText.log_item(item, Data.catalog) if item != null else GearText.log_name(ev[BattleEvent.KEY_DEF], tier, _stage, Data.catalog)
 	if BattleEvent.has_flag(ev, BattleEvent.FLAG_MYTHIC):
 		_mythic_relic_uid = ev[BattleEvent.KEY_SRC]
 		var relic := MythicRules.find_relic(Data.catalog, ev[BattleEvent.KEY_DEF])
@@ -700,11 +711,50 @@ func _on_drop(ev: Dictionary, tier: int) -> void:
 		Layout.haptic(Layout.HAPTIC_MEDIUM)
 	if BattleEvent.has_flag(ev, BattleEvent.FLAG_FIRST):
 		_log.push_line("[b]Something answers from the rift: an artifact.[/b]")
+	var versus := drop_versus(ev, item)
 	if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT):
 		# In words too, so an artifact never rests on its red name alone.
-		_log.push_line("Dropped %s, an artifact: +%d%% damage." % [name, Data.balance.artifact_damage_pct])
+		_log.push_line("Dropped %s, an artifact.%s" % [name, versus])
+		var effect := GearText.effect_line(item, Data.catalog, Data.balance) if item != null else ""
+		if not effect.is_empty():
+			_log.push_line("%s." % effect)
 	else:
-		_log.push_line("Dropped %s." % name)
+		_log.push_line("Dropped %s.%s" % [name, versus])
+
+
+## The dropped piece itself, when the event carries it (StageLoop does); null otherwise.
+static func _drop_item(ev: Dictionary) -> GearItem:
+	var data: Variant = ev.get(BattleEvent.KEY_ITEM)
+	return GearItem.from_dict(data) if data is Dictionary else null
+
+
+## " Upgrade for Kael: +12 POWER." for a drop event: the piece against what its best user wore
+## when it dropped. The verdict follows the auto-equip score, in words; the words carry a hint
+## with the whole stat-by-stat difference. "" when the event names no user.
+func drop_versus(ev: Dictionary, item: GearItem) -> String:
+	if item == null or Game.state == null or not ev.get(BattleEvent.KEY_VERSUS) is Dictionary:
+		return ""
+	var versus: Dictionary = ev[BattleEvent.KEY_VERSUS]
+	var index := int(versus.get(BattleEvent.KEY_UNIT, -1))
+	if index < 0 or index >= Game.state.roster.size():
+		return ""
+	var def := Data.catalog.find_unit(Game.state.roster[index].def_id)
+	if def == null:
+		return ""
+	var worn_data: Variant = versus.get(BattleEvent.KEY_WORN)
+	var worn: GearItem = GearItem.from_dict(worn_data) if worn_data is Dictionary else null
+	var who := def.display_name.get_slice(" ", 0)
+	var gain := GearMath.item_score(item, def.channel, Data.balance) - (GearMath.item_score(worn, def.channel, Data.balance) if worn != null else 0)
+	var headline := GearCompare.headline(item, worn, Data.catalog, Data.balance)
+	var words := DROP_SAME % who
+	if gain > 0:
+		words = DROP_UPGRADE % [who, headline] if not headline.is_empty() else DROP_UPGRADE_PLAIN % who
+	elif not headline.is_empty():
+		words = DROP_NO_UPGRADE % [who, headline]
+	var block := GearCompare.block(item, worn, def.display_name, Data.catalog, Data.balance)
+	var color := Palette.color(Palette.CYAN) if gain > 0 else Palette.color(Palette.TEXT_2)
+	# A quoted hint keeps its line breaks and apostrophes; it cannot hold a quote or a bracket.
+	return " [hint=\"%s\"]%s[/hint]" % [block.replace("\"", "'").replace("[", "(").replace("]", ")"), UiFormat.colored(words, color)]
 
 
 ## The readout's box is sized for the widest short number (_apply_layout), so a new total

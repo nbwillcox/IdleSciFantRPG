@@ -8,6 +8,12 @@ extends RiftPanel
 ## switches (RiftSwitch; every one is a run setting for the whole squad) and the bulk sales,
 ## which confirm first (SellConfirm).
 ##
+## Each bag row carries its own actions: EQUIP, PROTECT (GearItem.protected, on that one piece;
+## worn cards have the toggle too, since the mark goes with the piece when a swap sends it back
+## to the bag), and SELL for that one piece. An ordinary piece sells at once; a protected piece
+## or an artifact asks first, on its own (SellConfirm.Kind.ONE). JOURNAL opens the artifact
+## journal (ArtifactJournal).
+##
 ## Every rule comes from core: scores (GearMath, the auto-equip score), equipping (Game.equip,
 ## EquipRules: the swapped-out piece goes back to the bag), selling (Selling via Game), and the
 ## auto-sell unlock. Filters and sorts change only what is listed (GearSort). Rows are reused per
@@ -31,7 +37,7 @@ const EMPTY_LINE: String = "Gear drops from battles and lands here."
 const NO_MATCH_TITLE: String = "NO %s"
 const NO_MATCH_LINE: String = "Nothing in the bag fits this filter. %d other %s under All."
 const FULL_TITLE: String = "BAG FULL"
-const FULL_LINE: String = "When gear drops into a full bag, the bag's lowest-scoring piece is discarded (it may be the new one). Sell junk to make room."
+const FULL_LINE: String = "When gear drops into a full bag, the bag's lowest-scoring piece is discarded (it may be the new one). Protected pieces are never discarded. Sell junk to make room."
 const AUTO_EQUIP_TEXT: String = "AUTO-EQUIP UPGRADES"
 const AUTO_JUNK_TEXT: String = "AUTO-SELL JUNK"
 const AUTO_ARTIFACTS_TEXT: String = "AUTO-SELL ARTIFACTS"
@@ -39,8 +45,8 @@ const SCOPE_TEXT: String = "Whole squad  ·  saved with your run"
 const AUTOMATION_TEXT: String = "AUTOMATION  ·  WHOLE SQUAD  ·  SAVED WITH YOUR RUN"
 const AUTOMATION_LOCKED_TEXT: String = "AUTOMATION  ·  WHOLE SQUAD  ·  AUTO-SELL UNLOCKS AT ASCENSION %d"
 const AUTO_EQUIP_TIP: String = "Puts on any bag piece that would raise a unit's score in its slot, active party first, then reserves. Runs when gear drops and when you turn it on."
-const AUTO_JUNK_TIP: String = "Sells junk as it drops: bag pieces no unit on your roster would score higher with. Artifacts are kept. Turning it on sells today's junk at once."
-const AUTO_ARTIFACTS_TIP: String = "Sells every artifact in the bag as it drops, after auto-equip. Equipped artifacts are kept. You confirm before it turns on."
+const AUTO_JUNK_TIP: String = "Sells junk as it drops: bag pieces no unit on your roster would score higher with. Artifacts and protected pieces are kept. Turning it on sells today's junk at once."
+const AUTO_ARTIFACTS_TIP: String = "Sells every artifact in the bag as it drops, after auto-equip. Equipped and protected artifacts are kept. You confirm before it turns on."
 const LOCKED_REASON: String = "Unlocks at ascension %d (you have %d)"
 const SELL_JUNK_TEXT: String = "SELL ALL JUNK  ·  %s  ·"
 const NO_JUNK_TEXT: String = "NO JUNK TO SELL"
@@ -51,7 +57,9 @@ const SELL_JUNK_SHORT: String = "SELL %s JUNK"
 const SELL_ARTIFACTS_SHORT: String = "SELL %s ARTIFACTS"
 const NO_JUNK_SHORT: String = "NO JUNK"
 const NO_ARTIFACTS_SHORT: String = "NO ARTIFACTS"
-const SALES_NOTE: String = "Sales apply to bag items only. Equipped gear is never sold."
+const SALES_NOTE: String = "Sales apply to bag items only. Equipped gear and protected pieces are never sold in bulk."
+const JOURNAL_TEXT: String = "JOURNAL"
+const JOURNAL_TIP: String = "The artifact journal: every gear base and effect your squad has found as an artifact."
 const DETAILS_SHOW: String = "SHOW STAT DETAILS"
 const DETAILS_HIDE: String = "HIDE STAT DETAILS"
 const SORT_TEXT: String = "SORT: %s"
@@ -73,6 +81,8 @@ var _filter_row: BoxContainer
 var _filter_group: ButtonGroup
 var _filters: Array[Button] = []
 var _sort_picker: OptionButton
+var _journal_button: Button
+var _journal_panel: ArtifactJournal
 var _full_notice: PanelContainer
 var _empty_notice: PanelContainer
 var _bag_scroll: ScrollContainer
@@ -184,6 +194,18 @@ func _build_inventory() -> void:
 	Layout.set_min(_sort_picker, Vector2(210, 46))
 	_sort_picker.item_selected.connect(_on_sort)
 	_filter_row.add_child(_sort_picker)
+	_journal_button = Button.new()
+	_journal_button.name = "Journal"
+	_journal_button.text = JOURNAL_TEXT
+	_journal_button.tooltip_text = JOURNAL_TIP
+	_journal_button.accessibility_name = "Open the artifact journal"
+	_journal_button.accessibility_description = JOURNAL_TIP
+	_journal_button.set_meta(UiNav.KEY_META, "journal")
+	RiftStyle.style_button(_journal_button, Palette.RIFT_TEAL, 17)
+	_journal_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Layout.set_min(_journal_button, Vector2(130, 46))
+	_journal_button.pressed.connect(_open_journal)
+	_filter_row.add_child(_journal_button)
 	_full_notice = RiftKit.notice("warning.svg", Palette.RIFT_AMBER)
 	_full_notice.name = "FullNotice"
 	RiftKit.set_notice(_full_notice, "warning.svg", Palette.RIFT_AMBER, FULL_TITLE, FULL_LINE)
@@ -245,6 +267,7 @@ func _build_side() -> void:
 	_worn_scroll.add_child(_worn)
 	for slot: int in DefEnums.GearSlot.size():
 		var card := GearSlotCard.new(slot)
+		card.protect_toggled.connect(_on_protect)
 		_worn.add_child(card)
 		_cards.append(card)
 
@@ -395,10 +418,15 @@ func content_key() -> String:
 	for unit: Unit in state.roster:
 		parts.append(str(unit.level))
 		for item: GearItem in unit.gear:
-			parts.append(str(item.uid) if item != null else "-")
+			parts.append(_piece_key(item) if item != null else "-")
 	for item: GearItem in state.inventory.items:
-		parts.append(str(item.uid))
+		parts.append(_piece_key(item))
 	return ",".join(parts)
+
+
+## A piece in the content key: its uid, and its protection (the rows show it).
+static func _piece_key(item: GearItem) -> String:
+	return "%dp" % item.uid if item.protected else str(item.uid)
 
 
 func refresh_light() -> void:
@@ -485,6 +513,8 @@ func _fill_bag(state: GameState, unit_name: String) -> void:
 		if row == null:
 			row = GearRow.new()
 			row.equip_pressed.connect(_on_equip)
+			row.protect_toggled.connect(_on_protect)
+			row.sell_pressed.connect(_on_sell)
 			_rows[keys[index]] = row
 			_bag_list.add_child(row)
 			row.set_compact(Layout.mobile)
@@ -531,7 +561,7 @@ func _refresh_sales(state: GameState, catalog: Catalog, b: BalanceConfig) -> voi
 		_sell.tooltip_text = "No bag piece is junk: every one would raise some unit's score."
 	else:
 		_sell.show_price((SELL_JUNK_SHORT if narrow else SELL_JUNK_TEXT) % UiFormat.short_text(junk.size()), "+%s" % UiFormat.short_text(junk_gold))
-		_sell.tooltip_text = "Sell %d junk pieces for %s gold. You confirm first." % [junk.size(), UiFormat.int_text(junk_gold)]
+		_sell.tooltip_text = "Sell %d junk pieces for %s gold. Protected pieces are kept. You confirm first." % [junk.size(), UiFormat.int_text(junk_gold)]
 	_sell.accessibility_name = "Sell all junk" if not junk.is_empty() else "No junk to sell"
 	_sell.accessibility_description = _sell.tooltip_text
 	var artifacts := Selling.artifacts(state)
@@ -539,11 +569,11 @@ func _refresh_sales(state: GameState, catalog: Catalog, b: BalanceConfig) -> voi
 	_sell_artifacts.disabled = artifacts.is_empty()
 	if artifacts.is_empty():
 		_sell_artifacts.show_word(NO_ARTIFACTS_SHORT if narrow else NO_ARTIFACTS_TEXT)
-		_sell_artifacts.tooltip_text = "No artifacts in the bag. Equipped artifacts are never sold."
+		_sell_artifacts.tooltip_text = "No artifacts in the bag to sell. Equipped and protected artifacts are never sold here."
 	else:
 		_sell_artifacts.show_price((SELL_ARTIFACTS_SHORT if narrow else SELL_ARTIFACTS_TEXT) % UiFormat.short_text(artifacts.size()),
 			"+%s" % UiFormat.short_text(artifact_gold))
-		_sell_artifacts.tooltip_text = "Sell the bag's %d artifacts for %s gold. Equipped artifacts are kept. You confirm first." % [artifacts.size(), UiFormat.int_text(artifact_gold)]
+		_sell_artifacts.tooltip_text = "Sell the bag's %d artifacts for %s gold. Equipped and protected artifacts are kept. You confirm first." % [artifacts.size(), UiFormat.int_text(artifact_gold)]
 	_sell_artifacts.accessibility_name = "Sell bag artifacts" if not artifacts.is_empty() else "No artifacts to sell"
 	_sell_artifacts.accessibility_description = _sell_artifacts.tooltip_text
 
@@ -555,14 +585,39 @@ func _link_focus() -> void:
 	var filters: Array[Control] = []
 	filters.assign(_filters)
 	filters.append(_sort_picker)
+	filters.append(_journal_button)
 	UiNav.link_row(filters, false)
+	# Desktop: three columns (EQUIP, PROTECT, SELL), each row linked across. Mobile: EQUIP sits
+	# over its row's PROTECT and SELL, so up and down walk EQUIP, PROTECT, the next EQUIP.
 	var equips: Array[Control] = []
-	for row: Node in _bag_list.get_children():
-		equips.append((row as GearRow).equip_button())
-	UiNav.link_column(equips, false)
+	var locks: Array[Control] = []
+	var sells: Array[Control] = []
+	var ladder: Array[Control] = []
+	for node: Node in _bag_list.get_children():
+		var row := node as GearRow
+		equips.append(row.equip_button())
+		locks.append(row.protect_button())
+		sells.append(row.sell_button())
+		ladder.append(row.equip_button())
+		ladder.append(row.protect_button())
+		var across: Array[Control] = [row.protect_button(), row.sell_button()]
+		if not Layout.mobile:
+			across.push_front(row.equip_button())
+		UiNav.link_row(across, false)
+	if Layout.mobile:
+		UiNav.link_column(ladder, false)
+	else:
+		UiNav.link_column(equips, false)
+		UiNav.link_column(locks, false)
+	UiNav.link_column(sells, false)
 	var worn: Array[Control] = []
 	worn.assign(_cards)
 	UiNav.link_column(worn, false)
+	var worn_locks: Array[Control] = []
+	for card: GearSlotCard in _cards:
+		worn_locks.append(card.protect_button())
+		UiNav.link_row([card, card.protect_button()] as Array[Control], false)
+	UiNav.link_column(worn_locks, false)
 
 
 func _apply_details() -> void:
@@ -607,6 +662,30 @@ func _on_equip(uid: int) -> void:
 	Game.equip(_selected, uid)
 
 
+## PROTECT on a bag row or a worn card: marks that one piece (Game.set_protected saves at once).
+func _on_protect(uid: int, on: bool) -> void:
+	Audio.play_sfx(&"click")
+	Game.set_protected(uid, on)
+
+
+## SELL on a bag row. An ordinary piece sells at once; a protected piece or an artifact asks
+## first, on its own (SellConfirm), and only that confirmation can sell a protected piece.
+func _on_sell(uid: int) -> void:
+	Audio.play_sfx(&"click")
+	var item := Game.state.inventory.find(uid)
+	if item == null or item.relic:
+		return
+	if item.protected or item.is_artifact():
+		confirm_panel().open_for_piece(uid)
+	else:
+		Game.sell_item(uid)
+
+
+func _open_journal() -> void:
+	Audio.play_sfx(&"click")
+	journal_panel().open()
+
+
 func _on_auto_equip(on: bool) -> void:
 	Game.set_auto_equip(on)
 
@@ -646,6 +725,8 @@ func _on_confirm_closed() -> void:
 func _on_closed() -> void:
 	if _confirm_panel != null and _confirm_panel.visible:
 		_confirm_panel.close()
+	if _journal_panel != null and _journal_panel.visible:
+		_journal_panel.close()
 
 
 ## The confirmation dialog (made on first use, beside this panel in Overlays).
@@ -658,7 +739,21 @@ func confirm_panel() -> SellConfirm:
 	return _confirm_panel
 
 
+## The artifact journal (made on first use, beside this panel in Overlays).
+func journal_panel() -> ArtifactJournal:
+	if _journal_panel == null:
+		_journal_panel = ArtifactJournal.new()
+		_journal_panel.name = "ArtifactJournal"
+		get_parent().add_child(_journal_panel)
+	return _journal_panel
+
+
 # --- For tests and tools -------------------------------------------------------------------
+
+func journal_button() -> Button:
+	return _journal_button
+
+
 
 func selected_unit() -> int:
 	return _selected

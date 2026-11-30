@@ -21,15 +21,20 @@ func remove(uid: int) -> GearItem:
 	return null
 
 
-## Adds an item. If the bag is over `capacity`, drops and returns the lowest-scoring item.
+## Adds an item. If the bag is over `capacity`, drops and returns the lowest-scoring item that
+## is not protected (the newcomer is never protected, so there is always one).
 func add(item: GearItem, capacity: int, b: BalanceConfig) -> GearItem:
 	items.append(item)
 	if items.size() <= capacity:
 		return null
-	var worst: int = 0
+	var worst: int = -1
 	for i: int in items.size():
-		if GearMath.generic_score(items[i], b) < GearMath.generic_score(items[worst], b):
+		if items[i].protected:
+			continue
+		if worst < 0 or GearMath.generic_score(items[i], b) < GearMath.generic_score(items[worst], b):
 			worst = i
+	if worst < 0:
+		worst = items.size() - 1
 	var dropped := items[worst]
 	items.remove_at(worst)
 	return dropped

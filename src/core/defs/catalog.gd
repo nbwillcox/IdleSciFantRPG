@@ -13,6 +13,7 @@ extends Resource
 @export var upgrades: Array[UpgradeDef] = [] ## Permanent upgrade tracks, in menu order.
 @export var perks: Array[RiftPerkDef] = [] ## Rift Perks bought with shards, in menu order.
 @export var mythic_roster: MythicRoster ## The two mythic bosses, their relics and powers (MythicRules).
+@export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
 
 
@@ -32,6 +33,13 @@ func find_gear(id: StringName) -> GearDef:
 		if def.id == id:
 			return def
 	return MythicRules.find_relic(self, id)
+
+
+func find_artifact_effect(id: StringName) -> ArtifactEffectDef:
+	for def: ArtifactEffectDef in artifact_effects:
+		if def.id == id:
+			return def
+	return null
 
 
 func find_unit(id: StringName) -> UnitDef:
@@ -162,4 +170,11 @@ func validate() -> PackedStringArray:
 	for def: EnemyDef in enemies:
 		if def.abilities == null:
 			problems.append("enemy %s has no abilities" % def.id)
+	if artifact_effects.is_empty() or artifact_effects[0].id != Artifacts.LEGACY:
+		problems.append("artifact_effects must start with the legacy effect (%s)" % Artifacts.LEGACY)
+	var effect_ids := {}
+	for def: ArtifactEffectDef in artifact_effects:
+		if def.id == &"" or effect_ids.has(def.id) or def.display_name.is_empty() or def.amount <= 0 or def.weight < 0:
+			problems.append("artifact effect %s needs a unique id, a name, an amount > 0 and a weight >= 0" % def.id)
+		effect_ids[def.id] = true
 	return problems

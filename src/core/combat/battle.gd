@@ -59,6 +59,9 @@ func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant]
 		_alive[c.side] += 1
 		var ev := _emit(BattleEvent.SPAWN, c.id, c.slot, c.max_hp, BattleEvent.combatant_flags(c))
 		ev[BattleEvent.KEY_DEF] = c.def_id
+	for c: Combatant in combatants:
+		if c.shield > 0: # Up from the start (an artifact): say so, as a raised shield would.
+			_emit(BattleEvent.SHIELD, c.id, c.id, c.shield, 0)
 	_check_end()
 
 

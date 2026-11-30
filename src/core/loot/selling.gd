@@ -7,6 +7,15 @@ extends RefCounted
 ## From auto_sell_ascensions the player can have junk and bag artifacts sell as they drop
 ## (StageLoop, after auto-equip has taken any upgrade). From keep_artifacts_ascensions,
 ## ascending sells the bag's artifacts and junk and keeps worn artifacts (AscensionRules).
+##
+## Protection (GearItem.protected, set by the player on one piece): a protected piece is never
+## junk and never in the artifact sale, so no bulk sale and no auto-sell takes it. Selling it by
+## hand (sell_one) is refused until the player confirms that very sale. An ascension still
+## resets the bag as it always has: what it sells there includes protected pieces, which would
+## otherwise simply be lost.
+
+## sell_one() answers.
+enum One { SOLD, NOT_IN_BAG, RELIC, PROTECTED }
 
 
 static func value(item: GearItem, catalog: Catalog, b: BalanceConfig) -> int:
@@ -14,8 +23,8 @@ static func value(item: GearItem, catalog: Catalog, b: BalanceConfig) -> int:
 	return IntMath.apply_pct(gold, catalog.rarity(item.tier).sell_pct)
 
 
-static func is_junk(state: GameState, item: GearItem, catalog: Catalog, b: BalanceConfig) -> bool:
-	if item.special:
+static func is_junk(state: GameState, item: GearItem, catalog: Catalog, b: BalanceConfig, heed_protection: bool = true) -> bool:
+	if item.special or (heed_protection and item.protected):
 		return false
 	for unit: Unit in state.roster:
 		var worn: GearItem = unit.gear[item.slot]
@@ -39,11 +48,21 @@ static func junk_value(state: GameState, catalog: Catalog, b: BalanceConfig) -> 
 	return total_value(junk(state, catalog, b), catalog, b)
 
 
-## Every artifact in the bag. Worn artifacts are not in the bag, so they are never sold.
-static func artifacts(state: GameState) -> Array[GearItem]:
+## Every artifact in the bag the artifact sale takes: not relics, not protected pieces. Worn
+## artifacts are not in the bag, so they are never sold.
+static func artifacts(state: GameState, heed_protection: bool = true) -> Array[GearItem]:
 	var out: Array[GearItem] = []
 	for item: GearItem in state.inventory.items:
-		if item.special and not item.relic:
+		if item.special and not item.relic and not (heed_protection and item.protected):
+			out.append(item)
+	return out
+
+
+## The protected pieces in the bag (what the bulk sales leave alone).
+static func protected_pieces(state: GameState) -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	for item: GearItem in state.inventory.items:
+		if item.protected:
 			out.append(item)
 	return out
 
@@ -67,7 +86,7 @@ static func ascension_sale(state: GameState, catalog: Catalog, b: BalanceConfig)
 	for item: GearItem in state.inventory.items:
 		if item.relic:
 			continue
-		if item.special or is_junk(state, item, catalog, b):
+		if item.special or is_junk(state, item, catalog, b, false):
 			out.append(item)
 	return out
 
@@ -116,6 +135,29 @@ static func sell_confirmed(state: GameState, uids: PackedInt32Array, artifacts_o
 		if not picked.has(now[uid]): # A repeated uid counts once.
 			picked.append(now[uid])
 	return _sell(state, picked, catalog, b)
+
+
+## Whether one bag piece can be sold by hand, and if not, why. A protected piece answers
+## PROTECTED until `confirmed` says the player has agreed to sell that piece.
+static func check_one(state: GameState, uid: int, confirmed: bool = false) -> One:
+	var item := state.inventory.find(uid)
+	if item == null:
+		return One.NOT_IN_BAG
+	if item.relic:
+		return One.RELIC
+	if item.protected and not confirmed:
+		return One.PROTECTED
+	return One.SOLD
+
+
+## Sells one bag piece by hand, whatever it is worth to the squad (never a relic). Returns
+## [answer, gold earned]; anything but SOLD changes nothing.
+static func sell_one(state: GameState, uid: int, catalog: Catalog, b: BalanceConfig, confirmed: bool = false) -> PackedInt32Array:
+	var answer := check_one(state, uid, confirmed)
+	if answer != One.SOLD:
+		return PackedInt32Array([answer, 0])
+	var picked: Array[GearItem] = [state.inventory.find(uid)]
+	return PackedInt32Array([One.SOLD, _sell(state, picked, catalog, b)[1]])
 
 
 static func _sell(state: GameState, items: Array[GearItem], catalog: Catalog, b: BalanceConfig) -> PackedInt32Array:

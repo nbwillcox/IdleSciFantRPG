@@ -14,8 +14,13 @@ extends RefCounted
 ##    is taken to have seen every hint whose moment is already behind it (it has gear,
 ##    upgrades, hires, wipes, a boss, an ascension), so it is not taught what it knows. The
 ##    speed hint stays unseen: it tells such a run, once, that speeds now unlock by ascending.
+## 4  Artifact effects, the journal, and protection. Every artifact an older run owns (worn or
+##    in the bag; not a mythic relic) is given the legacy effect by name, which is what it has
+##    always done (+15% damage). "journal" counts the artifacts found per gear base and per
+##    effect; an older run's starts from the artifacts it owns. Pieces gain "protected", absent
+##    (false) on everything an older run has.
 
-const CURRENT: int = 3
+const CURRENT: int = 4
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -44,6 +49,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_2(out)
 			2:
 				_to_3(out)
+			3:
+				_to_4(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -90,3 +97,29 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 3 -> 4: old artifacts name their (legacy) effect, and the journal starts from what is owned.
+static func _to_4(data: Dictionary) -> void:
+	var pieces: Array = []
+	if data.get("gear") is Array:
+		pieces.append_array(data["gear"])
+	if data.get("roster") is Array:
+		for unit: Variant in data["roster"]:
+			if unit is Dictionary and (unit as Dictionary).get("gear") is Array:
+				pieces.append_array((unit as Dictionary)["gear"])
+	var bases: Dictionary = {}
+	var found: int = 0
+	for piece: Variant in pieces:
+		if not piece is Dictionary:
+			continue
+		var item: Dictionary = piece
+		if not bool(item.get("special", false)) or bool(item.get("relic", false)):
+			continue
+		if str(item.get("effect", "")).is_empty():
+			item["effect"] = String(Artifacts.LEGACY)
+		var base := str(item.get("def", ""))
+		bases[base] = int(bases.get(base, 0)) + 1
+		found += 1
+	if not data.has("journal"):
+		data["journal"] = {"bases": bases, "effects": {String(Artifacts.LEGACY): found} if found > 0 else {}}

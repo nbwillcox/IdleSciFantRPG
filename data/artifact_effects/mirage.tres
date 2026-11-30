@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ArtifactEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/artifact_effect_def.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+id = &"mirage"
+display_name = "Mirage"
+kind = 3
+amount = 8
+weight = 2

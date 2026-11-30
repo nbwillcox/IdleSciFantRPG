@@ -203,6 +203,7 @@ func seconds_to_next_battle() -> float:
 ## Restores a run from a save dictionary and queues catch-up for the time since it was saved.
 func load_run(data: Dictionary, now_unix: float) -> void:
 	state = GameState.from_dict(data)
+	Artifacts.repair(state, Data.catalog) # An artifact flag only counts on an artifact tier.
 	loop = StageLoop.new(Data.balance, Data.catalog, state)
 	EnvDirector.from_dict(data.get("env", {}))
 	settings_from_dict(data.get("settings", {}))
@@ -379,6 +380,32 @@ func sell_junk() -> void:
 ## Sells every artifact in the bag (worn ones stay on).
 func sell_artifacts() -> void:
 	_report_sale(Selling.sell_artifacts(state, Data.catalog, Data.balance), BattleEvent.FLAG_ARTIFACT)
+
+
+## Protects or unprotects one piece, worn or in the bag (GearItem.protected), and saves at once.
+## Returns whether the piece was found.
+func set_protected(uid: int, on: bool) -> bool:
+	var item := Artifacts.find_piece(state, uid)
+	if item == null:
+		return false
+	if item.protected != on:
+		item.protected = on
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return true
+
+
+## Sells one bag piece by hand (Selling.sell_one: never a relic; a protected piece only once
+## `confirmed` says the player agreed to sell that piece) and saves at once. Returns the answer.
+func sell_item(uid: int, confirmed: bool = false) -> Selling.One:
+	var item := state.inventory.find(uid)
+	var flags := BattleEvent.FLAG_ARTIFACT if item != null and item.special else 0
+	var result := Selling.sell_one(state, uid, Data.catalog, Data.balance, confirmed)
+	if result[0] != Selling.One.SOLD:
+		return result[0] as Selling.One
+	_report_sale(PackedInt32Array([1, result[1]]), flags)
+	SaveService.save_now()
+	return Selling.One.SOLD
 
 
 ## A confirmed bulk sale from the Gear screen: sells exactly the bag pieces `uids` (junk, or
@@ -754,6 +781,9 @@ func _add_dev_artifacts(count: int) -> void:
 	rng.seed = 1
 	for i: int in count:
 		var item := LootRoller.make_item(catalog.gear[i % catalog.gear.size()], artifact, state.stage.stage, state.next_item_uid, rng, Data.balance)
+		if not catalog.artifact_effects.is_empty():
+			item.effect = catalog.artifact_effects[i % catalog.artifact_effects.size()].id
+		Artifacts.note_found(state, item)
 		state.next_item_uid += 1
 		state.inventory.add(item, Data.balance.inventory_max, Data.balance)
 		if i == 0:

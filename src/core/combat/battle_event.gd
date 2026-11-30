@@ -42,6 +42,13 @@ const KEY_FLAGS: String = "flags"
 const KEY_DEF: String = "def"
 const KEY_REGROUP: String = "regroup"
 const KEY_SUMMARY: String = "summary"
+## On a drop: the piece itself (GearItem.to_dict) and what it was measured against when it
+## landed, before auto-equip moved anything: {"unit": roster index, "worn": the piece that unit
+## wore in that slot (GearItem.to_dict) or null}. Views word the comparison from these.
+const KEY_ITEM: String = "item"
+const KEY_VERSUS: String = "versus"
+const KEY_UNIT: String = "unit"
+const KEY_WORN: String = "worn"
 
 const BATTLE_START: StringName = &"battle_start"
 const SPAWN: StringName = &"spawn"

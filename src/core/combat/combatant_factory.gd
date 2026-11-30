@@ -6,8 +6,8 @@ extends RefCounted
 ## Level scores plus gear bonuses, then the ascension bonus on every stat, then permanent
 ## upgrade bonuses on max HP and damage.
 static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: BalanceConfig,
-		hp_bonus_pct: int = 0, damage_bonus_pct: int = 0) -> Combatant:
-	var gear := GearMath.totals(unit, b)
+		hp_bonus_pct: int = 0, damage_bonus_pct: int = 0, catalog: Catalog = null) -> Combatant:
+	var gear := GearMath.totals(unit, b, catalog)
 	var bonus_pct := AscensionRules.stat_pct(ascensions, b)
 	var scores := Progression.abilities_at_level(def.abilities, unit.level, b)
 	for ability: AbilityBlock.Ability in AbilityBlock.ALL:
@@ -20,13 +20,26 @@ static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: B
 	c.def_id = def.id
 	c.level = unit.level
 	c.max_hp = Stats.max_hp(scores.strength, b) + IntMath.apply_pct(gear.hp, bonus_pct)
-	c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_bonus_pct + _passive_pct(def.skills, SkillEffect.Kind.MAX_HP_PCT))
+	c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_bonus_pct + gear.hp_pct + _passive_pct(def.skills, SkillEffect.Kind.MAX_HP_PCT))
 	c.power = IntMath.apply_pct(def.base_power, bonus_pct)
 	c.gear_power = IntMath.apply_pct(gear.power, bonus_pct)
 	c.damage_pct += gear.damage_pct + damage_bonus_pct
 	_apply_scores(c, scores, def.channel, b)
 	_apply_skills(c, def.skills, b, false)
+	_apply_artifacts(c, gear, b)
 	return c
+
+
+## What artifact effects add once the scores and skills are in: turn speed, dodge, a shield
+## that is up when the battle starts, and a head start on the turn gauge.
+static func _apply_artifacts(c: Combatant, gear: GearMath.Totals, b: BalanceConfig) -> void:
+	if gear.speed_pct != 0:
+		c.atb_fill = maxi(b.atb_min_fill, IntMath.apply_pct(c.atb_fill, IntMath.PERCENT + gear.speed_pct))
+	c.dodge_pct += gear.dodge
+	if gear.start_shield_pct > 0:
+		c.shield += IntMath.apply_pct(c.max_hp, gear.start_shield_pct)
+	if gear.start_atb_pct > 0:
+		c.atb = mini(b.atb_max, c.atb + IntMath.apply_pct(b.atb_max, gear.start_atb_pct))
 
 
 ## Passives that do not depend on gear (damage, ATB head start), the cadence active, and

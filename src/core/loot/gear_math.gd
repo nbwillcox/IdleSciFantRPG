@@ -11,9 +11,18 @@ class Totals:
 	var hp: int = 0
 	var damage_pct: int = 0
 	var abilities: AbilityBlock = AbilityBlock.new()
+	## From artifact effects (Artifacts.add_to): percent of max HP, percent of turn speed,
+	## points of dodge, a starting shield as a percent of max HP, a head start on the turn gauge.
+	var hp_pct: int = 0
+	var speed_pct: int = 0
+	var dodge: int = 0
+	var start_shield_pct: int = 0
+	var start_atb_pct: int = 0
 
 
-static func totals(unit: Unit, b: BalanceConfig) -> Totals:
+## A unit's worn gear, summed. With a catalog every artifact adds its own effect; without one
+## (bare tests) each counts as the legacy + artifact_damage_pct damage.
+static func totals(unit: Unit, b: BalanceConfig, catalog: Catalog = null) -> Totals:
 	var out := Totals.new()
 	for item: GearItem in unit.gear:
 		if item == null:
@@ -25,8 +34,7 @@ static func totals(unit: Unit, b: BalanceConfig) -> Totals:
 				out.hp += item.main_value
 		for ability: AbilityBlock.Ability in AbilityBlock.ALL:
 			out.abilities.set_score(ability, out.abilities.get_score(ability) + item.ability_bonus(ability))
-		if item.special:
-			out.damage_pct += b.artifact_damage_pct
+		Artifacts.add_to(out, item, catalog, b)
 	return out
 
 

@@ -211,6 +211,21 @@ func test_a_stored_speed_is_held_to_what_is_unlocked() -> void:
 	_restore_game()
 
 
+## A run's dictionary without the fields versions after 1 added.
+func _old_fields(run: Dictionary) -> Dictionary:
+	var out := _json_copy(run)
+	out.erase("hints_seen")
+	out.erase("journal")
+	var pieces: Array = (out["gear"] as Array).duplicate()
+	for unit: Variant in out["roster"]:
+		pieces.append_array((unit as Dictionary)["gear"])
+	for piece: Variant in pieces:
+		if piece is Dictionary:
+			(piece as Dictionary).erase("effect")
+			(piece as Dictionary).erase("protected")
+	return out
+
+
 func test_old_saves_migrate_to_1x_and_keep_everything() -> void:
 	check_eq(SaveService.SAVE_VERSION, SaveMigrations.CURRENT, "the service writes the current version")
 	check(SaveMigrations.CURRENT >= 2, "the speed gate is a save version")
@@ -228,11 +243,9 @@ func test_old_saves_migrate_to_1x_and_keep_everything() -> void:
 		check_eq(bool(data["settings"].get("auto_blitz", false)), bool(old["settings"].get("auto_blitz", false)), "auto blitz is kept")
 		var before := GameState.from_dict(old)
 		var after := GameState.from_dict(data)
-		var run_before := before.to_dict()
-		var run_after := after.to_dict()
-		run_before.erase("hints_seen") # Later versions add fields; what the old save held is unchanged.
-		run_after.erase("hints_seen")
-		check_eq(JSON.stringify(run_after), JSON.stringify(run_before), "the run itself is identical")
+		# Later versions add fields (hints, the journal, an artifact's named effect); everything
+		# the old save held is unchanged.
+		check_eq(JSON.stringify(_old_fields(after.to_dict())), JSON.stringify(_old_fields(before.to_dict())), "the run itself is identical")
 		check_eq(after.gold, int(old["gold"]), "gold")
 		check_eq(after.stage.stage, int(old["stage"]), "stage")
 		check_eq(after.roster.size(), (old["roster"] as Array).size(), "every recruit")

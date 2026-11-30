@@ -27,6 +27,11 @@ var run_best_stage: int = 0 ## Deepest stage this run has reached.
 var records: Dictionary[StringName, int] = {}
 ## One-time hints this run has been shown (Guide.HINTS), so none shows twice.
 var hints_seen: Dictionary[StringName, bool] = {}
+## The artifact journal (Artifacts.note_found): how many artifacts of each gear base and of
+## each effect this save has ever found. About discovery, not ownership: nothing is taken out
+## when a piece is sold, replaced, or lost to an ascension.
+var journal_bases: Dictionary[StringName, int] = {}
+var journal_effects: Dictionary[StringName, int] = {}
 
 
 ## A fresh run. `units` is the starting roster; the first party_size of them are active.
@@ -72,6 +77,7 @@ func to_dict() -> Dictionary:
 		"upgrades": bought, "shards": shards, "perks": perk_levels,
 		"run_start_stage": run_start_stage, "run_best_stage": run_best_stage, "records": _records_dict(),
 		"rng_states": rng.to_dict(), "hints_seen": _names(hints_seen),
+		"journal": {"bases": _counts(journal_bases), "effects": _counts(journal_effects)},
 	}
 
 
@@ -113,6 +119,13 @@ static func from_dict(d: Dictionary) -> GameState:
 	state.run_best_stage = int(d.get("run_best_stage", state.stage.stage))
 	for id: Variant in d.get("hints_seen", []):
 		state.hints_seen[StringName(str(id))] = true
+	var journal: Dictionary = d.get("journal", {}) if d.get("journal") is Dictionary else {}
+	var bases: Dictionary = journal.get("bases", {}) if journal.get("bases") is Dictionary else {}
+	for id: Variant in bases:
+		state.journal_bases[StringName(str(id))] = int(bases[id])
+	var effects: Dictionary = journal.get("effects", {}) if journal.get("effects") is Dictionary else {}
+	for id: Variant in effects:
+		state.journal_effects[StringName(str(id))] = int(effects[id])
 	return state
 
 
@@ -122,6 +135,14 @@ static func _names(flags: Dictionary) -> Array:
 	for id: Variant in flags:
 		out.append(String(id))
 	out.sort()
+	return out
+
+
+## A count dictionary with plain string keys, for the save.
+static func _counts(counts: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for id: Variant in counts:
+		out[String(id)] = int(counts[id])
 	return out
 
 

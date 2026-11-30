@@ -3,8 +3,11 @@ extends SceneTree
 ## (tests/fixtures/concept_fixtures.gd), for visual checks. Saving is off; the sim is stopped.
 ##
 ## Usage: <godot> --path . --resolution 1920x1080 -s res://tools/capture_menus.gd --
-##   --panel=Gear|Recruit --out=<png> [--css=390x844] [--unit=N] [--filter=N] [--confirm=junk|artifacts]
-##   [--empty] [--full] [--details] [--artifacts=N] [--scroll=PX] [--wait=N]
+##   --panel=Gear|Recruit --out=<png> [--css=390x844] [--unit=N] [--filter=N] [--confirm=junk|artifacts|one]
+##   [--empty] [--full] [--details] [--artifacts=N] [--protect=N] [--journal] [--scroll=PX] [--wait=N]
+## --artifacts puts N artifacts in the bag, each with the next effect in the catalog (and noted in
+## the journal); --protect marks the first N bag pieces protected; --confirm=one opens the
+## one-piece sale dialog for the first bag piece; --journal opens the artifact journal.
 ## --css simulates a phone of that CSS size (the mobile layout); without it the window is used.
 
 const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
@@ -56,8 +59,13 @@ func _setup() -> void:
 		var glowing: RarityDef = catalog.rarity(catalog.rarities.size())
 		for i: int in int(_args["artifacts"]):
 			var item := LootRoller.make_item(catalog.gear[i % catalog.gear.size()], glowing, 30, state.next_item_uid, rng, b)
+			if not catalog.artifact_effects.is_empty():
+				item.effect = catalog.artifact_effects[(i + 1) % catalog.artifact_effects.size()].id
+			Artifacts.note_found(state, item)
 			state.next_item_uid += 1
 			state.inventory.items.insert(0, item)
+	for i: int in mini(int(_args.get("protect", "0")), state.inventory.items.size()):
+		state.inventory.items[i].protected = true
 	game.set("state", state)
 	game.set("loop", StageLoop.new(b, catalog, state))
 	root.get_node("Events").get("state_changed").emit()
@@ -69,9 +77,13 @@ func _setup() -> void:
 		_panel.call("set_filter", int(_args["filter"]))
 	if _args.has("details"):
 		(_panel.get("_details_toggle") as Button).button_pressed = true
-	if _args.has("confirm"):
+	if _args.get("confirm", "") == "one":
+		(_panel.call("confirm_panel") as Object).call("open_for_piece", state.inventory.items[0].uid)
+	elif _args.has("confirm"):
 		var button: Button = _panel.call("sell_junk_button" if _args["confirm"] == "junk" else "sell_artifacts_button")
 		button.pressed.emit()
+	if _args.has("journal"):
+		(_panel.call("journal_button") as Button).pressed.emit()
 	process_frame.connect(_tick)
 
 

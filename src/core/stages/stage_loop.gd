@@ -88,7 +88,7 @@ func _start_battle() -> void:
 	for slot: int in state.party.size():
 		var unit := state.roster[state.party[slot]]
 		var def := catalog.find_unit(unit.def_id)
-		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct))
+		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct, catalog))
 	_mythic = MythicRules.roll(state, catalog, balance)
 	var enemies: Array[Combatant] = []
 	if _mythic != null:
@@ -133,6 +133,7 @@ func _pay_kill(ko: Dictionary) -> void:
 	var super_kill := BattleEvent.has_flag(ko, BattleEvent.FLAG_SUPER)
 	var gold := Economy.gold_per_kill(battle.stage, state.ascension.count, boss, balance, super_kill)
 	var gold_bonus := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.GOLD) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.GOLD_PCT)
+	gold_bonus += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.GOLD_PCT)
 	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
 	state.gold += gold
 	state.count(Records.KILLS)
@@ -146,6 +147,7 @@ func _resolve() -> void:
 	if battle.outcome == Battle.Outcome.VICTORY:
 		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance, battle.is_super)
 		var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT)
+		xp_pct += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.XP_PCT)
 		_award_xp(IntMath.apply_pct(xp, xp_pct))
 		for _i: int in (balance.super_drops if battle.is_super else 1):
 			_roll_loot()
@@ -216,10 +218,16 @@ func _take_item(item: GearItem, extra_flags: int) -> void:
 			state.artifacts_seen = true
 	var drop := BattleEvent.make(BattleEvent.DROP, total_ticks, item.uid, BattleEvent.NONE, item.tier, flags)
 	drop[BattleEvent.KEY_DEF] = item.def_id
+	# The piece and what it is measured against now, before auto-equip moves anything.
+	var user := EquipRules.best_user(state, item, catalog, balance)
+	var worn: GearItem = state.roster[user].gear[item.slot]
+	drop[BattleEvent.KEY_ITEM] = item.to_dict()
+	drop[BattleEvent.KEY_VERSUS] = {BattleEvent.KEY_UNIT: user, BattleEvent.KEY_WORN: worn.to_dict() if worn != null else null}
 	_out(drop)
 	state.count(Records.DROPS)
 	if item.special:
 		state.count(Records.ARTIFACTS)
+		Artifacts.note_found(state, item)
 	var discarded := state.inventory.add(item, balance.inventory_max, balance)
 	if discarded != null:
 		var ev := BattleEvent.make(BattleEvent.DISCARD, total_ticks, discarded.uid, BattleEvent.NONE, discarded.tier, 0)

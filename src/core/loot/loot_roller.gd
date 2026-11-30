@@ -77,7 +77,18 @@ static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Cata
 	var def: GearDef = bases[rng.randi_range(0, bases.size() - 1)]
 	var item := make_item(def, catalog.rarity(tier), stage, state.next_item_uid, rng, b)
 	state.next_item_uid += 1
+	if item.special:
+		item.effect = Artifacts.roll_effect(catalog, effect_rng(state.seed_value, item.uid))
 	return item
+
+
+## The generator an artifact's effect is rolled from: its own, seeded by the run and the piece.
+## The loot stream is not drawn from, so every other roll of every drop is what it was before
+## artifacts had effects.
+static func effect_rng(seed_value: int, uid: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ("%d:effect:%d" % [seed_value, uid]).hash()
+	return rng
 
 
 static func _weighted_upgrade(ascensions: int, catalog: Catalog, rng: RandomNumberGenerator) -> int:

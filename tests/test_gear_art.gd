@@ -287,8 +287,9 @@ func test_gear_screen_uses_item_icons() -> void:
 		var tip: Control = art_row.call("_make_custom_tooltip", art_row.tooltip_text)
 		check(tip != null and tip.find_child("ArtifactBadge", true, false) != null, "tooltip shows the ARTIFACT badge")
 		var words := tip.find_child("Words", true, false) as Label if tip != null else null
-		check(words != null and words.text.contains("+%d%% DAMAGE" % balance.artifact_damage_pct), "badge names the effect")
-		check(art_row.tooltip_text.contains("Artifact: +%d%% damage" % balance.artifact_damage_pct), "text tooltip names it too")
+		check(words != null and words.text == GearText.badge_text(artifact, catalog) and words.text.contains("OVERCHARGE"), "badge names the effect")
+		check(art_row.tooltip_text.contains(Artifacts.line_for(artifact, catalog, balance))
+			and art_row.tooltip_text.contains("+%d%% damage" % balance.artifact_damage_pct), "text tooltip says what it does")
 		if tip != null:
 			tip.free()
 	var armor_row: GearRow = gear.call("row_for", armor.uid)

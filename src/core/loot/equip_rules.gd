@@ -46,3 +46,24 @@ static func _priority_order(state: GameState) -> PackedInt32Array:
 		if not order.has(index):
 			order.append(index)
 	return order
+
+
+## The roster unit a new piece is measured against (loot notices compare it with what this unit
+## wears). With auto-equip on: the first unit, party first, whose score it raises in its slot,
+## which is the unit auto-equip hands it to. With auto-equip off: the unit whose score it raises
+## most (party first on a tie). When it raises nobody's: the first active unit.
+static func best_user(state: GameState, item: GearItem, catalog: Catalog, b: BalanceConfig) -> int:
+	var order := _priority_order(state)
+	var best: int = order[0] if not order.is_empty() else 0
+	var best_gain: int = 0
+	for unit_index: int in order:
+		var unit := state.roster[unit_index]
+		var channel := catalog.find_unit(unit.def_id).channel
+		var worn: GearItem = unit.gear[item.slot]
+		var gain := GearMath.item_score(item, channel, b) - (GearMath.item_score(worn, channel, b) if worn != null else -1)
+		if gain > best_gain:
+			if state.auto_equip:
+				return unit_index
+			best = unit_index
+			best_gain = gain
+	return best

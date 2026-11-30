@@ -27,7 +27,8 @@ func test_gear_tooltip_lists_every_stat() -> void:
 	for i: int in item.affix_abilities.size():
 		check(text.contains("%s +%d (bonus)" % [UiFormat.ability_name(item.affix_abilities[i]), item.affix_values[i]]), "affix %d" % i)
 	check_eq(item.special, true, "tier 6 is an artifact")
-	check(text.contains("Artifact: +%d%% damage" % balance.artifact_damage_pct), "artifact line")
+	check(text.contains("Artifact") and text.contains(Artifacts.line_for(item, catalog, balance))
+		and text.contains("+%d%% damage" % balance.artifact_damage_pct), "artifact line")
 
 
 func test_unit_tooltip_shows_scores_and_skills() -> void:

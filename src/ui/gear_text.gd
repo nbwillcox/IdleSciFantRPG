@@ -7,6 +7,9 @@ const NBSP: String = " "
 ## Looks like SEPARATOR, but a wrapping label may only break after the dot, so a stat such as
 ## "POWER +110" never splits across lines (artifacts carry 5 bonus stats and need to wrap).
 const WRAP_SEPARATOR: String = NBSP + NBSP + "·" + NBSP + " "
+const ARTIFACT_TEXT: String = "Artifact%s%s"
+const PROTECTED_WORD: String = "PROTECTED"
+const PROTECTED_TEXT: String = "Protected: junk sales, auto-sell, and the artifact sale skip this piece, and a full bag never discards it."
 
 
 static func item_name(item: GearItem, catalog: Catalog) -> String:
@@ -36,7 +39,7 @@ static func stat_line(item: GearItem, with_slot: bool = false) -> String:
 	for i: int in item.affix_abilities.size():
 		parts.append("%s +%s" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.short_text(item.affix_values[i])])
 	if item.is_artifact():
-		parts.append("ARTIFACT: +DAMAGE")
+		parts.append(Artifacts.ARTIFACT_WORD)
 	for i: int in parts.size():
 		parts[i] = parts[i].replace(" ", NBSP)
 	return WRAP_SEPARATOR.join(parts)
@@ -65,9 +68,22 @@ static func join_wrapping(parts: PackedStringArray) -> String:
 	return WRAP_SEPARATOR.join(out)
 
 
-## The artifact effect in words, from the balance ("ARTIFACT · +15% DAMAGE").
-static func artifact_line(b: BalanceConfig) -> String:
-	return "ARTIFACT  ·  +%d%% DAMAGE" % b.artifact_damage_pct
+## An artifact's effect line, the same sentence everywhere ("Overcharge: +15% damage"); "" for
+## an ordinary piece. The words are Artifacts'.
+static func effect_line(item: GearItem, catalog: Catalog, b: BalanceConfig) -> String:
+	return Artifacts.line_for(item, catalog, b)
+
+
+## The words after ARTIFACT on a badge: the effect's name ("OVERCHARGE"); "" without one.
+static func badge_extra(item: GearItem, catalog: Catalog) -> String:
+	var def := Artifacts.effect_of(item, catalog)
+	return def.display_name.to_upper() if def != null else ""
+
+
+## The whole badge in words ("ARTIFACT  ·  OVERCHARGE").
+static func badge_text(item: GearItem, catalog: Catalog) -> String:
+	var extra := badge_extra(item, catalog)
+	return Artifacts.ARTIFACT_WORD if extra.is_empty() else "%s%s%s" % [Artifacts.ARTIFACT_WORD, SEPARATOR, extra]
 
 
 ## Multi-line tooltip: name, slot and item level, then every stat on its own line.
@@ -83,8 +99,15 @@ static func tooltip(item: GearItem, catalog: Catalog, b: BalanceConfig) -> Strin
 	for i: int in item.affix_abilities.size():
 		lines.append("%s +%s (bonus)" % [UiFormat.ability_name(item.affix_abilities[i]), UiFormat.int_text(item.affix_values[i])])
 	if item.is_artifact():
-		lines.append("Artifact: +%d%% damage" % b.artifact_damage_pct)
+		lines.append(ARTIFACT_TEXT % [SEPARATOR, effect_line(item, catalog, b)])
+	if item.protected:
+		lines.append(PROTECTED_TEXT)
 	return "\n".join(lines)
+
+
+## A dropped piece for the battle log, from the piece itself: "Rare Arc Blade (iL 37)".
+static func log_item(item: GearItem, catalog: Catalog) -> String:
+	return log_name(item.def_id, item.tier, item.item_level, catalog)
 
 
 ## "Rare Arc Blade (iL 37)" in its rarity color, for the battle log.

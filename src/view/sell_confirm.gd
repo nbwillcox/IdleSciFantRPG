@@ -11,15 +11,25 @@ extends OverlayPanel
 ## figures to confirm again. Confirm acts once (a second press does nothing); Cancel, Esc, or B
 ## close it and change nothing. Keys start on Cancel. The Gear screen adds it beside itself in
 ## Overlays on first use.
+##
+## One piece (Kind.ONE, open_for_piece): selling a protected piece or an artifact by hand asks
+## here first, on its own, naming the piece. This is the only way a protected piece is sold:
+## Game.sell_item refuses it until this confirmation says the player agreed (Selling.sell_one).
 
 signal finished(done: bool)
 
-enum Kind { JUNK, ARTIFACTS, AUTO_ARTIFACTS }
+enum Kind { JUNK, ARTIFACTS, AUTO_ARTIFACTS, ONE }
 
 const FRAME: Vector2 = Vector2(900, 640)
 const HEIGHT_SHARE: float = 0.9
-const TITLES: PackedStringArray = ["SELL ALL JUNK", "SELL BAG ARTIFACTS", "AUTO-SELL ARTIFACTS"]
-const CONFIRMS: PackedStringArray = ["SELL %d FOR %s GOLD", "SELL %d FOR %s GOLD", "TURN ON"]
+const TITLES: PackedStringArray = ["SELL ALL JUNK", "SELL BAG ARTIFACTS", "AUTO-SELL ARTIFACTS", "SELL THIS PIECE"]
+const PROTECTED_TITLE: String = "SELL PROTECTED PIECE"
+const CONFIRMS: PackedStringArray = ["SELL %d FOR %s GOLD", "SELL %d FOR %s GOLD", "TURN ON", "SELL FOR %s GOLD"]
+const ONE_WHY: String = "This sells one piece from the bag by hand. A sale cannot be undone."
+const ONE_PROTECTED_WHY: String = "This piece is PROTECTED: junk sales, auto-sell, and the artifact sale skip it. Selling it here is the only way it leaves the bag, and a sale cannot be undone."
+const ONE_ARTIFACT_WHY: String = "This is an artifact. %s. A sale cannot be undone."
+const KEEP_PROTECTED_TEXT: String = "Equipped gear is never sold. %d protected %s in the bag %s kept."
+const ONE_GONE_TEXT: String = "That piece is no longer in the bag, so nothing was sold."
 const JUNK_WHY: String = "Junk is bag gear that would not raise any unit's score in its slot, by the score auto-equip uses. Artifacts are never junk."
 const ARTIFACT_WHY: String = "Artifacts sell for about ten times what other gear fetches. Only bag artifacts sell: equipped artifacts stay on their units."
 const AUTO_WHY: String = "While this is on, every artifact that drops is sold as soon as it lands in the bag, after auto-equip has put on any upgrade. Equipped artifacts are kept. It applies to the whole squad and is saved with your run."
@@ -36,6 +46,9 @@ const LIST_ICON_PX: float = 44.0
 var kind: Kind = Kind.JUNK
 var _uids: PackedInt32Array = PackedInt32Array()
 var _gold: int = 0
+var _one_uid: int = -1
+var _one_protected: bool = false
+var _keep: Label
 var _count: Label
 var _gold_label: Label
 var _breakdown: Label
@@ -49,7 +62,7 @@ var _done: bool = false
 
 
 func title() -> String:
-	return TITLES[kind]
+	return PROTECTED_TITLE if kind == Kind.ONE and _one_protected else TITLES[kind]
 
 
 func frame_size() -> Vector2:
@@ -119,8 +132,9 @@ func build() -> void:
 	body.add_child(_why)
 	_now = RiftStyle.para("", 20, RiftStyle.color(Palette.RIFT_TEXT))
 	body.add_child(_now)
-	var keep := RiftStyle.para(KEEP_TEXT, 19, RiftStyle.color(Palette.RIFT_TEAL))
-	body.add_child(keep)
+	_keep = RiftStyle.para(KEEP_TEXT, 19, RiftStyle.color(Palette.RIFT_TEAL))
+	_keep.name = "Keep"
+	body.add_child(_keep)
 	_changed = RiftKit.notice("warning.svg", Palette.RIFT_AMBER)
 	RiftKit.set_notice(_changed, "warning.svg", Palette.RIFT_AMBER, "BAG CHANGED", CHANGED_TEXT)
 	body.add_child(_changed)
@@ -154,9 +168,20 @@ func apply_layout() -> void:
 		Layout.set_min(button, Vector2(0, maxf(64.0, Layout.touch_primary())))
 
 
+## Opens to confirm selling the one bag piece `uid` by hand (a protected piece, or an artifact).
+func open_for_piece(uid: int) -> void:
+	_one_uid = uid
+	var item := Game.state.inventory.find(uid)
+	_one_protected = item != null and item.protected
+	open_for(Kind.ONE)
+
+
 ## Opens for `sale_kind` with the pieces eligible right now.
 func open_for(sale_kind: Kind) -> void:
 	kind = sale_kind
+	if kind != Kind.ONE:
+		_one_uid = -1
+		_one_protected = false
 	title_label().text = title()
 	close_button().accessibility_name = "Cancel %s" % title().to_lower()
 	_done = false
@@ -174,7 +199,7 @@ func refresh() -> void:
 	var catalog := Data.catalog
 	var items := _items_now()
 	var pieces := "piece" if _uids.size() == 1 else "pieces"
-	if kind == Kind.ARTIFACTS or kind == Kind.AUTO_ARTIFACTS:
+	if kind == Kind.ARTIFACTS or kind == Kind.AUTO_ARTIFACTS or (kind == Kind.ONE and not items.is_empty() and items[0].is_artifact()):
 		pieces = "artifact" if _uids.size() == 1 else "artifacts"
 	_count.text = PIECES_TEXT % [_uids.size(), pieces.to_upper()]
 	_gold_label.text = "+%s" % UiFormat.short_text(_gold)
@@ -185,14 +210,20 @@ func refresh() -> void:
 	if kind != Kind.JUNK:
 		listed = items
 	_fill_list(listed, catalog)
-	_why.text = [JUNK_WHY, ARTIFACT_WHY, AUTO_WHY][kind]
+	_why.text = [JUNK_WHY, ARTIFACT_WHY, AUTO_WHY, _one_why(items)][kind]
+	# What the sale leaves alone, in figures: worn gear always, and the bag's protected pieces.
+	var guarded := Selling.protected_pieces(Game.state).size()
+	_keep.text = KEEP_TEXT if guarded == 0 or kind == Kind.ONE else KEEP_PROTECTED_TEXT % [guarded,
+		"piece" if guarded == 1 else "pieces", "is" if guarded == 1 else "are"]
 	_now.visible = kind == Kind.AUTO_ARTIFACTS
 	var noun := "artifact" if _uids.size() == 1 else "artifacts"
 	_now.text = AUTO_NOW % [_uids.size(), noun, UiFormat.short_text(_gold)] if not _uids.is_empty() else AUTO_NONE
 	var sells := kind != Kind.AUTO_ARTIFACTS
 	if sells and _uids.is_empty():
 		_confirm.text = "NOTHING TO SELL"
-		_breakdown.text = EMPTY_TEXT
+		_breakdown.text = ONE_GONE_TEXT if kind == Kind.ONE else EMPTY_TEXT
+	elif kind == Kind.ONE:
+		_confirm.text = CONFIRMS[kind] % UiFormat.short_text(_gold)
 	elif sells and Layout.mobile:
 		_confirm.text = MOBILE_CONFIRM
 	elif sells:
@@ -237,10 +268,32 @@ func listed_uids() -> PackedInt32Array:
 	return out
 
 
+## Why a one-piece sale asks: the piece is protected, or it is an artifact (with its effect).
+func _one_why(items: Array[GearItem]) -> String:
+	if items.is_empty():
+		return ONE_WHY
+	if items[0].protected:
+		return ONE_PROTECTED_WHY
+	if items[0].is_artifact():
+		return ONE_ARTIFACT_WHY % GearText.effect_line(items[0], Data.catalog, Data.balance)
+	return ONE_WHY
+
+
+## The pieces this dialog's kind covers right now.
+func _eligible() -> Array[GearItem]:
+	if kind != Kind.ONE:
+		return Selling.eligible(Game.state, kind != Kind.JUNK, Data.catalog, Data.balance)
+	var out: Array[GearItem] = []
+	var item := Game.state.inventory.find(_one_uid)
+	if item != null and not item.relic:
+		out.append(item)
+	return out
+
+
 ## Takes the pieces eligible now as the set to confirm.
 func _snapshot() -> void:
 	_uids = PackedInt32Array()
-	var items := Selling.eligible(Game.state, kind != Kind.JUNK, Data.catalog, Data.balance)
+	var items := _eligible()
 	for item: GearItem in items:
 		_uids.append(item.uid)
 	_gold = Selling.total_value(items, Data.catalog, Data.balance)
@@ -271,7 +324,7 @@ static func _by_rarity(items: Array[GearItem], catalog: Catalog) -> String:
 
 ## True when the eligible pieces are still exactly the confirmed ones.
 func _unchanged() -> bool:
-	var now := Selling.eligible(Game.state, kind != Kind.JUNK, Data.catalog, Data.balance)
+	var now := _eligible()
 	if now.size() != _uids.size():
 		return false
 	for item: GearItem in now:
@@ -292,6 +345,9 @@ func _on_confirm() -> void:
 		if ok:
 			Game.set_auto_sell_artifacts(true)
 			ok = Game.state.auto_sell_artifacts
+	elif kind == Kind.ONE:
+		# The player agreed to sell this very piece: the one call that may sell a protected one.
+		ok = _unchanged() and not _uids.is_empty() and Game.sell_item(_one_uid, true) == Selling.One.SOLD
 	else:
 		ok = Game.sell_confirmed(_uids, kind == Kind.ARTIFACTS)
 	if not ok:
