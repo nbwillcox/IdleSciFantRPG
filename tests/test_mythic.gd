@@ -200,3 +200,27 @@ func test_a_mythic_battle_in_the_loop_pays_a_relic() -> void:
 			paid = true
 	check(paid, "the relic drop is announced")
 	check(MythicRules.forced == &"", "the dev force is used up")
+
+
+func test_the_victory_screen_names_the_mythic_and_reveals_the_relic() -> void:
+	var screen := MythicVictory.new()
+	Engine.get_main_loop().root.add_child(screen)
+	var mythic := _roster().mythics[0]
+	var relic := MythicRules.make_relic(mythic.relics[0], 200, 77, catalog, balance)
+	var cues: Array[StringName] = []
+	screen.cue.connect(func(sfx: StringName) -> void: cues.append(sfx))
+	screen.show_mythic(mythic, relic, mythic.shards)
+	check(screen.is_showing(), "it shows")
+	check(screen.title_text().contains("VARKHUL"), "names the fallen mythic")
+	check(screen.relic_shown() and screen.relic_text() == mythic.relics[0].display_name, "reveals the relic")
+	check(MythicVictory.duration() > Audio.fanfare_length(), "outlasts the fanfare")
+	for _i: int in 30:
+		screen._process(0.1)
+	if not Settings.get_bool(Settings.REDUCE_MOTION):
+		check(screen.active_sparks() > 0 and screen.active_confetti() > 0, "fireworks and confetti")
+		check(cues.has(&"boss_burst"), "fireworks pop")
+	screen.set_relic(null)
+	check(not screen.relic_shown(), "a complete set shows no relic")
+	screen.dismiss()
+	check(not screen.is_showing(), "dismisses")
+	screen.free()

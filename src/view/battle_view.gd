@@ -125,6 +125,9 @@ var _defeat_fx: BossDefeatFx
 var _presence: SuperPresence
 var _super_ids: Dictionary[int, bool] = {}
 var _boss_victory_pending: bool = false
+var _mythic_victory: MythicVictory
+var _mythic_relic_uid: int = BattleEvent.NONE ## The relic this battle's mythic dropped, if any.
+var _mythic_shards: int = 0 ## Rift Shards this battle's mythic paid.
 var _info_tween: Tween
 ## The blow last shown (attacker, target, kind): a hit that follows a shield's soak of the
 ## same blow is one strike, with one step from the attacker.
@@ -210,6 +213,11 @@ func _ready() -> void:
 	$Overlays.add_sibling(_boss_card)
 	move_child(_boss_card, $Overlays.get_index())
 	_boss_card.setup(b.boss_card_ms / MS_PER_SECOND)
+	_mythic_victory = MythicVictory.new()
+	_mythic_victory.name = "MythicVictory"
+	$Overlays.add_sibling(_mythic_victory)
+	move_child(_mythic_victory, $Overlays.get_index())
+	_mythic_victory.cue.connect(Audio.play_sfx)
 	set_process(false)
 	# Browsers keep audio locked until the first click or key press; say so on the web build.
 	_sound_hint.visible = OS.has_feature("web") and Audio.playback_enabled
@@ -405,6 +413,9 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_boss_intro_pending = boss
 			if not boss:
 				_boss_card.dismiss()
+			_mythic_victory.dismiss()
+			_mythic_relic_uid = BattleEvent.NONE
+			_mythic_shards = 0
 			_stage = value
 			_stage_label.text = "STAGE %d" % value
 			_boss_label.visible = boss
@@ -513,6 +524,9 @@ func _on_sim_event(ev: Dictionary) -> void:
 					_float_text(enemy, "+" + UiFormat.short_text(value), Palette.AMBER)
 		BattleEvent.DROP:
 			_on_drop(ev, value)
+		BattleEvent.MYTHIC_SHARDS:
+			_mythic_shards = value
+			_log.push_line("[b]A mythic falls.[/b] +%d Rift Shards." % value)
 		BattleEvent.DISCARD:
 			_log.push_line("Bag full: discarded %s." % GearText.log_name(ev[BattleEvent.KEY_DEF], value, _stage, Data.catalog))
 		BattleEvent.UNLOCK:
@@ -672,6 +686,16 @@ func _slot_tooltip(def_id: StringName, enemy: bool, boss: bool, slot_index: int)
 
 func _on_drop(ev: Dictionary, tier: int) -> void:
 	var name := GearText.log_name(ev[BattleEvent.KEY_DEF], tier, _stage, Data.catalog)
+	if BattleEvent.has_flag(ev, BattleEvent.FLAG_MYTHIC):
+		_mythic_relic_uid = ev[BattleEvent.KEY_SRC]
+		var relic := MythicRules.find_relic(Data.catalog, ev[BattleEvent.KEY_DEF])
+		Layout.haptic(Layout.HAPTIC_STRONG)
+		_log.push_line("[b]Mythic relic: %s.[/b] It is yours forever, and it wields %s." % [
+			UiFormat.colored(relic.display_name if relic != null else name, GearText.rarity_color(tier, Data.catalog)),
+			relic.power.display_name if relic != null and relic.power != null else "a mythic power"])
+		if _mythic_victory.is_showing():
+			_mythic_victory.set_relic(_find_item(_mythic_relic_uid))
+		return
 	if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) or BattleEvent.has_flag(ev, BattleEvent.FLAG_FIRST):
 		Layout.haptic(Layout.HAPTIC_MEDIUM)
 	if BattleEvent.has_flag(ev, BattleEvent.FLAG_FIRST):
@@ -729,7 +753,10 @@ func _on_boss_victory() -> void:
 	_boss_victory_pending = true
 	var fx_left := _defeat_fx.time_left()
 	Game.hold(fx_left)
-	Game.hold_through(fx_left + Audio.fanfare_length() + HOLD_PAD_S)
+	var after := Audio.fanfare_length()
+	if _fallen_mythic() != null:
+		after = maxf(after, MythicVictory.duration())
+	Game.hold_through(fx_left + after + HOLD_PAD_S)
 	if not _defeat_fx.is_playing():
 		_on_boss_defeat_finished()
 
@@ -739,8 +766,31 @@ func _on_boss_defeat_finished() -> void:
 		return
 	_boss_victory_pending = false
 	Audio.play_fanfare()
-	if _boss_def != null:
+	var mythic := _fallen_mythic()
+	if mythic != null:
+		_boss_card.dismiss()
+		_mythic_victory.show_mythic(mythic, _find_item(_mythic_relic_uid), _mythic_shards)
+	elif _boss_def != null:
 		_boss_card.show_victory(_boss_def, _stage)
+
+
+## The mythic boss this battle was fought against, or null.
+func _fallen_mythic() -> MythicDef:
+	return MythicRules.roster_find(Data.catalog, _boss_def.id) if _boss_def != null else null
+
+
+## The player's gear piece with this uid (worn or in the bag), or null.
+func _find_item(uid: int) -> GearItem:
+	if uid == BattleEvent.NONE or Game.state == null:
+		return null
+	var item := Game.state.inventory.find(uid)
+	if item != null:
+		return item
+	for unit: Unit in Game.state.roster:
+		for worn: GearItem in unit.gear:
+			if worn != null and worn.uid == uid:
+				return worn
+	return null
 
 
 func is_boss_defeat_playing() -> bool:
