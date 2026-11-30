@@ -80,7 +80,7 @@ func test_settings_apply_and_scheme_recolors_the_theme() -> void:
 	Settings.set_value(Settings.GLASS_PCT, 30)
 	check(is_equal_approx(float(UiTheme.glass_material.get_shader_parameter(&"density")), 0.3), "glass density applied")
 	Settings.set_value(Settings.GLASS_PCT, balance.default_glass_pct)
-	check_eq(UiTheme.scheme_ids().size(), 5, "five schemes")
+	check_eq(UiTheme.scheme_ids().size(), 8, "eight schemes, three of them earned on the rift track")
 
 
 func test_settings_panel_reflects_values_and_context() -> void:

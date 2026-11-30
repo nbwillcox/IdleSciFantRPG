@@ -13,7 +13,8 @@ R = {"COMMON": "B8C2D6", "GOOD": "7DFF5A", "RARE": "3DA9FF", "MAJESTIC": "B26BFF
 # The Ascension chamber's own palette (fixed, never recolored by the accent scheme).
 RIFT = {"BG": "070D17", "PANEL": "101827", "BORDER": "284351", "TEAL": "35E7C0", "VIOLET": "B46BFF",
         "AMBER": "E7B65A", "TEXT": "F3F6FF", "TEXT_2": "B4C2D6"}
-S = {"CYAN": "00F0FF", "AZURE": "4DA6FF", "VIOLET": "A78BFF", "EMERALD": "2BF5B0", "ICE": "DDEFFF"}
+S = {"CYAN": "00F0FF", "AZURE": "4DA6FF", "VIOLET": "A78BFF", "EMERALD": "2BF5B0", "ICE": "DDEFFF",
+     "VOID": "6E7BFF", "EMBER": "FF8A5C", "ABYSS": "7FA6C9"}  # The last three are unlocked on the rift reward track.
 A = P["CYAN"]
 
 

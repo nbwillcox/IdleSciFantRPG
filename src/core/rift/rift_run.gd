@@ -122,11 +122,11 @@ func _start_battle() -> void:
 		battle.flee_allowed = false
 		battle.events[0][BattleEvent.KEY_FLAGS] = int(battle.events[0][BattleEvent.KEY_FLAGS]) | BattleEvent.FLAG_BOSS
 	battle.set_manual(manual, manual_active)
-	var ev := BattleEvent.make(BattleEvent.RIFT_WAVE, total_ticks, tier, waves + 1, wave, BattleEvent.FLAG_BOSS if boss else 0)
-	_out(ev)
 	phase = Phase.BATTLE
 	_battle_cursor = 0
 	_drain_battle()
+	# After the battle's own start, so the screen's wave count is the last word on the stage label.
+	_out(BattleEvent.make(BattleEvent.RIFT_WAVE, total_ticks, tier, waves + 1, wave, BattleEvent.FLAG_BOSS if boss else 0))
 
 
 ## A kill's gold is the stage's, times the modifiers' gold percent.

@@ -239,7 +239,10 @@ func _refresh_style() -> void:
 func _refresh_swatch_state() -> void:
 	var current := StringName(str(Settings.get_value(Settings.SCHEME)))
 	for id: StringName in _swatches:
-		_swatches[id].set_pressed_no_signal(id == current)
+		var unlocked := UiTheme.is_scheme_unlocked(id)
+		_swatches[id].set_pressed_no_signal(id == current and unlocked)
+		_swatches[id].disabled = not unlocked
+		_swatches[id].tooltip_text = "" if unlocked else UiTheme.LOCKED_SCHEME_TIP
 
 
 func _on_toggled(on: bool, key: StringName) -> void:

@@ -12,7 +12,10 @@ const GLASS_SOLID_SHADER: Shader = preload("res://src/fx/glass_solid.gdshader")
 const SCHEME_TYPE: StringName = &"Scheme"
 const SKIP_TYPES: Array[StringName] = [&"Scheme", &"Rarity", &"Rift"]
 ## Menu order for the accent swatches (default first); ids must exist as Scheme colors.
-const SCHEME_ORDER: Array[StringName] = [&"CYAN", &"AZURE", &"VIOLET", &"EMERALD", &"ICE"]
+const SCHEME_ORDER: Array[StringName] = [&"CYAN", &"AZURE", &"VIOLET", &"EMERALD", &"ICE", &"VOID", &"EMBER", &"ABYSS"]
+## Schemes a save has to earn (the rift reward track records them in GameState.cosmetics).
+const EARNED_SCHEMES: Array[StringName] = [&"VOID", &"EMBER", &"ABYSS"]
+const LOCKED_SCHEME_TIP: String = "Unlocks on the rift reward track (MODES)."
 const RGB_EPSILON: float = 0.003
 const TOGGLE_SIZE: Vector2i = Vector2i(56, 30)
 const GRABBER_SIZE: int = 24
@@ -68,6 +71,12 @@ func scheme_ids() -> Array[StringName]:
 	return out
 
 
+## Whether the player may use a scheme: the built-in ones always, an earned one once the run
+## in play has unlocked it.
+func is_scheme_unlocked(id: StringName) -> bool:
+	return not EARNED_SCHEMES.has(id) or (Game.state != null and Game.state.cosmetics.has(id))
+
+
 func scheme_color(id: StringName) -> Color:
 	return Palette.THEME.get_color(id, SCHEME_TYPE)
 
@@ -75,8 +84,8 @@ func scheme_color(id: StringName) -> Color:
 ## Applies the scheme, glass density, and motion settings from Settings.
 func apply() -> void:
 	var id := StringName(str(Settings.get_value(Settings.SCHEME)))
-	if not Palette.THEME.has_color(id, SCHEME_TYPE):
-		id = Data.balance.default_scheme
+	if not Palette.THEME.has_color(id, SCHEME_TYPE) or not is_scheme_unlocked(id):
+		id = Data.balance.default_scheme # A locked pick is kept in Settings and shown once it is earned.
 	_recolor(scheme_color(id))
 	for mat: ShaderMaterial in [glass_material, glass_solid_material]:
 		mat.set_shader_parameter(&"accent", accent)

@@ -11,6 +11,7 @@ const DODGE_FONT_SIZE: int = 28
 ## The top bar's nav buttons drop their words when the menu would come closer than this to the
 ## gold readout (narrow windows).
 const MENU_GAP_PX: float = 24.0
+const MENU_ICON_PX: int = 26 ## Desktop top-bar icons (the art is 32): nine buttons fit a 1920 bar with their words.
 ## Spark shape for an attacker's channel (party units and regular enemies), by DefEnums.Channel.
 const CHANNEL_SPARKS: Array[HitSparkPool.Kind] = [HitSparkPool.Kind.SLASH, HitSparkPool.Kind.SHOT, HitSparkPool.Kind.SPELL]
 ## Where a boss stands (its enemy slot's position in the field): low in the front column, so
@@ -64,6 +65,19 @@ const CRIT_NUMBER: String = "%s!"
 const BLEED_NUMBER: String = "%s bleed"
 ## A hit held to a boss's hit cap says so, in words.
 const CAPPED_NUMBER: String = "%s CAPPED"
+const RIFT_TEAR_RECT: Rect2 = Rect2(905.0, 70.0, 110.0, 300.0) ## Field coordinates: over the gap between the two sides.
+const RIFT_OPEN_LINE: String = "[b]RIFT INCURSION: %s.[/b] %s of play to enter it: open MODES (%s)."
+const RIFT_CLOSED_LINE: String = "The rift closed."
+const RIFT_OPEN_ALERT: String = "RIFT OPEN  %s  %s   ENTER"
+const RIFT_INSIDE_ALERT: String = "IN THE RIFT  wave %d of %d   MODES"
+const RIFT_ALERT_TIP: String = "Opens MODES, where a rift is entered and left."
+const RIFT_STAGE_TEXT: String = "RIFT %d/%d"
+const RIFT_BOSS_TEXT: String = "RIFT BOSS"
+const RIFT_END_LINES: Dictionary[int, String] = {
+	RiftRun.Result.CLEARED: "[b]Rift cleared.[/b] %s Void Cores earned.",
+	RiftRun.Result.WIPED: "The rift threw the squad out. %s Void Cores kept.",
+	RiftRun.Result.LEFT: "The squad left the rift. %s Void Cores kept.",
+}
 const MANUAL_TIP: String = "Manual command (%s): choose each unit's action yourself. %s"
 const COMMAND_MENU_WIDTH: float = 250.0
 const COMMAND_MENU_AT: Vector2 = Vector2(866.0, 300.0) ## Field coordinates: the gap between the two sides.
@@ -121,6 +135,11 @@ var _manual_laid_out: bool = false
 @onready var _coin: TextureRect = $TopBar/CoinIcon
 @onready var _records_button: Button = $TopBar/MenuBar/RecordsButton
 @onready var _records_panel: OverlayPanel = $Overlays/Records
+@onready var _modes_button: Button = $TopBar/MenuBar/ModesButton
+@onready var _modes_panel: OverlayPanel = $Overlays/Modes
+var _rift_tear: RiftTear
+var _rift_was_open: bool = false
+var _rift_entered: bool = false
 @onready var _backup_panel: OverlayPanel = $Overlays/Backup
 @onready var _controls_panel: OverlayPanel = $Overlays/Controls
 @onready var _intro_panel: OverlayPanel = $Overlays/Intro
@@ -267,6 +286,7 @@ func _ready() -> void:
 	_settings_panel.connect(&"controls_requested", _controls_panel.open)
 	_backup_panel.connect(&"restored", _go_to_title)
 	_records_button.pressed.connect(_records_panel.open)
+	_modes_button.pressed.connect(_modes_panel.open)
 	_speed_bar.speed_selected.connect(Game.set_speed)
 	_speed_bar.locked_pressed.connect(_say_locked)
 	Events.speed_changed.connect(_speed_bar.show_multiplier)
@@ -296,6 +316,7 @@ func _ready() -> void:
 		(get_node("Overlays/" + panel) as OverlayPanel).open()
 	_setup_blitz()
 	_setup_guide()
+	_setup_rifts()
 	_top_bar.resized.connect(_fit_top_bar)
 	_measure_top_bar()
 	_setup_mobile()
@@ -355,6 +376,7 @@ func _setup_hotkeys() -> void:
 		[Bindings.UPGRADES, _upgrades_button, _recruit_panel],
 		[Bindings.ASCENSION, _ascend_button, _ascension_panel],
 		[Bindings.RECORDS, _records_button, _records_panel],
+		[Bindings.MODES, _modes_button, _modes_panel],
 		[Bindings.SETTINGS, _settings_button, _settings_panel]]
 	for entry: Array in entries:
 		var button: Button = entry[1]
@@ -567,6 +589,14 @@ func _on_sim_event(ev: Dictionary) -> void:
 			if risen != null:
 				risen.revive(value)
 			_log.push_line("%s is back in the fight." % _name(dst))
+		BattleEvent.RIFT_WAVE:
+			_stage_label.text = RIFT_BOSS_TEXT if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS) else RIFT_STAGE_TEXT % [value, dst]
+			_place_active_dot()
+			_refresh_rift()
+		BattleEvent.RIFT_END:
+			_log.push_line(String(RIFT_END_LINES.get(src, "")) % UiFormat.short_text(value))
+		BattleEvent.ENRAGE:
+			_log.push_line("%s enrages!" % _name(src))
 		BattleEvent.FLED:
 			_log.push_line("The squad falls back a stage.")
 		BattleEvent.DODGE:
@@ -889,6 +919,56 @@ func command_menu() -> CommandMenu:
 	return _command_menu
 
 
+## Rift Incursions on the battle screen: a tear over the field while one is open, and a
+## standing alert in the guide that opens MODES (where it is entered and left).
+func _setup_rifts() -> void:
+	_rift_tear = RiftTear.new()
+	_rift_tear.name = "RiftTear"
+	_rift_tear.visible = false
+	_field.add_child(_rift_tear)
+	_field.move_child(_rift_tear, 0)
+	_rift_tear.position = RIFT_TEAR_RECT.position
+	_rift_tear.size = RIFT_TEAR_RECT.size
+	_guide.alert_pressed.connect(_modes_panel.open)
+	Events.rift_changed.connect(_refresh_rift)
+	var clock := Timer.new() # The alert's countdown is in whole seconds of play.
+	clock.name = "RiftClock"
+	clock.wait_time = 1.0
+	clock.autostart = true
+	clock.timeout.connect(_refresh_rift)
+	add_child(clock)
+	_rift_was_open = Game.state != null and RiftRules.is_open(Game.state)
+	_refresh_rift()
+
+
+func _refresh_rift() -> void:
+	var state := Game.state
+	if state == null or _rift_tear == null:
+		return
+	var inside := Game.rift != null
+	var open := RiftRules.is_open(state)
+	_rift_tear.visible = open and not inside
+	if open and not _rift_was_open:
+		var rules := RiftRules.offered(state, Data.catalog, Data.balance, 1)
+		_log.push_line(RIFT_OPEN_LINE % [rules[0].display_name if not rules.is_empty() else "", ModesView.clock_text(RiftRules.seconds_left(state)), Bindings.label(Bindings.MODES)])
+		Layout.haptic(Layout.HAPTIC_STRONG)
+	elif _rift_was_open and not open and not inside and not _rift_entered:
+		_log.push_line(RIFT_CLOSED_LINE)
+	_rift_was_open = open
+	_rift_entered = inside
+	if inside:
+		_guide.set_alert(RIFT_INSIDE_ALERT % [Game.rift.wave, Game.rift.waves + 1], RIFT_ALERT_TIP)
+	elif open:
+		var offered := RiftRules.offered(state, Data.catalog, Data.balance, 1)
+		_guide.set_alert(RIFT_OPEN_ALERT % [offered[0].display_name if not offered.is_empty() else "", ModesView.clock_text(RiftRules.seconds_left(state))], RIFT_ALERT_TIP)
+	else:
+		_guide.set_alert("")
+
+
+func rift_tear() -> RiftTear:
+	return _rift_tear
+
+
 func _on_supply_found(id: StringName) -> void:
 	var def := Data.catalog.find_consumable(id)
 	if def != null:
@@ -1136,10 +1216,16 @@ func _place_guide() -> void:
 
 ## Measures the menu with its words (again when a blitz button comes or goes), then fits it.
 func _measure_top_bar() -> void:
+	if not Layout.mobile: # The desktop icon size is part of what is measured.
+		for child: Node in _menu_bar.get_children():
+			if child is Button:
+				(child as Button).add_theme_constant_override(&"icon_max_width", MENU_ICON_PX)
 	if _nav_words.is_empty():
 		for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button, _auto_button]:
 			_nav_words[button] = button.text
 	_show_nav_words(true)
+	if not Layout.mobile:
+		_modes_button.visible = true # Measured with every button in.
 	_menu_full_width = _menu_bar.get_combined_minimum_size().x
 	_fit_top_bar()
 
@@ -1156,6 +1242,10 @@ func _fit_top_bar() -> void:
 		compact = _menu_full_width > _menu_bar.size.x
 	if compact != is_top_bar_compact():
 		_show_nav_words(not compact)
+	# A narrow desktop bar has no room for a ninth button: MODES goes (O, the guide's rift alert,
+	# and its tooltip still reach it), as it does on phones.
+	if not Layout.mobile:
+		_modes_button.visible = not compact
 
 
 func _show_nav_words(shown: bool) -> void:
@@ -1336,7 +1426,7 @@ func _setup_mobile() -> void:
 	$Overlays.add_child(_pause_panel)
 	_pause_panel.chosen.connect(_on_pause_choice)
 	$LogPanel.gui_input.connect(_on_log_input)
-	_stowed = [_records_button, _settings_button, _manual_button] # MANUAL is in the pause menu on phones.
+	_stowed = [_records_button, _settings_button, _manual_button, _modes_button] # MANUAL and MODES are in the pause menu on phones.
 	for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button, _auto_button, _pause_button]:
 		_nav_icons[button] = button.icon
 	Layout.changed.connect(_apply_layout)
@@ -1367,6 +1457,8 @@ func _on_pause_choice(id: StringName) -> void:
 			_controls_panel.open()
 		PauseView.MANUAL:
 			_on_manual_pressed()
+		PauseView.MODES:
+			_modes_panel.open()
 		PauseView.ARCADE:
 			ArcadeLink.exit()
 		PauseView.MAIN_MENU:
@@ -1442,6 +1534,9 @@ func _apply_layout() -> void:
 	UiFormat.reserve_width(_gold_label, ["%s"])
 	if mobile:
 		_stage_label.add_theme_font_size_override(&"font_size", MOBILE_STAGE_SIZE)
+		for child: Node in _menu_bar.get_children():
+			if child is Button:
+				(child as Button).remove_theme_constant_override(&"icon_max_width")
 	else:
 		_stage_label.remove_theme_font_size_override(&"font_size")
 		_log_open = false
@@ -1457,6 +1552,9 @@ func _apply_layout() -> void:
 			_restore_place(control)
 		_field.pivot_offset = Vector2.ZERO
 		_field.scale = Vector2.ONE
+		for child: Node in _menu_bar.get_children(): # Nine buttons share the bar: slightly smaller icons.
+			if child is Button:
+				(child as Button).add_theme_constant_override(&"icon_max_width", MENU_ICON_PX)
 		if _guide_stowed:
 			_guide_stowed = false
 			_guide.visible = true

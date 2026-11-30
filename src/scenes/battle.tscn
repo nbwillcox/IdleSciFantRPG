@@ -22,6 +22,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/blitz.svg" id="i_blitz"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/auto_blitz.svg" id="i_auto_blitz"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/manual.svg" id="i_manual"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/modes.svg" id="i_modes"]
+[ext_resource type="PackedScene" path="res://src/scenes/modes.tscn" id="17_modes"]
 [ext_resource type="PackedScene" path="res://src/scenes/records.tscn" id="14_records"]
 [ext_resource type="PackedScene" path="res://src/scenes/backup.tscn" id="15_backup"]
 [ext_resource type="PackedScene" path="res://src/scenes/controls.tscn" id="16_controls"]
@@ -239,7 +241,7 @@ offset_right = -40.0
 offset_bottom = 70.0
 grow_horizontal = 0
 alignment = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="GearButton" type="Button" parent="TopBar/MenuBar"]
 layout_mode = 2
@@ -292,6 +294,12 @@ icon = ExtResource("i_manual")
 [node name="Divider2" type="VSeparator" parent="TopBar/MenuBar"]
 modulate = Color(1, 1, 1, 0.25)
 layout_mode = 2
+
+[node name="ModesButton" type="Button" parent="TopBar/MenuBar"]
+layout_mode = 2
+tooltip_text = "Modes"
+theme_type_variation = &"NavButton"
+icon = ExtResource("i_modes")
 
 [node name="RecordsButton" type="Button" parent="TopBar/MenuBar"]
 layout_mode = 2
@@ -405,6 +413,9 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="Backup" parent="Overlays" instance=ExtResource("15_backup")]
+layout_mode = 1
+
+[node name="Modes" parent="Overlays" instance=ExtResource("17_modes")]
 layout_mode = 1
 
 [node name="Controls" parent="Overlays" instance=ExtResource("16_controls")]

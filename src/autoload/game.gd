@@ -54,6 +54,7 @@ const AUTO_BLITZ_ARG: String = "--auto-blitz"
 const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
 const MYTHIC_ARG: String = "--mythic=" ## The first battle meets this mythic boss (varkhul, pyrathrax).
+const RIFT_ARG: String = "--rift" ## Dev: open a Rift Incursion at once.
 const MANUAL_SPEED: int = 1 ## Manual command plays at 1x.
 const MANUAL_SPEED_TEXT: String = "Manual mode plays at 1x."
 const MANUAL_AWAY_TEXT: String = "Manual command needs you here: press a key or tap first."
@@ -157,6 +158,8 @@ var _blitz_on: bool = false
 func start() -> void:
 	if loop == null:
 		_open_run(OS.get_cmdline_user_args())
+		if OS.get_cmdline_user_args().has(RIFT_ARG) and state != null:
+			state.rift_next_at = 1 # Dev: a rift opens after the first second of play.
 	if not ActivePlay.active_changed.is_connected(_on_active_changed):
 		ActivePlay.active_changed.connect(_on_active_changed)
 	running = true
@@ -732,6 +735,20 @@ func toggle_blitz() -> void:
 		Events.state_changed.emit()
 	else:
 		start_blitz()
+
+
+## Claims the next reached step of the rift reward track (RiftRules.claim). An accent scheme
+## it unlocks can be picked in Settings at once.
+func claim_rift_step() -> RiftTrackStep:
+	if state == null:
+		return null
+	var step := RiftRules.claim(state, Data.catalog)
+	if step != null:
+		if step.kind == RiftTrackStep.Kind.SCHEME:
+			UiTheme.apply() # A scheme picked before it was earned shows now.
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return step
 
 
 ## Enters the open rift at `tier` (RiftRules.begin). The player must be here; a rush ends.

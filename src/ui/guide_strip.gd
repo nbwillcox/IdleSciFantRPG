@@ -8,6 +8,7 @@ extends PanelContainer
 ## is shown once per run and kept in the save. Everything is read from Guide, which reads the
 ## run: this control owns no rule.
 
+signal alert_pressed
 const METER_SIZE: Vector2 = Vector2(72, 6)
 const COIN_PX: float = 18.0
 const ICON_PX: float = 20.0
@@ -41,6 +42,7 @@ var _unlock_name: Label
 var _unlock_meter: RiftMeter
 var _unlock_count: Label
 var _hint: Button
+var _alert: Button ## Something open now that the player may want (a rift): stays until cleared.
 var _hint_id: StringName = &""
 var _hint_left: float = 0.0
 var _hint_gap: float = 0.0
@@ -151,6 +153,29 @@ func _build_hint() -> void:
 	RiftStyle.style_button(_hint, Palette.RIFT_TEAL, TEXT_PX, RiftStyle.BODY)
 	_hint.pressed.connect(dismiss_hint)
 	_rows.add_child(_hint)
+	_alert = Button.new()
+	_alert.name = "Alert"
+	_alert.visible = false
+	_alert.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_alert.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_alert.focus_mode = Control.FOCUS_NONE
+	RiftStyle.style_button(_alert, Palette.RIFT_VIOLET, TEXT_PX, RiftStyle.BODY)
+	_alert.pressed.connect(func() -> void: alert_pressed.emit())
+	_rows.add_child(_alert)
+
+
+## Shows a standing alert the player can press ("" takes it away). It sits under the guide's
+## rows, thumb-sized like the hint, and stays until it is cleared.
+func set_alert(text: String, tip: String = "") -> void:
+	if _alert.text == text and _alert.visible == (not text.is_empty()):
+		return
+	_alert.text = text
+	_alert.tooltip_text = tip
+	_alert.visible = not text.is_empty()
+
+
+func alert_button() -> Button:
+	return _alert
 
 
 func _caption(text: String, token: StringName) -> Label:
