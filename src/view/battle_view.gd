@@ -114,6 +114,9 @@ var _boss_intro_pending: bool = false
 var _defeat_fx: BossDefeatFx
 var _boss_victory_pending: bool = false
 var _info_tween: Tween
+## The blow last shown (attacker, target, kind): a hit that follows a shield's soak of the
+## same blow is one strike, with one step from the attacker.
+var _last_strike: Array = [BattleEvent.NONE, BattleEvent.NONE, &""]
 var _slot_home: Dictionary[UnitSlotView, Vector2] = {}
 ## This battle's combatants, from spawn events: spark kind by attacker id, enemies, bosses.
 var _spark_by_id: Dictionary[int, int] = {}
@@ -205,7 +208,7 @@ func _ready() -> void:
 	_speed_bar.locked_pressed.connect(_say_locked)
 	Events.speed_changed.connect(_speed_bar.show_multiplier)
 	Events.state_changed.connect(_refresh_speed_locks)
-	Events.sim_event.connect(_on_sim_event)
+	Events.show_event.connect(_on_sim_event)
 	Events.atb_updated.connect(_on_atb_updated)
 	Events.state_changed.connect(_refresh_gold)
 	_gear_button.pressed.connect(_gear_panel.open)
@@ -402,6 +405,9 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_log.push_line("%s joins the fight." % _name(src))
 		BattleEvent.HIT:
 			var target: UnitSlotView = _slots_by_id.get(dst)
+			if _last_strike != [src, dst, BattleEvent.ABSORB]:
+				_strike_step(src, dst)
+			_last_strike = [src, dst, kind]
 			if target != null:
 				target.apply_damage(value)
 				target.sprite.flash(_flash_seconds, 0.0 if Settings.get_bool(Settings.REDUCE_MOTION) else _shake_px)
@@ -435,6 +441,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 			_log.push_line("%s raises a shield of %s." % [_name(dst), UiFormat.short_text(value)])
 		BattleEvent.ABSORB:
 			var guard: UnitSlotView = _slots_by_id.get(dst)
+			_strike_step(src, dst)
+			_last_strike = [src, dst, kind]
 			if guard != null:
 				guard.absorb(value)
 				_sparks.spawn(HitSparkPool.Kind.GUARD, guard.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(guard))
@@ -442,6 +450,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 					_float_text(guard, UiFormat.short_text(value), Palette.TEXT_2, DODGE_FONT_SIZE)
 		BattleEvent.DODGE:
 			var target: UnitSlotView = _slots_by_id.get(dst)
+			_strike_step(src, dst)
+			_last_strike = [src, dst, kind]
 			if target != null and Settings.get_bool(Settings.DAMAGE_NUMBERS):
 				_float_text(target, DODGE_TEXT, Palette.TEXT_2, DODGE_FONT_SIZE)
 			_log.push_line("%s dodges %s." % [_name(dst), _name(src)])
@@ -582,6 +592,19 @@ func _warp_in(slot: UnitSlotView, boss: bool, summoned: bool) -> void:
 		return
 	var seconds := BOSS_WARP_S if boss else (SUMMON_WARP_S if summoned else ENEMY_WARP_S)
 	slot.sprite.materialize(seconds, Palette.color(Palette.MAGENTA))
+
+
+## The attacker steps toward its target as it strikes, so a turn shows who took it. Reduce
+## motion keeps everyone still.
+func _strike_step(attacker_id: int, target_id: int) -> void:
+	if Settings.get_bool(Settings.REDUCE_MOTION):
+		return
+	var attacker: UnitSlotView = _slots_by_id.get(attacker_id)
+	var target: UnitSlotView = _slots_by_id.get(target_id)
+	if attacker == null or target == null or attacker == target:
+		return
+	var b := Data.balance
+	attacker.sprite.lunge(target.spark_anchor() - attacker.spark_anchor(), b.lunge_px, b.lunge_ms / MS_PER_SECOND)
 
 
 ## Effect scale for a slot: its drawn art's height against a regular unit's.
@@ -730,6 +753,7 @@ func _clear_field() -> void:
 	for slot: UnitSlotView in _slot_home:
 		slot.position = _slot_home[slot]
 	_slots_by_id.clear()
+	_last_strike = [BattleEvent.NONE, BattleEvent.NONE, &""]
 	_spark_by_id.clear()
 	_enemy_ids.clear()
 	_boss_ids.clear()

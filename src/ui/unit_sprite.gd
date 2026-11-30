@@ -2,8 +2,9 @@ class_name UnitSprite
 extends Control
 ## A unit or enemy on the field. Draws its painted sprite (enemies mirrored to face left), or
 ## a labeled palette shape when no art exists. Hit feedback is an 80 ms white flash (shader)
-## and a 2 px jiggle (ARCHITECTURE.md section 12). A fallen unit flashes and fades to a ghost
-## over KO_FADE_S. Enemies warp in (materialize): drawn up from the ground behind a scanline
+## and a 2 px jiggle (ARCHITECTURE.md section 12). An attacker steps toward its target and back
+## as it strikes (lunge), so a turn shows who took it. A fallen unit flashes and fades to a
+## ghost over KO_FADE_S. Enemies warp in (materialize): drawn up from the ground behind a scanline
 ## band in their side's color.
 ##
 ## Bosses loom: drawn BOSS_SCALE times larger over a wide shadow, with a pulsing red aura and
@@ -38,6 +39,8 @@ const REVEAL_EDGE_WHITE: float = 0.45 ## A warp-in band mixes the side color thi
 const KO_ALPHA: float = 0.25
 const KO_FADE_S: float = 0.45 ## A fallen unit fades to KO_ALPHA over this long...
 const KO_FLASH_S: float = 0.12 ## ...after a white flash this long.
+const LUNGE_OUT_SHARE: float = 0.3 ## Of a lunge spent stepping out; the rest steps back.
+const BOSS_LUNGE_SCALE: float = 1.6
 const LABEL_FONT_SIZE: int = 20
 const LABEL_BASELINE: float = 0.35
 ## Holographic ground ring under each unit: a soft shadow, a glow band, and a hairline.
@@ -70,6 +73,10 @@ var _ko_left: float = 0.0
 var _reveal_total: float = 1.0
 var _reveal_left: float = 0.0
 var _tremble_px: float = 0.0
+var _lunge_dir: Vector2 = Vector2.ZERO
+var _lunge_total: float = 0.0
+var _lunge_left: float = 0.0
+var _lunge_px: float = 0.0
 static var _aura_texture: GradientTexture2D
 
 
@@ -92,6 +99,7 @@ func setup(token: StringName, tag_text: String, enemy: bool, boss: bool, art: Te
 	_ko_left = 0.0
 	_reveal_left = 0.0
 	_tremble_px = 0.0
+	_lunge_left = 0.0
 	_time = 0.0
 	_set_flash(0.0)
 	set_death(0.0, 0.0)
@@ -137,6 +145,32 @@ func is_materializing() -> bool:
 ## A dying boss trembles up to `px` (0 = still).
 func set_tremble(px: float) -> void:
 	_tremble_px = maxf(0.0, px)
+
+
+## The strike step: the art moves `px` toward `direction` and back over `seconds` (a boss
+## steps further). A fallen or dying unit does not lunge.
+func lunge(direction: Vector2, px: float, seconds: float) -> void:
+	if knocked_out or dying or seconds <= 0.0 or direction == Vector2.ZERO:
+		return
+	_lunge_dir = direction.normalized()
+	_lunge_px = px * (BOSS_LUNGE_SCALE if is_boss else 1.0)
+	_lunge_total = seconds
+	_lunge_left = seconds
+	set_process(true)
+	queue_redraw()
+
+
+func is_lunging() -> bool:
+	return _lunge_left > 0.0
+
+
+## Where the strike step has the art now (zero at rest).
+func lunge_offset() -> Vector2:
+	if _lunge_left <= 0.0:
+		return Vector2.ZERO
+	var t := 1.0 - _lunge_left / _lunge_total
+	var k := t / LUNGE_OUT_SHARE if t < LUNGE_OUT_SHARE else 1.0 - (t - LUNGE_OUT_SHARE) / (1.0 - LUNGE_OUT_SHARE)
+	return _lunge_dir * _lunge_px * k * (2.0 - k)
 
 
 func flash(seconds: float, shake_px: float) -> void:
@@ -237,6 +271,7 @@ func _process(delta: float) -> void:
 	if _reveal_left > 0.0:
 		_reveal_left = maxf(0.0, _reveal_left - delta)
 		_apply_cut()
+	_lunge_left = maxf(0.0, _lunge_left - delta)
 	_update_processing()
 	queue_redraw()
 
@@ -244,7 +279,7 @@ func _process(delta: float) -> void:
 ## Bosses keep processing for the aura and breath; others only while a flash, fall, or
 ## warp-in runs.
 func _update_processing() -> void:
-	set_process(_flash_left > 0.0 or _ko_left > 0.0 or _reveal_left > 0.0 or (is_boss and (not knocked_out or dying)))
+	set_process(_flash_left > 0.0 or _ko_left > 0.0 or _reveal_left > 0.0 or _lunge_left > 0.0 or (is_boss and (not knocked_out or dying)))
 
 
 func _draw() -> void:
@@ -255,6 +290,7 @@ func _draw() -> void:
 		offset = Vector2(randf_range(-_shake_px, _shake_px), randf_range(-_shake_px, _shake_px))
 	if dying and _tremble_px > 0.0:
 		offset = Vector2(randf_range(-_tremble_px, _tremble_px), randf_range(-_tremble_px, _tremble_px) * 0.5)
+	offset += lunge_offset()
 	var alpha := 1.0
 	if knocked_out and not dying:
 		alpha = lerpf(KO_ALPHA, 1.0, clampf(_ko_left / KO_FADE_S, 0.0, 1.0))

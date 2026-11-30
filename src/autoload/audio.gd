@@ -5,6 +5,11 @@ extends Node
 ## by attacker channel). Effects with variants rotate them with a small pitch and volume
 ## spread so rapid combat does not repeat. Reads events only.
 ##
+## Voices: an effect takes a voice that has finished; when all are busy it may take over one
+## whose effect matters no more than it does (AudioCatalog.sfx_priority), the one nearest its
+## end, and is skipped when every voice holds something that matters more. A skill's cue or a
+## boss's blast is therefore never cut off by the hits that follow.
+##
 ## When a boss falls the music fades out and stays quiet through the defeat sequence; the
 ## boss fanfare (play_fanfare) follows, then the environment's music returns. A new battle
 ## always ends the fanfare and brings the right music back.
@@ -38,6 +43,9 @@ var _active: int = 0
 var _fade_s: float = 1.0
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
+## Per voice: when its effect ends (ticks, ms) and how much that effect matters.
+var _voice_until_ms: PackedInt64Array = PackedInt64Array()
+var _voice_priority: PackedInt32Array = PackedInt32Array()
 var _last_played_ms: Dictionary[StringName, int] = {}
 var _last_variant: Dictionary[StringName, int] = {}
 var _stack_frame: int = -1
@@ -75,9 +83,10 @@ func _ready() -> void:
 		voice.bus = SFX_BUS
 		add_child(voice)
 		_voices.append(voice)
+	reset_voices()
 	_apply_volumes()
 	Events.env_changed.connect(_on_env_changed)
-	Events.sim_event.connect(_on_sim_event)
+	Events.show_event.connect(_on_sim_event)
 	Events.blitz_changed.connect(_on_blitz_changed)
 	Settings.changed.connect(_on_settings_changed)
 	if OS.has_feature("web") and not music_available():
@@ -168,6 +177,7 @@ func stop_all() -> void:
 	current_family = &""
 	current_track = &""
 	_music_held = false
+	reset_voices()
 
 
 ## Fades the music out for a boss's fall and keeps it quiet until the fanfare or next battle.
@@ -238,19 +248,59 @@ func play_sfx(sfx_name: StringName) -> void:
 	var gap := min_gap_ms()
 	if now - _last_played_ms.get(sfx_name, -gap) < gap:
 		return
-	_last_played_ms[sfx_name] = now
-	var voice := _voices[_next_voice]
-	_next_voice = (_next_voice + 1) % _voices.size()
-	voice.pitch_scale = 1.0
-	voice.volume_db = -stack_duck_db()
+	var pitch := 1.0
+	var quieter := 0.0
 	if stream is AudioStreamRandomizer:
 		var variants := stream as AudioStreamRandomizer
 		var pick := pick_variant(sfx_name, variants.streams_count)
 		stream = variants.get_stream(pick)
-		voice.pitch_scale = pow(variants.random_pitch, _rng.randf_range(-1.0, 1.0))
-		voice.volume_db -= _rng.randf_range(0.0, variants.random_volume_offset_db)
+		pitch = pow(variants.random_pitch, _rng.randf_range(-1.0, 1.0))
+		quieter = _rng.randf_range(0.0, variants.random_volume_offset_db)
+	var index := take_voice(catalog.priority_of(sfx_name), int(stream.get_length() * MS_PER_SECOND / pitch), now)
+	if index < 0:
+		return # Every voice holds something that matters more.
+	_last_played_ms[sfx_name] = now
+	var voice := _voices[index]
+	voice.pitch_scale = pitch
+	voice.volume_db = -stack_duck_db() - quieter
 	voice.stream = stream
 	voice.play()
+
+
+## Every voice is free again (start-up and tests).
+func reset_voices() -> void:
+	_voice_until_ms.resize(_voices.size())
+	_voice_until_ms.fill(0)
+	_voice_priority.resize(_voices.size())
+	_voice_priority.fill(0)
+	_next_voice = 0
+
+
+## The voice an effect of this `priority` and length may use at time `now_ms`, marked as its
+## own: a finished voice (taken in turn), else the voice of an effect that matters no more,
+## least important first and nearest its end. -1 when every voice holds something that
+## matters more: the effect is skipped rather than cut one of those off.
+func take_voice(priority: int, length_ms: int, now_ms: int) -> int:
+	var count := _voices.size()
+	var pick: int = -1
+	for offset: int in count:
+		var index := (_next_voice + offset) % count
+		if _voice_until_ms[index] <= now_ms:
+			pick = index
+			break
+	if pick < 0:
+		for index: int in count:
+			if _voice_priority[index] > priority:
+				continue
+			if pick < 0 or _voice_priority[index] < _voice_priority[pick] \
+					or (_voice_priority[index] == _voice_priority[pick] and _voice_until_ms[index] < _voice_until_ms[pick]):
+				pick = index
+	if pick < 0:
+		return -1
+	_next_voice = (pick + 1) % count
+	_voice_until_ms[pick] = now_ms + maxi(0, length_ms)
+	_voice_priority[pick] = priority
+	return pick
 
 
 func _on_blitz_changed(active: bool) -> void:

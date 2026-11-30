@@ -18,6 +18,12 @@ extends Node
 ## run, measured at the current speed each frame: the next battle then starts as a boss's
 ## fanfare ends, whatever speed the player picks meanwhile.
 ##
+## Every sim event is also shown: Events.show_event carries the same events in the same order,
+## paced by BeatQueue so a cast reads before its hits (views and Audio listen there). Beats
+## shrink with the speed and under reduce motion; a blitz rush, catch-up, and a stopped driver
+## show everything at once. A boss battle's start and a boss win also wait for the queue to
+## empty before the next tick, so the view's hold is asked for before the fight moves on.
+##
 ## Blitz (unlocked by ascending): a rush to the next boss runs the ticks at blitz_speed instead
 ## of the chosen speed, then play returns to that speed for the boss. Only real time changes.
 ## Auto blitz (from the second ascension, saved with the run's settings) starts a rush by
@@ -72,6 +78,47 @@ var _last_summary: Dictionary = {}
 var _hold_left: float = 0.0
 ## A wait that ends early by the intermission still to run (hold_through).
 var _cover_left: float = 0.0
+## Paces Events.show_event (see BeatQueue).
+var _beats: BeatQueue = BeatQueue.new()
+## Ticks wait until every event so far has been shown (a boss battle's start, a boss win).
+var _wait_for_show: bool = false
+
+
+func _ready() -> void:
+	_beats.configure(Data.balance)
+	Events.sim_event.connect(_on_sim_event)
+
+
+## Hands a sim event on to be shown: now, or when the beats ahead of it have passed.
+func _on_sim_event(ev: Dictionary) -> void:
+	var scale := beat_scale()
+	if scale <= 0.0:
+		_show_all(_beats.flush())
+		Events.show_event.emit(ev)
+	elif _beats.push(ev, scale):
+		Events.show_event.emit(ev)
+
+
+## How long beats run now, against their length in the balance: 1 at 1x, less at faster speeds
+## and under reduce motion, 0 (everything shows at once) while the driver is stopped, time away
+## is caught up, or a blitz rush runs.
+func beat_scale() -> float:
+	if not running or is_catching_up() or is_blitzing():
+		return 0.0
+	var scale := 1.0 / speed_multiplier()
+	if Settings.get_bool(Settings.REDUCE_MOTION):
+		scale *= float(Data.balance.beat_reduced_pct) / IntMath.PERCENT
+	return scale
+
+
+## Events still waiting to be shown.
+func shows_pending() -> int:
+	return _beats.pending()
+
+
+func _show_all(events: Array[Dictionary]) -> void:
+	for ev: Dictionary in events:
+		Events.show_event.emit(ev)
 ## The blitz state last published through Events.blitz_changed.
 var _blitz_on: bool = false
 
@@ -89,6 +136,8 @@ func start() -> void:
 			load_run(data, Time.get_unix_time_from_system())
 	running = true
 	release_hold() # A wait left by an earlier battle screen means nothing to this one.
+	_beats.clear()
+	_wait_for_show = false
 	fit_speed()
 	EnvDirector.start()
 	if _arg_int("--offline=", 0) > 0 and not is_catching_up():
@@ -102,10 +151,13 @@ func start() -> void:
 		set_auto_blitz.call_deferred(true)
 
 
-## Stops the driver. A hold belongs to the screen that asked for it, so it ends here too.
+## Stops the driver. A hold belongs to the screen that asked for it, so it ends here too, and
+## whatever was still waiting to be shown shows at once.
 func stop() -> void:
 	running = false
 	release_hold()
+	_wait_for_show = false
+	_show_all(_beats.flush())
 
 
 ## Pauses the tick driver for `seconds` of real time (the longest pending hold wins).
@@ -377,6 +429,8 @@ func leave_run() -> void:
 	loop = null
 	_catchup_left = 0
 	release_hold()
+	_beats.clear()
+	_wait_for_show = false
 	_sync_blitz()
 	EnvDirector.reset()
 
@@ -442,6 +496,8 @@ func ascend() -> void:
 		return
 	loop.outbox.clear()
 	release_hold()
+	_wait_for_show = false
+	_show_all(_beats.flush())
 	loop.restart_battle()
 	Events.sim_event.emit(BattleEvent.make(BattleEvent.ASCEND, loop.total_ticks, shards, BattleEvent.NONE, state.ascension.count, 0))
 	if not sale.is_empty():
@@ -539,6 +595,7 @@ func _process(delta: float) -> void:
 	if not running or paused:
 		return
 	var b := Data.balance
+	_show_all(_beats.advance(delta))
 	if _catchup_left > 0:
 		var deadline := Time.get_ticks_usec() + b.offline_frame_budget_ms * USEC_PER_MS
 		while _catchup_left > 0 and Time.get_ticks_usec() < deadline:
@@ -555,6 +612,10 @@ func _process(delta: float) -> void:
 		return
 	# The rest of a hold_through() wait runs out under the intermission.
 	_cover_left = maxf(0.0, _cover_left - delta)
+	if _wait_for_show:
+		if not _beats.is_empty():
+			return
+		_wait_for_show = false
 	_auto_blitz()
 	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * tick_multiplier(), b.max_ticks_per_frame)
 	var ran: bool = false
@@ -567,8 +628,10 @@ func _process(delta: float) -> void:
 		# A boss win stops the frame (the hold may follow); so does a rush's end, so no tick
 		# after it runs at blitz speed; so does a boss battle's start, so the view can hold the
 		# fight for the boss's entrance before a blow lands.
-		if (fighting and _won_boss()) or (rushing and loop.blitz == null) or (not fighting and _boss_begins()):
+		var boss_moment := (fighting and _won_boss()) or (not fighting and _boss_begins())
+		if boss_moment or (rushing and loop.blitz == null):
 			_tick_budget = 0.0
+			_wait_for_show = boss_moment # Its events are shown before the next tick.
 			break
 	if ran:
 		_flush()

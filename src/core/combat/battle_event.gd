@@ -72,6 +72,9 @@ const BLITZ_END: StringName = &"blitz_end"
 
 const NONE: int = -1
 
+## Combat-trigger flags sit in the high bits, clear of the stage, loot, and boss flags below.
+const FLAG_CRIT: int = 1 << 12 ## A HIT that was a critical hit.
+
 const FLAG_ENEMY: int = 1 << 0
 const FLAG_BOSS: int = 1 << 1
 const FLAG_RESERVE: int = 1 << 2

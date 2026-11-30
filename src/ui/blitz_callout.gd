@@ -63,7 +63,7 @@ func _ready() -> void:
 	_chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_child(_chip)
-	Events.sim_event.connect(_on_sim_event)
+	Events.show_event.connect(_on_sim_event)
 	Events.blitz_changed.connect(sync)
 	resized.connect(_on_resized)
 

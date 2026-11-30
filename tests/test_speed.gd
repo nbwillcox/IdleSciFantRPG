@@ -568,6 +568,10 @@ func test_a_speed_change_never_cuts_the_boss_fanfare() -> void:
 			won = true
 			break
 	check(won, "the boss falls")
+	for _i: int in 200: # The win is shown a beat later; the driver waits for that.
+		if Game.shows_pending() == 0:
+			break
+		Game._process(0.01)
 	var sequence := BossDefeatFx.duration() + Audio.fanfare_length()
 	var wait := Game.hold_left() + Game.seconds_to_next_battle()
 	check(wait >= sequence and wait < sequence + 1.0, "at 1x the next battle waits out the fall and the fanfare (%.2f of %.2f s)" % [wait, sequence])

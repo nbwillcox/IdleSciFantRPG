@@ -247,4 +247,31 @@ boss_attack_sfx = &"boss_slam"
 fallback_attack_sfx = &"hit"
 skill_sfx = Array[StringName]([&"skill_sweep", &"skill", &"heal", &"", &"", &"", &"enrage", &"summon", &"shield"])
 skill_fallback_sfx = &"skill"
+sfx_priority = Dictionary[StringName, int]({
+&"boss": 3,
+&"boss_crash": 3,
+&"boss_rumble": 3,
+&"boss_burst": 3,
+&"boss_charge": 3,
+&"boss_explode": 3,
+&"artifact": 3,
+&"ascend": 3,
+&"skill": 2,
+&"skill_sweep": 2,
+&"heal": 2,
+&"shield": 2,
+&"summon": 2,
+&"enrage": 2,
+&"level_up": 2,
+&"victory": 2,
+&"wipe": 2,
+&"recruit": 2,
+&"drop_rare": 2,
+&"boss_slam": 1,
+&"ko_enemy": 1,
+&"ko_party": 1,
+&"absorb": 1,
+&"drop": 1,
+&"click": 1
+})
 boss_fanfare = ExtResource("s_boss_fanfare")

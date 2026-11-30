@@ -1,8 +1,14 @@
 extends Node
 ## Signal hub. Services publish; views subscribe. Nothing here holds state.
 
-## A sim event dictionary: {kind, tick, src, dst, value, flags}. See BattleEvent.
+## A sim event dictionary: {kind, tick, src, dst, value, flags}. See BattleEvent. Sent the
+## instant it happens; rules and tallies listen here.
 signal sim_event(ev: Dictionary)
+
+## The same events, in the same order, at the moment each is to be shown: Game paces them with
+## BeatQueue so a cast reads before its hits. Everything that draws or sounds an event listens
+## here, so picture and sound stay together.
+signal show_event(ev: Dictionary)
 
 ## ATB gauges for the current battle, indexed by combatant id. Reused array, sent once per frame.
 signal atb_updated(gauges: PackedInt32Array)

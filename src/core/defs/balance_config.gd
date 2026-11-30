@@ -166,6 +166,20 @@ extends Resource
 ## and its card arrives, so no blow lands on a boss that is not there yet. Presentation only.
 @export var boss_entrance_ms: int = 0
 @export var boss_entrance_reduced_ms: int = 0 ## The same wait under reduce motion (no warp-in to show).
+## Beats (BeatQueue): how long the showing of sim events waits so the moments that matter read.
+## Milliseconds at 1x; they shrink with the speed, and under reduce motion by beat_reduced_pct.
+## The sim never waits on them.
+@export var beat_cast_ms: int = 0 ## After a skill is called out, before its first effect lands.
+@export var beat_strike_ms: int = 0 ## Between the blows of one skill.
+@export var beat_turn_ms: int = 0 ## Between two turns that fall on top of each other.
+@export var beat_absorb_ms: int = 0 ## After a shield soaks a blow, before the damage that got through.
+@export var beat_shield_ms: int = 0 ## After a shield goes up.
+@export var beat_crit_ms: int = 0 ## After a critical hit.
+@export var beat_result_ms: int = 0 ## Before a battle's victory or wipe.
+@export var beat_max_lag_ms: int = 0 ## No event is ever shown later than this after it happened.
+@export var beat_reduced_pct: int = 0 ## Beats under reduce motion, as a percent of their length.
+@export var lunge_px: int = 0 ## An attacker steps this far toward its target as it strikes (off with reduce motion).
+@export var lunge_ms: int = 0
 @export var log_lines: int = 0
 @export var hp_warn_pct: int = 0 ## HP bar turns amber below this.
 @export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.
@@ -194,6 +208,12 @@ func validate() -> PackedStringArray:
 				problems.append("speed_unlock_ascensions must never decrease")
 	if boss_entrance_ms < 0 or boss_entrance_reduced_ms < 0 or boss_entrance_reduced_ms > boss_entrance_ms:
 		problems.append("boss entrance waits must be >= 0, the reduced one no longer than the full one")
+	for beat: int in [beat_cast_ms, beat_strike_ms, beat_turn_ms, beat_absorb_ms, beat_shield_ms, beat_crit_ms, beat_result_ms]:
+		if beat < 0 or beat > beat_max_lag_ms:
+			problems.append("beats must be >= 0 and no longer than beat_max_lag_ms")
+			break
+	if beat_reduced_pct < 0 or beat_reduced_pct > IntMath.PERCENT:
+		problems.append("beat_reduced_pct must be 0..100: reduce motion shortens beats, never lengthens them")
 	if dodge_roll_sides <= 0:
 		problems.append("dodge_roll_sides must be > 0")
 	if variance_min_pct > variance_max_pct:
