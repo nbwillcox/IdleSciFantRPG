@@ -26,10 +26,12 @@ static func xp_to_next(level: int, b: BalanceConfig) -> int:
 
 
 ## XP a victory pays before the active/reserve share.
-static func victory_xp(stage: int, is_boss: bool, b: BalanceConfig) -> int:
+static func victory_xp(stage: int, is_boss: bool, b: BalanceConfig, is_super: bool = false) -> int:
 	var xp: int = b.xp_reward_base + b.xp_reward_per_stage * stage
 	if is_boss:
 		xp = IntMath.apply_pct(xp, b.boss_xp_pct)
+	if is_super:
+		xp = IntMath.apply_pct(xp, b.super_xp_pct)
 	return xp
 
 

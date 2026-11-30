@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/chronoforge_golem.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/skills/riveted_plating.tres" id="sk_riveted_plating"]
+[ext_resource type="Resource" path="res://data/skills/piston_slam.tres" id="sk_piston_slam"]
+[ext_resource type="Resource" path="res://data/skills/overclock.tres" id="sk_overclock"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 16
+intellect = 8
+dexterity = 9
+agility = 5
+zeal = 9
+resilience = 16
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"chronoforge_golem"
+display_name = "Chronoforge Golem"
+channel = 0
+abilities = SubResource("Resource_scores")
+hp_pct = 115
+attack_pct = 90
+defense_pct = 125
+is_boss = true
+is_super = false
+min_stage = 0
+flavor_text = "The clock in its chest runs a little ahead of everyone else's."
+sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_riveted_plating"), ExtResource("sk_piston_slam"), ExtResource("sk_overclock")])

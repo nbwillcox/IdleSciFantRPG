@@ -148,6 +148,12 @@ stream_0/stream = ExtResource("s_boss_burst_1")
 stream_1/stream = ExtResource("s_boss_burst_2")
 stream_2/stream = ExtResource("s_boss_burst_3")
 
+[sub_resource type="Resource" id="Track_battle_superboss"]
+script = ExtResource("2_track")
+id = &"battle_superboss"
+family = &"superboss"
+stream_path = "res://assets/audio/music/battle_superboss.mp3"
+
 [sub_resource type="Resource" id="Track_battle_boss"]
 script = ExtResource("2_track")
 id = &"battle_boss"
@@ -204,7 +210,7 @@ stream_path = "res://assets/audio/music/arcane_2.mp3"
 
 [resource]
 script = ExtResource("1_audio")
-tracks = Array[ExtResource("2_track")]([SubResource("Track_battle_boss"), SubResource("Track_city_1"), SubResource("Track_city_2"), SubResource("Track_wilds_1"), SubResource("Track_wilds_2"), SubResource("Track_forge_1"), SubResource("Track_forge_2"), SubResource("Track_arcane_1"), SubResource("Track_arcane_2")])
+tracks = Array[ExtResource("2_track")]([SubResource("Track_battle_superboss"), SubResource("Track_battle_boss"), SubResource("Track_city_1"), SubResource("Track_city_2"), SubResource("Track_wilds_1"), SubResource("Track_wilds_2"), SubResource("Track_forge_1"), SubResource("Track_forge_2"), SubResource("Track_arcane_1"), SubResource("Track_arcane_2")])
 sfx = Dictionary[StringName, AudioStream]({
 &"gunshot": SubResource("Set_gunshot"),
 &"slash": SubResource("Set_slash"),

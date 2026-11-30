@@ -22,6 +22,7 @@ const CATALOG_PATH: String = "res://data/audio.tres"
 const MUSIC_BUS: StringName = &"Music"
 const SFX_BUS: StringName = &"SFX"
 const BOSS_FAMILY: StringName = &"boss"
+const SUPER_FAMILY: StringName = &"superboss" ## A super boss's own theme (falls back to the boss one).
 const MS_PER_SECOND: float = 1000.0
 const SILENT_DB: float = -80.0
 const MUSIC_PACK_FILE: String = "music.pck"
@@ -383,7 +384,7 @@ func _on_env_changed(env_id: StringName, _time_of_day: int, _weather: int) -> vo
 	for def: EnvironmentDef in Data.catalog.environments:
 		if def.id == env_id:
 			_env_family = def.music_family
-	if current_family != BOSS_FAMILY and _env_family != current_family and not _music_held:
+	if current_family != BOSS_FAMILY and current_family != SUPER_FAMILY and _env_family != current_family and not _music_held:
 		play_family(_env_family)
 
 
@@ -396,9 +397,12 @@ func _on_sim_event(ev: Dictionary) -> void:
 		if quiet:
 			current_track = &""
 		if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
-			if current_family != BOSS_FAMILY or quiet:
-				play_family(BOSS_FAMILY)
-		elif (current_family == BOSS_FAMILY or quiet) and _env_family != &"":
+			var family := BOSS_FAMILY
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_SUPER) and not catalog.tracks_for(SUPER_FAMILY).is_empty():
+				family = SUPER_FAMILY
+			if current_family != family or quiet:
+				play_family(family)
+		elif (current_family == BOSS_FAMILY or current_family == SUPER_FAMILY or quiet) and _env_family != &"":
 			play_family(_env_family)
 	elif kind == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
 		boss_fell()

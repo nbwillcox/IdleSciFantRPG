@@ -11,6 +11,7 @@ enum Outcome { RUNNING, VICTORY, WIPE }
 
 var stage: int = 0
 var is_boss: bool = false
+var is_super: bool = false ## A super boss leads the enemies.
 var tick: int = 0
 var outcome: Outcome = Outcome.RUNNING
 var combatants: Array[Combatant] = []
@@ -49,6 +50,8 @@ func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant]
 	atb_snapshot.fill(0)
 	combatants.append_array(party)
 	combatants.append_array(enemies)
+	for e: Combatant in enemies:
+		is_super = is_super or e.is_super
 	_emit(BattleEvent.BATTLE_START, BattleEvent.NONE, BattleEvent.NONE, stage, _boss_flag())
 	for c: Combatant in combatants:
 		_alive[c.side] += 1
@@ -255,6 +258,8 @@ func _refresh_snapshot() -> void:
 
 
 func _boss_flag() -> int:
+	if is_super:
+		return BattleEvent.FLAG_BOSS | BattleEvent.FLAG_SUPER
 	return BattleEvent.FLAG_BOSS if is_boss else 0
 
 

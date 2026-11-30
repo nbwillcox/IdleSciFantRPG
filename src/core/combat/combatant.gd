@@ -8,6 +8,7 @@ var side: DefEnums.Side = DefEnums.Side.PARTY
 var slot: int = 0 ## Position on its own side of the field.
 var def_id: StringName = &""
 var is_boss: bool = false
+var is_super: bool = false
 var level: int = 0
 var max_hp: int = 0
 var hp: int = 0

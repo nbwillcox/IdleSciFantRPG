@@ -185,6 +185,20 @@ extends Resource
 @export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.
 
 
+@export_group("Super bosses")
+## Every this many stages a super boss guards the boss stage instead (0 = none). These
+## multipliers stack on the boss ones.
+@export var super_boss_every: int = 0
+@export var super_hp_pct: int = 0
+@export var super_atk_pct: int = 0
+@export var super_def_pct: int = 0
+@export var super_gold_pct: int = 0
+@export var super_xp_pct: int = 0
+@export var super_drops: int = 1 ## A super boss always drops this many pieces.
+@export var super_min_tier: int = 0 ## Every super drop is at least this tier (best of three upgrade rolls).
+## A super boss's entrance holds the fight this long (real time) for its longer arrival.
+@export var super_entrance_ms: int = 0
+
 ## Returns a list of problems; empty means the config is usable.
 func validate() -> PackedStringArray:
 	var problems := PackedStringArray()
@@ -222,6 +236,10 @@ func validate() -> PackedStringArray:
 		problems.append("min_damage must be > 0")
 	if boss_every <= 0 or enemy_count_step_stages <= 0:
 		problems.append("boss_every and enemy_count_step_stages must be > 0")
+	if super_boss_every < 0 or (super_boss_every > 0 and boss_every > 0 and super_boss_every % boss_every != 0):
+		problems.append("super_boss_every must be 0 (off) or a multiple of boss_every")
+	if super_drops < 1:
+		problems.append("super_drops must be >= 1")
 	if regroup_victories < 0:
 		problems.append("regroup_victories must be >= 0")
 	if stage_floor > start_stage:

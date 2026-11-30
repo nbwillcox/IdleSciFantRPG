@@ -88,7 +88,7 @@ func _start_battle() -> void:
 		var unit := state.roster[state.party[slot]]
 		var def := catalog.find_unit(unit.def_id)
 		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct))
-	var enemies := StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance)
+	var enemies := StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance, state.ascension.count)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
 	_mark_regroup(battle.events[0])
 	phase = Phase.BATTLE
@@ -121,7 +121,8 @@ func _drain_battle() -> void:
 ## Each kill pays gold, even in a battle that ends in a wipe.
 func _pay_kill(ko: Dictionary) -> void:
 	var boss := BattleEvent.has_flag(ko, BattleEvent.FLAG_BOSS)
-	var gold := Economy.gold_per_kill(battle.stage, state.ascension.count, boss, balance)
+	var super_kill := BattleEvent.has_flag(ko, BattleEvent.FLAG_SUPER)
+	var gold := Economy.gold_per_kill(battle.stage, state.ascension.count, boss, balance, super_kill)
 	var gold_bonus := Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.GOLD) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.GOLD_PCT)
 	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
 	state.gold += gold
@@ -129,15 +130,16 @@ func _pay_kill(ko: Dictionary) -> void:
 	state.count(Records.GOLD, gold)
 	if boss:
 		state.count(Records.BOSSES)
-	_emit(BattleEvent.GOLD, ko[BattleEvent.KEY_SRC], ko[BattleEvent.KEY_DST], gold, BattleEvent.FLAG_BOSS if boss else 0)
+	_emit(BattleEvent.GOLD, ko[BattleEvent.KEY_SRC], ko[BattleEvent.KEY_DST], gold, (BattleEvent.FLAG_BOSS if boss else 0) | (BattleEvent.FLAG_SUPER if super_kill else 0))
 
 
 func _resolve() -> void:
 	if battle.outcome == Battle.Outcome.VICTORY:
-		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance)
+		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance, battle.is_super)
 		var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT)
 		_award_xp(IntMath.apply_pct(xp, xp_pct))
-		_roll_loot()
+		for _i: int in (balance.super_drops if battle.is_super else 1):
+			_roll_loot()
 		state.count(Records.VICTORIES)
 		state.stage.on_victory(balance)
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
@@ -147,6 +149,8 @@ func _resolve() -> void:
 		state.count(Records.WIPES)
 		state.stage.on_wipe(balance)
 	var flags := BattleEvent.FLAG_BOSS if StageState.is_boss_stage(state.stage.stage, balance) else 0
+	if flags != 0 and StageState.is_super_stage(state.stage.stage, balance) and not catalog.super_boss_enemies().is_empty():
+		flags |= BattleEvent.FLAG_SUPER
 	if state.stage.is_regrouping():
 		flags |= BattleEvent.FLAG_REGROUP
 	_emit(BattleEvent.STAGE, BattleEvent.NONE, BattleEvent.NONE, state.stage.stage, flags)
@@ -174,7 +178,7 @@ func _award_xp(amount: int) -> void:
 
 
 func _roll_loot() -> void:
-	var item := LootRoller.roll_drop(state, battle.stage, battle.is_boss, catalog, balance)
+	var item := LootRoller.roll_drop(state, battle.stage, battle.is_boss, catalog, balance, battle.is_super)
 	if item == null:
 		return
 	var flags: int = 0

@@ -1,0 +1,236 @@
+{
+  "about": "Boss roster for tools/boss_sprites/extract_boss_sprites.py. Sheets live in art/boss_sheets (4 x 2 cells, transparent background) and are never modified. Each boss row: [sheet, cell 1-8 (row by row), id, display name, flip, profile, cadence skill, reactive skill, flavor]. flip mirrors the source so the art faces right (the battle view mirrors every enemy to face the party). Sheets 03 and 06 are lower-resolution copies of 09 and 10 and are not used. Profiles set channel, stat percents and ability scores; 'pounce' and 'static_rush' profiles add that passive. Super bosses (super_bosses, one image per file in art/boss_sheets/super_NN, grid 1 x 1) use the same row shape with a list of extra reactive skills, appear every super_boss_every stages, and are cut at super_output height.",
+  "grid": {
+    "columns": 4,
+    "rows": 2
+  },
+  "output": {
+    "height": 512,
+    "padding": 0.03,
+    "max_upscale": 1.5,
+    "webp_quality": 90
+  },
+  "alpha_floor": 20,
+  "min_component_px": 60,
+  "profiles": {
+    "tank": {
+      "channel": 0,
+      "hp": 115,
+      "atk": 90,
+      "def": 125,
+      "scores": [
+        16,
+        8,
+        9,
+        5,
+        9,
+        16
+      ],
+      "passive": "riveted_plating"
+    },
+    "brute": {
+      "channel": 0,
+      "hp": 105,
+      "atk": 108,
+      "def": 100,
+      "scores": [
+        16,
+        7,
+        10,
+        8,
+        10,
+        13
+      ],
+      "passive": null
+    },
+    "stalker": {
+      "channel": 0,
+      "hp": 92,
+      "atk": 108,
+      "def": 92,
+      "scores": [
+        13,
+        7,
+        14,
+        14,
+        9,
+        9
+      ],
+      "passive": "pounce"
+    },
+    "gunner": {
+      "channel": 1,
+      "hp": 96,
+      "atk": 106,
+      "def": 96,
+      "scores": [
+        9,
+        9,
+        16,
+        11,
+        10,
+        10
+      ],
+      "passive": "static_rush"
+    },
+    "caster": {
+      "channel": 2,
+      "hp": 95,
+      "atk": 108,
+      "def": 92,
+      "scores": [
+        7,
+        16,
+        10,
+        9,
+        14,
+        9
+      ],
+      "passive": null
+    },
+    "super_melee": {
+      "channel": 0,
+      "hp": 100,
+      "atk": 100,
+      "def": 100,
+      "scores": [
+        18,
+        9,
+        12,
+        8,
+        12,
+        18
+      ],
+      "passive": "riveted_plating"
+    },
+    "super_caster": {
+      "channel": 2,
+      "hp": 95,
+      "atk": 105,
+      "def": 95,
+      "scores": [
+        9,
+        18,
+        12,
+        9,
+        16,
+        14
+      ],
+      "passive": "riveted_plating"
+    },
+    "super_ranged": {
+      "channel": 1,
+      "hp": 95,
+      "atk": 105,
+      "def": 95,
+      "scores": [
+        10,
+        10,
+        18,
+        12,
+        12,
+        14
+      ],
+      "passive": "riveted_plating"
+    }
+  },
+  "sheets": ["sheet_01", "sheet_02", "sheet_04", "sheet_05", "sheet_07", "sheet_08", "sheet_09", "sheet_10"],
+  "bosses": [
+    ["sheet_01", 1, "furnace_juggernaut", "Furnace Juggernaut", false, "tank", "piston_slam", "overclock", "Its boiler has burned since the first war and has never once been banked."],
+    ["sheet_01", 2, "borejaw_crocodile", "Borejaw Crocodile", true, "brute", "piston_cleave", "null_fury", "A tunnel-cutter that learned to hunt the crews it was built to carry."],
+    ["sheet_01", 3, "gearscythe_reaper", "Gearscythe Reaper", false, "caster", "void_sweep", "rift_call", "It harvests what the factories leave behind, and the factories leave a lot."],
+    ["sheet_01", 4, "drillwheel_brute", "Drillwheel Brute", false, "brute", "piston_slam", "bulwark_protocol", "One wheel, one drill, no brakes."],
+    ["sheet_01", 5, "cogspinner_matriarch", "Cogspinner Matriarch", false, "stalker", "shard_storm", "rift_call", "Every drone in the scrapyard hatched from her spools."],
+    ["sheet_01", 6, "kiln_crab", "Kiln Crab", false, "tank", "piston_cleave", "bulwark_protocol", "A smelter that walked off the line sideways and kept walking."],
+    ["sheet_01", 7, "brassback_ape", "Brassback Ape", false, "brute", "piston_slam", "null_fury", "The gear on its back still turns the foundry it tore free from."],
+    ["sheet_01", 8, "gearhalo_matron", "Gearhalo Matron", false, "caster", "hex_burst", "overclock", "Four hands to wind the world's clocks, and none to stop them."],
+    ["sheet_02", 1, "shardmane_wolf", "Shardmane Wolf", true, "stalker", "shard_storm", "null_fury", "The pack leader of the glass plains. Its howl cracks windows a league away."],
+    ["sheet_02", 2, "glassblade_mantis", "Glassblade Mantis", true, "stalker", "piston_cleave", "overclock", "It prays only so its blades catch the light before they fall."],
+    ["sheet_02", 3, "riftsting_scorpion", "Riftsting Scorpion", false, "brute", "piston_slam", "bulwark_protocol", "Its sting carries a little of the Rift into every wound."],
+    ["sheet_02", 4, "trifang_hydra", "Trifang Hydra", false, "caster", "void_sweep", "null_fury", "Three heads, three tempers, one appetite."],
+    ["sheet_02", 5, "crystal_stag", "Crystal Stag", false, "caster", "hex_burst", "bulwark_protocol", "Its antlers grow a new tine for every hunter that failed."],
+    ["sheet_02", 6, "tuskgrinder_boar", "Tuskgrinder Boar", true, "brute", "piston_cleave", "null_fury", "It charges first and wonders about it never."],
+    ["sheet_02", 7, "hoodlight_cobra", "Hoodlight Cobra", false, "caster", "shard_storm", "overclock", "The glow in its hood is the last lantern many travellers follow."],
+    ["sheet_02", 8, "clawcoil_centipede", "Clawcoil Centipede", true, "stalker", "piston_slam", "rift_call", "A hundred claws, and every one of them is counting."],
+    ["sheet_09", 1, "bastion_paladin", "Bastion Paladin", false, "tank", "piston_slam", "bulwark_protocol", "She swore to hold the gate. Nobody told her which side to hold it from."],
+    ["sheet_09", 2, "duskblade_duelist", "Duskblade Duelist", false, "stalker", "piston_cleave", "null_fury", "Two blades, one bow, and the duel is already over."],
+    ["sheet_09", 3, "siege_cannoneer", "Siege Cannoneer", true, "gunner", "scatter_fire", "overclock", "A walking battery that counts its shots in city blocks."],
+    ["sheet_09", 4, "prism_oracle", "Prism Oracle", false, "caster", "shard_storm", "bulwark_protocol", "Her cards have already shown how this ends."],
+    ["sheet_09", 5, "brigand_captain", "Brigand Captain", true, "gunner", "scatter_fire", "rift_call", "Every crew she ever lost still answers when she whistles."],
+    ["sheet_09", 6, "coil_witch", "Coil Witch", false, "caster", "hex_burst", "null_fury", "She wound her heart into the engine on her arm and never wound it back."],
+    ["sheet_09", 7, "lanternwarden", "Lanternwarden", false, "caster", "void_sweep", "bulwark_protocol", "Keeps the last light on the old roads, and the toll for passing."],
+    ["sheet_09", 8, "chronoforge_golem", "Chronoforge Golem", false, "tank", "piston_slam", "overclock", "The clock in its chest runs a little ahead of everyone else's."],
+    ["sheet_04", 1, "geode_titan", "Geode Titan", false, "tank", "piston_slam", "bulwark_protocol", "Crack it open and there is only more crystal, all the way down."],
+    ["sheet_04", 2, "amethyst_broodmother", "Amethyst Broodmother", false, "stalker", "shard_storm", "rift_call", "Her young hatch from the geodes she leaves in the walls."],
+    ["sheet_04", 3, "magmaheart_mammoth", "Magmaheart Mammoth", true, "tank", "piston_cleave", "overclock", "A mountain with tusks and a fire it cannot put out."],
+    ["sheet_04", 4, "prism_moth", "Prism Moth", false, "caster", "hex_burst", "null_fury", "Drawn to light, and to anything that might soon stop glowing."],
+    ["sheet_04", 5, "quartzhorn_ram", "Quartzhorn Ram", true, "brute", "piston_cleave", "bulwark_protocol", "It has never met a wall it agreed with."],
+    ["sheet_04", 6, "crystalback_tortoise", "Crystalback Tortoise", true, "tank", "void_sweep", "bulwark_protocol", "Older than the steppe it crosses, and in no hurry to cross it."],
+    ["sheet_04", 7, "spiral_nautilus", "Spiral Nautilus", true, "caster", "void_sweep", "rift_call", "It drifted out of the Riftglass Sea and forgot to go back."],
+    ["sheet_04", 8, "shardstrider", "Shardstrider", false, "stalker", "shard_storm", "overclock", "It walks on blades and fights with longer ones."],
+    ["sheet_05", 1, "hollow_shardwraith", "Hollow Shardwraith", false, "caster", "shard_storm", "null_fury", "There is nothing under the hood but cold light and patience."],
+    ["sheet_05", 2, "astrolabe_sage", "Astrolabe Sage", false, "caster", "hex_burst", "bulwark_protocol", "She charted every star, then started on the ones that are not there."],
+    ["sheet_05", 3, "marionette_frame", "Marionette Frame", false, "stalker", "piston_slam", "rift_call", "The strings were cut long ago. It dances anyway."],
+    ["sheet_05", 4, "crescent_shade", "Crescent Shade", false, "caster", "void_sweep", "null_fury", "A sliver of night that learned to swing."],
+    ["sheet_05", 5, "gyre_sentinel", "Gyre Sentinel", false, "gunner", "scatter_fire", "bulwark_protocol", "Its rings never stop turning, and neither does its aim."],
+    ["sheet_05", 6, "cinder_abbot", "Cinder Abbot", false, "caster", "hex_burst", "overclock", "He keeps the furnace-chapel lit with whatever wanders in."],
+    ["sheet_05", 7, "splinter_specter", "Splinter Specter", false, "stalker", "shard_storm", "null_fury", "Every shard of it remembers a different way to hurt."],
+    ["sheet_05", 8, "trinity_warden", "Trinity Warden", false, "caster", "void_sweep", "rift_call", "Three faces, three verdicts, all of them guilty."],
+    ["sheet_10", 1, "vatfist_brute", "Vatfist Brute", false, "brute", "piston_slam", "overclock", "Grown in a vat, armored in a hurry, angry from the start."],
+    ["sheet_10", 2, "sporecap_walker", "Sporecap Walker", false, "gunner", "scatter_fire", "rift_call", "A spore engine on legs. Breathe through your sleeve."],
+    ["sheet_10", 3, "coilwing_mantid", "Coilwing Mantid", false, "stalker", "piston_cleave", "overclock", "It carries its own lightning and spends it freely."],
+    ["sheet_10", 4, "chromefang_stalker", "Chromefang Stalker", false, "stalker", "piston_slam", "null_fury", "You hear the tail before you see the teeth. Then you hear nothing."],
+    ["sheet_10", 5, "brasshorn_beetle", "Brasshorn Beetle", true, "tank", "piston_cleave", "bulwark_protocol", "Its shell was a boiler once. It still runs hot."],
+    ["sheet_10", 6, "gnashbloom", "Gnashbloom", false, "caster", "void_sweep", "rift_call", "The garden's prize bloom. The gardener is inside it."],
+    ["sheet_10", 7, "mycelium_colossus", "Mycelium Colossus", false, "tank", "piston_slam", "bulwark_protocol", "A forest floor that stood up and walked into town."],
+    ["sheet_10", 8, "plumed_raptor", "Plumed Raptor", true, "stalker", "piston_cleave", "null_fury", "Quick, clever, and very interested in you."],
+    ["sheet_07", 1, "abyssal_diver", "Abyssal Diver", false, "brute", "piston_cleave", "overclock", "It walked up out of the trench and brought the pressure with it."],
+    ["sheet_07", 2, "corsair_queen", "Corsair Queen", false, "stalker", "piston_cleave", "rift_call", "The harbor pays her a tithe, and the tithe is everyone."],
+    ["sheet_07", 3, "dread_manta", "Dread Manta", false, "caster", "void_sweep", "null_fury", "It glides through the sky as if the sky were the deep."],
+    ["sheet_07", 4, "brass_harrier", "Brass Harrier", false, "gunner", "shard_storm", "overclock", "Its feathers are blades, and it sheds them on purpose."],
+    ["sheet_07", 5, "anchorfist_hulk", "Anchorfist Hulk", false, "tank", "piston_slam", "bulwark_protocol", "He dropped anchor in the harbor and never pulled it up."],
+    ["sheet_07", 6, "brass_kraken", "Brass Kraken", false, "brute", "void_sweep", "rift_call", "Eight arms, eight engines, one very bad mood."],
+    ["sheet_07", 7, "ironwing_griffin", "Ironwing Griffin", true, "stalker", "piston_slam", "null_fury", "Half eagle, half lion, all rivets."],
+    ["sheet_07", 8, "lighthouse_battery", "Lighthouse Battery", false, "gunner", "scatter_fire", "bulwark_protocol", "It warns ships off the rocks, and then it fires on them."],
+    ["sheet_08", 1, "coiled_wyrm", "Coiled Wyrm", true, "caster", "void_sweep", "overclock", "It sleeps in a ring around its hoard, and the hoard is the city."],
+    ["sheet_08", 2, "eclipse_orb", "Eclipse Orb", false, "gunner", "hex_burst", "bulwark_protocol", "A sealed sun with claws. Do not open."],
+    ["sheet_08", 3, "emberheart_behemoth", "Emberheart Behemoth", true, "brute", "piston_slam", "null_fury", "Its chest glows brighter the angrier it gets. It glows a lot."],
+    ["sheet_08", 4, "crystalwing_empress", "Crystalwing Empress", false, "caster", "shard_storm", "rift_call", "Her court is a swarm, and her throne is the sky."],
+    ["sheet_08", 5, "rift_chimera", "Rift Chimera", false, "brute", "void_sweep", "null_fury", "Lion, dragon, serpent, and none of them agree on anything but you."],
+    ["sheet_08", 6, "hexcore_colossus", "Hexcore Colossus", false, "tank", "piston_slam", "bulwark_protocol", "The hex in its chest holds a storm. The armor holds the hex."],
+    ["sheet_08", 7, "abyssal_squid", "Abyssal Squid", false, "caster", "hex_burst", "rift_call", "It reaches up from somewhere much deeper than the sea."],
+    ["sheet_08", 8, "shardlance_centaur", "Shardlance Centaur", true, "stalker", "piston_cleave", "overclock", "The last knight of a kingdom that was never quite there."]
+  ],
+  "super_output": {
+    "height": 640
+  },
+  "super_bosses": [
+    ["super_01", 1, "riftforged_tyrant", "Riftforged Tyrant", false, "super_melee", "piston_slam", [ "bulwark_protocol", "null_fury"],
+      "It was crowned by the Rift itself, and it has never once been asked to kneel."
+    ],
+    ["super_02", 1, "crucible_dreadnought", "Crucible Dreadnought", false, "super_ranged", "scatter_fire", [ "bulwark_protocol", "overclock"],
+      "A walking foundry with a war inside its furnace. The ground melts where it stands."
+    ],
+    ["super_03", 1, "amethyst_wyrmlord", "Amethyst Wyrmlord", true, "super_caster", "void_sweep", [ "bulwark_protocol", "null_fury"],
+      "The dragons of the steppe are its children. It ate the ones that disobeyed."
+    ],
+    ["super_04", 1, "ouroboros_engine", "Ouroboros Engine", true, "super_melee", "piston_cleave", [ "rift_call", "overclock"],
+      "It coils around a heart of stolen time, and every turn of it ends a world."
+    ],
+    ["super_05", 1, "prismatic_sovereign", "Prismatic Sovereign", false, "super_caster", "shard_storm", [ "bulwark_protocol", "null_fury"],
+      "Six hands, six crowns, one throne, and the throne is everything you can see."
+    ],
+    ["super_06", 1, "dreadwing_harbinger", "Dreadwing Harbinger", false, "super_ranged", "scatter_fire", [ "rift_call", "null_fury"],
+      "When its shadow crosses a city, the city has already lost."
+    ],
+    ["super_07", 1, "abyssal_ammonarch", "Abyssal Ammonarch", true, "super_caster", "hex_burst", [ "rift_call", "overclock"],
+      "Older than the sea it rose from. The sea is still trying to forget it."
+    ],
+    ["super_08", 1, "riftsea_leviathan", "Riftsea Leviathan", true, "super_melee", "void_sweep", [ "bulwark_protocol", "overclock"],
+      "It swims through the Rift the way whales swim through the deep, and it is always hungry."
+    ],
+    ["super_09", 1, "triarch_chimera", "Triarch Chimera", false, "super_melee", "piston_slam", [ "rift_call", "null_fury"],
+      "Three kings in one body, and all three want the same crown: yours."
+    ]
+  ]
+}

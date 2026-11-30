@@ -85,10 +85,19 @@ func boss_enemies() -> Array[EnemyDef]:
 	return _enemies_where_boss(true)
 
 
+## The super bosses (is_super), in catalog order; boss_enemies() leaves them out.
+func super_boss_enemies() -> Array[EnemyDef]:
+	var out: Array[EnemyDef] = []
+	for def: EnemyDef in enemies:
+		if def.is_super:
+			out.append(def)
+	return out
+
+
 func _enemies_where_boss(boss: bool) -> Array[EnemyDef]:
 	var out: Array[EnemyDef] = []
 	for def: EnemyDef in enemies:
-		if def.is_boss == boss:
+		if def.is_boss == boss and not def.is_super:
 			out.append(def)
 	return out
 

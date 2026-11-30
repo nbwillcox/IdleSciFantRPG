@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/trifang_hydra.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/skills/void_sweep.tres" id="sk_void_sweep"]
+[ext_resource type="Resource" path="res://data/skills/null_fury.tres" id="sk_null_fury"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 7
+intellect = 16
+dexterity = 10
+agility = 9
+zeal = 14
+resilience = 9
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"trifang_hydra"
+display_name = "Trifang Hydra"
+channel = 2
+abilities = SubResource("Resource_scores")
+hp_pct = 95
+attack_pct = 108
+defense_pct = 92
+is_boss = true
+is_super = false
+min_stage = 0
+flavor_text = "Three heads, three tempers, one appetite."
+sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_void_sweep"), ExtResource("sk_null_fury")])

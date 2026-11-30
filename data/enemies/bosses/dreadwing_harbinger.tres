@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/dreadwing_harbinger.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/skills/riveted_plating.tres" id="sk_riveted_plating"]
+[ext_resource type="Resource" path="res://data/skills/scatter_fire.tres" id="sk_scatter_fire"]
+[ext_resource type="Resource" path="res://data/skills/rift_call.tres" id="sk_rift_call"]
+[ext_resource type="Resource" path="res://data/skills/null_fury.tres" id="sk_null_fury"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 10
+intellect = 10
+dexterity = 18
+agility = 12
+zeal = 12
+resilience = 14
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"dreadwing_harbinger"
+display_name = "Dreadwing Harbinger"
+channel = 1
+abilities = SubResource("Resource_scores")
+hp_pct = 95
+attack_pct = 105
+defense_pct = 95
+is_boss = true
+is_super = true
+min_stage = 0
+flavor_text = "When its shadow crosses a city, the city has already lost."
+sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_riveted_plating"), ExtResource("sk_scatter_fire"), ExtResource("sk_rift_call"), ExtResource("sk_null_fury")])

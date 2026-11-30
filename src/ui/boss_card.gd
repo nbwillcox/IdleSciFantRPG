@@ -7,6 +7,8 @@ extends Control
 ## input and never pause the fight.
 
 const WARNING_TEXT: String = "WARNING  //  STAGE %d BOSS"
+const SUPER_WARNING_TEXT: String = "!! WARNING  //  STAGE %d  //  SUPER BOSS !!"
+const SUPER_HOLD_SHARE: float = 1.75 ## A super boss's card holds this much longer.
 const VICTORY_TAG_TEXT: String = "STAGE %d  //  BOSS DEFEATED"
 const VICTORY_TEXT: String = "VICTORY"
 const FALLEN_TEXT: String = "%s has fallen."
@@ -76,6 +78,11 @@ func is_victory() -> bool:
 	return visible and _victory
 
 
+## The card's warning line (tests).
+func warning_text() -> String:
+	return _warning.text
+
+
 func boss_name() -> String:
 	return _name.text
 
@@ -83,8 +90,8 @@ func boss_name() -> String:
 ## Shows the card for `def` on `stage`, replacing any card still on screen.
 func show_boss(def: EnemyDef, stage: int) -> void:
 	_victory = false
-	_restyle(Palette.MAGENTA, false)
-	_warning.text = WARNING_TEXT % stage
+	_restyle(Palette.AMBER if def.is_super else Palette.MAGENTA, false)
+	_warning.text = (SUPER_WARNING_TEXT if def.is_super else WARNING_TEXT) % stage
 	_name.text = def.display_name.to_upper()
 	_flavor.text = def.flavor_text
 	_flavor.visible = not def.flavor_text.is_empty()
@@ -103,7 +110,7 @@ func show_boss(def: EnemyDef, stage: int) -> void:
 	_tween.tween_property(self, "modulate:a", 1.0, IN_SECONDS)
 	if not still:
 		_tween.tween_property(_box, "position:x", home.x, IN_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_tween.chain().tween_interval(_hold_seconds)
+	_tween.chain().tween_interval(_hold_seconds * (SUPER_HOLD_SHARE if def.is_super else 1.0))
 	_tween.chain().tween_property(self, "modulate:a", 0.0, OUT_SECONDS)
 	_tween.chain().tween_callback(hide)
 

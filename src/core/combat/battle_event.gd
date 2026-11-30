@@ -83,6 +83,7 @@ const FLAG_FIRST: int = 1 << 4
 const FLAG_REGROUP: int = 1 << 5
 const FLAG_AUTO: int = 1 << 6 ## A SELL by auto-sell, as a drop landed.
 const FLAG_ASCEND: int = 1 << 7 ## A SELL made by ascending (the bag's artifacts and junk).
+const FLAG_SUPER: int = 1 << 8 ## Rides with BOSS when the boss is a super boss (every super_boss_every stages).
 
 
 static func make(kind: StringName, tick: int, src: int, dst: int, value: int, flags: int) -> Dictionary:
@@ -102,6 +103,8 @@ static func combatant_flags(c: Combatant) -> int:
 		flags |= FLAG_ENEMY
 	if c.is_boss:
 		flags |= FLAG_BOSS
+	if c.is_super:
+		flags |= FLAG_SUPER
 	return flags
 
 

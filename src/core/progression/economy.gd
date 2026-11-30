@@ -3,11 +3,14 @@ extends RefCounted
 ## Gold (the only currency) and recruit prices.
 
 
-## gold = base + per_stage x stage + per_ascension x ascensions; bosses pay boss_gold_pct.
-static func gold_per_kill(stage: int, ascensions: int, is_boss: bool, b: BalanceConfig) -> int:
+## gold = base + per_stage x stage + per_ascension x ascensions; bosses pay boss_gold_pct, super
+## bosses super_gold_pct on top.
+static func gold_per_kill(stage: int, ascensions: int, is_boss: bool, b: BalanceConfig, is_super: bool = false) -> int:
 	var gold: int = IntMath.linear_x100(b.gold_base, b.gold_per_stage_x100, stage) + b.gold_per_ascension * ascensions
 	if is_boss:
 		gold = IntMath.apply_pct(gold, b.boss_gold_pct)
+	if is_super:
+		gold = IntMath.apply_pct(gold, b.super_gold_pct)
 	return gold
 
 

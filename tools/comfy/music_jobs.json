@@ -9,6 +9,8 @@
   "seconds": 72,
   "mp3_bitrate": 96000,
   "tracks": [
+    {"id": "battle_superboss", "family": "superboss", "seed": 4903, "bpm": 96, "key": "D minor",
+     "tags": "dark heavy epic boss battle music, downtuned distorted guitars, pounding war drums, ominous low choir, deep brass stabs, menacing synth bass drones, cinematic doom, powerful and imposing, slow crushing groove, video game final boss, instrumental"},
     {"id": "battle_boss", "family": "boss", "seed": 4101, "bpm": 150, "key": "E minor",
      "tags": "high-energy synthwave boss battle theme, driving drums, pulsing bass, heroic analog synth lead, fast arpeggios, video game action music, instrumental, upbeat, bright"},
     {"id": "city_1", "family": "city", "seed": 4201, "bpm": 128, "key": "A minor",

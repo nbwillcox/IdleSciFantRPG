@@ -19,6 +19,11 @@ static func is_boss_stage(stage_number: int, b: BalanceConfig) -> bool:
 	return stage_number % b.boss_every == 0
 
 
+## A super stage (every super_boss_every): a super boss guards it, when the catalog has one.
+static func is_super_stage(stage_number: int, b: BalanceConfig) -> bool:
+	return b.super_boss_every > 0 and stage_number % b.super_boss_every == 0
+
+
 func on_victory(b: BalanceConfig) -> int:
 	if regroup_left > 0 and not is_boss_stage(stage, b):
 		regroup_left -= 1

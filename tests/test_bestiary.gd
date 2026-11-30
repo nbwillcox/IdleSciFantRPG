@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## v0.7 bestiary: stage-gated spawn tables, alternating bosses, and shields.
+## v0.7 bestiary: stage-gated spawn tables, the random boss roster, and shields.
 
 
 func test_spawn_tables_follow_min_stage() -> void:
@@ -18,15 +18,47 @@ func test_spawn_tables_follow_min_stage() -> void:
 				check(def.is_boss or def.min_stage <= stage, "%s not spawned early at %d" % [def.id, stage])
 
 
-func test_bosses_alternate_by_stage() -> void:
+func test_boss_roster_is_large_and_painted() -> void:
 	var bosses := catalog.boss_enemies()
-	check_eq(bosses.size(), 2, "two bosses")
+	check(bosses.size() >= 60, "the full boss roster is in the catalog (%d)" % bosses.size())
+	for def: EnemyDef in bosses:
+		check(def.sprite != null, "%s has art" % def.id)
+		check(not def.flavor_text.is_empty(), "%s has a flavor line" % def.id)
+		var cadence := 0
+		for skill: SkillDef in def.skills:
+			if skill.is_active():
+				cadence += 1
+		check(cadence <= 1, "%s has at most one cadence skill" % def.id)
+
+
+func test_bosses_are_random_without_repeats() -> void:
+	var bosses := catalog.boss_enemies()
 	var seen: Array[StringName] = []
-	for stage: int in [10, 20, 30, 40]:
-		var spawned := StageSpawner.spawn(stage, catalog, RngStreams.new(1), balance)
+	for n: int in bosses.size():
+		var stage := (n + 1) * balance.boss_every
+		var spawned := StageSpawner.spawn(stage, catalog, RngStreams.new(7), balance, 0)
 		check(spawned[0].is_boss, "a boss leads stage %d" % stage)
+		check(not seen.has(spawned[0].def_id), "%s not repeated before the roster is used up" % spawned[0].def_id)
 		seen.append(spawned[0].def_id)
-	check_eq(seen, [bosses[0].id, bosses[1].id, bosses[0].id, bosses[1].id] as Array[StringName], "they take turns")
+	check_eq(seen.size(), bosses.size(), "every boss met once per lap")
+	var first := StageSpawner.spawn(10, catalog, RngStreams.new(7), balance, 0)[0].def_id
+	check_eq(StageSpawner.spawn(10, catalog, RngStreams.new(7), balance, 0)[0].def_id, first, "same run, same boss (regroups, reloads)")
+	var firsts := {}
+	for seed_number: int in 20:
+		firsts[StageSpawner.spawn(10, catalog, RngStreams.new(seed_number), balance, 0)[0].def_id] = true
+	check(firsts.size() >= 8, "different runs meet different first bosses (%d)" % firsts.size())
+	var orders := {}
+	for ascension: int in 5:
+		orders[StageSpawner.boss_order(7, ascension, bosses.size())] = true
+	check_eq(orders.size(), 5, "each ascension reshuffles")
+
+
+func test_boss_pick_moves_no_spawn_roll() -> void:
+	var a := RngStreams.new(11)
+	var b := RngStreams.new(11)
+	StageSpawner.spawn(10, catalog, a, balance, 0)
+	StageSpawner.spawn(10, catalog, b, balance, 3)
+	check_eq(a.get_states(), b.get_states(), "which boss is picked never shifts the spawn stream")
 
 
 func test_shield_absorbs_before_hp() -> void:

@@ -24,6 +24,8 @@ const ENEMY_SHAPE: PackedVector2Array = [
 const OUTLINE_WIDTH: float = 3.0
 const BOSS_OUTLINE_WIDTH: float = 6.0
 const BOSS_SCALE: float = 2.5
+const SUPER_SCALE: float = 3.2 ## A super boss towers over even the bosses.
+const SUPER_UPRIGHT_SCALE: float = 2.8 ## On an upright phone, where the field is short.
 ## Boss aura: a radial glow behind the art, pulsing between these alphas over AURA_PERIOD_S.
 const AURA_ALPHA_MIN: float = 0.32
 const AURA_ALPHA_MAX: float = 0.6
@@ -58,6 +60,8 @@ var tag: String = ""
 var texture: Texture2D
 var is_enemy: bool = false
 var is_boss: bool = false
+var is_super: bool = false ## Set by BattleView: drawn at super_scale with a darker, wider aura.
+var super_scale: float = SUPER_SCALE ## BattleView lowers it on an upright phone.
 var knocked_out: bool = false
 ## A defeated boss mid-sequence: drawn at full alpha (not the KO fade) until dissolved.
 var dying: bool = false
@@ -315,7 +319,7 @@ func _draw() -> void:
 func _art_rect() -> Rect2:
 	if texture == null:
 		return Rect2(Vector2.ZERO, size)
-	var scale_factor := BOSS_SCALE if is_boss else 1.0
+	var scale_factor := (super_scale if is_super else BOSS_SCALE) if is_boss else 1.0
 	var tex_size := texture.get_size()
 	var fit := minf(size.x / tex_size.x, size.y / tex_size.y) * scale_factor
 	var draw_size := tex_size * fit
@@ -338,10 +342,12 @@ func _draw_aura(alpha: float) -> void:
 	var art := _art_rect()
 	var pulse := 0.5 if Settings.get_bool(Settings.REDUCE_MOTION) else 0.5 + 0.5 * sin(TAU * _time / AURA_PERIOD_S)
 	var color := Palette.color(Palette.MAGENTA).lerp(Color(1.0, 0.1, 0.08), 0.5)
+	if is_super:
+		color = Palette.color(Palette.MAGENTA).lerp(Color(0.5, 0.0, 0.9), 0.45)
 	color.a = lerpf(AURA_ALPHA_MIN, AURA_ALPHA_MAX, pulse) * alpha * (1.0 - _burn)
 	if color.a <= 0.0:
 		return
-	var aura_size := art.size * AURA_SIZE
+	var aura_size := art.size * AURA_SIZE * (1.25 if is_super else 1.0)
 	var center := art.get_center() + Vector2(0.0, art.size.y * 0.08)
 	draw_texture_rect(_aura(), Rect2(center - aura_size * 0.5, aura_size), false, color)
 

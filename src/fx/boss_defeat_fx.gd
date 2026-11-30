@@ -11,7 +11,12 @@ extends Control
 ## stage. Sparks and the afterglow play out after that.
 ##
 ## Draws everything itself through FxDraw (additive, full rect, never blocks input) and drives
-## the dying sprite's shader through UnitSprite.set_death. Reduce motion keeps the burn,
+## the dying sprite's shader through UnitSprite.set_death.
+##
+## A super boss (play(..., true)) gets the long version: six crashes, a slower burn and
+## dissolve, denser and larger fireballs, more rays in its own magenta and cyan, a final blast
+## half again as large, then a second blast (a ring of fireballs and another shockwave) before
+## the afterglow. Reduce motion keeps the burn,
 ## dissolve, fireballs, and light but drops the screen flashes, the jolts, the tremble, the
 ## bending shockwave, and the turning of the rays. Cosmetic only: it reads nothing from the sim.
 
@@ -69,14 +74,14 @@ const RAY_WIDTH: Vector2 = Vector2(34.0, 170.0) ## At the boss, and at the ray's
 const RAY_BURST: float = 1.8
 const RAY_BURST_FADE_S: float = 0.7
 ## Fireballs: a white core, an orange fireball in a red halo, a shock ring, and thrown sparks.
-const POOL: int = 40
+const POOL: int = 64
 const BURST_LIFE_S: float = 0.55
 const BLAST_LIFE_S: float = 0.9
 const BURST_RADIUS: Vector2 = Vector2(46.0, 82.0)
 const BLAST_RADIUS: Vector2 = Vector2(130.0, 210.0)
 const EMBERS: int = 7 ## Sparks thrown by each fireball.
 ## Loose sparks and embers (the crashes, the cut, the blast).
-const PARTICLES: int = 240
+const PARTICLES: int = 480
 const SPARK: int = 0
 const EMBER: int = 1
 const SPARK_GRAVITY: float = 900.0
@@ -88,8 +93,38 @@ const RING_COLOR: Color = Color(1.0, 0.16, 0.1)
 const EMBER_COLOR: Color = Color(1.0, 0.42, 0.12)
 const RAY_COLOR: Color = Color(1.0, 0.84, 0.6)
 const SHOCKWAVE_SHADER: Shader = preload("res://src/fx/shockwave.gdshader")
+## The super boss timeline and its scale (every size, count and reach multiplied by SUPER_SIZE).
+const SUPER_CRASH_TIMES: Array[float] = [0.0, 0.35, 0.7, 1.0, 1.3, 1.55]
+const SUPER_BURN_START_S: float = 2.0
+const SUPER_DISSOLVE_START_S: float = 2.6
+const SUPER_DISSOLVE_END_S: float = 6.2
+const SUPER_FINAL_AT_S: float = 6.6
+const SUPER_SECOND_AT_S: float = 7.3 ## The second blast.
+const SUPER_END_S: float = 8.4
+const SUPER_BURST_EVERY_S: float = 0.065
+const SUPER_SIZE: float = 1.5
+const SUPER_RAYS: int = 26
+const SUPER_FINAL_BLASTS: int = 12
+const SUPER_FINAL_SPARKS: int = 150
+const SUPER_FINAL_EMBERS: int = 70
+const SUPER_SECOND_BLASTS: int = 10
+const SUPER_RAY_COLORS: Array[Color] = [Color(1.0, 0.84, 0.6), Color(1.0, 0.3, 0.85), Color(0.35, 0.95, 1.0)]
+const SUPER_WASH_COLOR: Color = Color(0.55, 0.0, 0.35)
 
 var _sprite: UnitSprite
+var _super: bool = false
+## This run's timeline (the boss or the super boss one).
+var _crash_times: Array[float] = CRASH_TIMES
+var _burn_start: float = BURN_START_S
+var _dissolve_start: float = DISSOLVE_START_S
+var _dissolve_end: float = DISSOLVE_END_S
+var _final_at: float = FINAL_AT_S
+var _second_at: float = -1.0
+var _end: float = END_S
+var _burst_every: float = BURST_EVERY_S
+var _size: float = 1.0
+var _rays: int = RAYS
+var _second_done: bool = false
 var _time: float = -1.0
 var _clock: float = 0.0 ## Always runs while anything draws (turns the rays).
 var _crashes_done: int = 0
@@ -105,7 +140,7 @@ var _flash_alpha: float = 0.0
 var _wash: float = 0.0
 var _center := Vector2.ZERO ## The boss's middle and feet, in this control's coordinates.
 var _feet := Vector2.ZERO
-var _crash_age := PackedFloat32Array([-1.0, -1.0])
+var _crash_age := PackedFloat32Array()
 var _final_age: float = -1.0
 var _ember_carry: float = 0.0
 var _pos := PackedVector2Array()
@@ -147,8 +182,10 @@ func _ready() -> void:
 	_p_size.resize(PARTICLES)
 	_p_kind.resize(PARTICLES)
 	_p_life.fill(0.0)
-	_ray_angle.resize(RAYS)
-	_ray_length.resize(RAYS)
+	_ray_angle.resize(SUPER_RAYS)
+	_ray_length.resize(SUPER_RAYS)
+	_crash_age.resize(SUPER_CRASH_TIMES.size())
+	_crash_age.fill(-1.0)
 	_rng.randomize()
 	# The bending shockwave reads the screen behind it, so it draws under this control's light.
 	_bend_material = ShaderMaterial.new()
@@ -169,13 +206,23 @@ static func duration() -> float:
 	return END_S
 
 
+## Total length of the super boss sequence in seconds.
+static func super_duration() -> float:
+	return SUPER_END_S
+
+
+## True while the super boss version plays.
+func is_super() -> bool:
+	return _super and is_playing()
+
+
 func is_playing() -> bool:
 	return _time >= 0.0
 
 
 ## Seconds until `finished` (0 when idle).
 func time_left() -> float:
-	return maxf(0.0, END_S - _time) if is_playing() else 0.0
+	return maxf(0.0, _end - _time) if is_playing() else 0.0
 
 
 func active_explosions() -> int:
@@ -208,7 +255,7 @@ func wash_level() -> float:
 func ray_level() -> float:
 	var level := 0.0
 	if is_playing():
-		level = RAY_ALPHA * smoothstep(BURN_START_S, FINAL_AT_S, _time)
+		level = RAY_ALPHA * smoothstep(_burn_start, _final_at, _time)
 	if _final_age >= 0.0:
 		level = maxf(level, RAY_ALPHA * RAY_BURST * maxf(0.0, 1.0 - _final_age / RAY_BURST_FADE_S))
 	return level
@@ -219,13 +266,26 @@ func is_bending() -> bool:
 	return _bend.visible
 
 
-## Plays the sequence on `sprite`, replacing any sequence still running.
-func play(sprite: UnitSprite, reduce_motion: bool) -> void:
+## Plays the sequence on `sprite`, replacing any sequence still running; `super_boss` plays
+## the long super boss version.
+func play(sprite: UnitSprite, reduce_motion: bool, super_boss: bool = false) -> void:
 	_sprite = sprite
 	_reduce_motion = reduce_motion
+	_super = super_boss
+	_crash_times = SUPER_CRASH_TIMES if super_boss else CRASH_TIMES
+	_burn_start = SUPER_BURN_START_S if super_boss else BURN_START_S
+	_dissolve_start = SUPER_DISSOLVE_START_S if super_boss else DISSOLVE_START_S
+	_dissolve_end = SUPER_DISSOLVE_END_S if super_boss else DISSOLVE_END_S
+	_final_at = SUPER_FINAL_AT_S if super_boss else FINAL_AT_S
+	_second_at = SUPER_SECOND_AT_S if super_boss else -1.0
+	_end = SUPER_END_S if super_boss else END_S
+	_burst_every = SUPER_BURST_EVERY_S if super_boss else BURST_EVERY_S
+	_size = SUPER_SIZE if super_boss else 1.0
+	_rays = SUPER_RAYS if super_boss else RAYS
+	_second_done = false
 	_time = 0.0
 	_crashes_done = 0
-	_next_burst = BURN_START_S
+	_next_burst = _burn_start
 	_bursts = 0
 	_rumbled = false
 	_charged = false
@@ -237,9 +297,9 @@ func play(sprite: UnitSprite, reduce_motion: bool) -> void:
 	_crash_age.fill(-1.0)
 	_life.fill(0.0)
 	_p_life.fill(0.0)
-	for r: int in RAYS:
-		_ray_angle[r] = TAU * (r + _rng.randf_range(-0.3, 0.3)) / RAYS
-		_ray_length[r] = _rng.randf_range(RAY_LENGTH.x, RAY_LENGTH.y)
+	for r: int in _rays:
+		_ray_angle[r] = TAU * (r + _rng.randf_range(-0.3, 0.3)) / _rays
+		_ray_length[r] = _rng.randf_range(RAY_LENGTH.x, RAY_LENGTH.y) * _size
 	sprite.begin_death()
 	sprite.set_death(0.0, 0.0)
 	_track_boss()
@@ -283,36 +343,39 @@ func _advance(delta: float) -> void:
 
 func _run_timeline(delta: float) -> void:
 	_track_boss()
-	while _crashes_done < CRASH_TIMES.size() and _time >= CRASH_TIMES[_crashes_done]:
+	while _crashes_done < _crash_times.size() and _time >= _crash_times[_crashes_done]:
 		_crash()
-	var burn := clampf((_time - BURN_START_S) / BURN_RAMP_S, 0.0, 1.0)
-	var dissolve := clampf((_time - DISSOLVE_START_S) / (DISSOLVE_END_S - DISSOLVE_START_S), 0.0, 1.0)
+	var burn := clampf((_time - _burn_start) / BURN_RAMP_S, 0.0, 1.0)
+	var dissolve := clampf((_time - _dissolve_start) / (_dissolve_end - _dissolve_start), 0.0, 1.0)
 	if _sprite != null and is_instance_valid(_sprite):
-		var white := 1.0 if _crashes_done > 0 and _time - CRASH_TIMES[_crashes_done - 1] < CRASH_FLASH_S else 0.0
+		var white := 1.0 if _crashes_done > 0 and _time - _crash_times[_crashes_done - 1] < CRASH_FLASH_S else 0.0
 		_sprite.set_death(burn, dissolve)
 		_sprite.set_white(white)
-		var tremble := 0.0 if _reduce_motion or _final_done else TREMBLE_PX * burn
+		var tremble := 0.0 if _reduce_motion or _final_done else TREMBLE_PX * burn * _size
 		_sprite.set_tremble(tremble)
-	if not _rumbled and _time >= BURN_START_S:
+	if not _rumbled and _time >= _burn_start:
 		_rumbled = true
 		cue.emit(&"boss_rumble")
 	if dissolve > 0.0 and dissolve < 1.0:
 		_shed_embers(delta)
-	while _time >= _next_burst and _next_burst < FINAL_AT_S:
+	while _time >= _next_burst and _next_burst < _final_at:
 		_burst()
-		_next_burst += BURST_EVERY_S
-	if not _charged and _time >= FINAL_AT_S - CHARGE_S:
+		_next_burst += _burst_every
+	if not _charged and _time >= _final_at - CHARGE_S:
 		_charged = true
 		cue.emit(&"boss_charge")
-	if not _final_done and _time >= FINAL_AT_S:
+	if not _final_done and _time >= _final_at:
 		_final()
-	if _time < BURN_START_S:
+	if _second_at >= 0.0 and not _second_done and _time >= _second_at:
+		_second_blast()
+	var fade_from := _second_at if _second_at >= 0.0 else _final_at
+	if _time < _burn_start:
 		_wash = 0.0
-	elif _time < FINAL_AT_S:
+	elif _time < _final_at:
 		_wash = WASH_ALPHA * (0.75 + 0.25 * sin(TAU * WASH_PULSE_HZ * _time))
 	else:
-		_wash = WASH_ALPHA * clampf(1.0 - (_time - FINAL_AT_S) / WASH_FADE_S, 0.0, 1.0)
-	if _time >= END_S:
+		_wash = WASH_ALPHA * clampf(1.0 - (_time - fade_from) / WASH_FADE_S, 0.0, 1.0)
+	if _time >= _end:
 		_time = -1.0
 		_wash = 0.0
 		finished.emit()
@@ -348,7 +411,10 @@ func _step_effects(delta: float) -> void:
 
 
 func _has_leftovers() -> bool:
-	return _final_age >= 0.0 or active_explosions() > 0 or active_particles() > 0 or _crash_age[0] >= 0.0 or _crash_age[1] >= 0.0
+	for age: float in _crash_age:
+		if age >= 0.0:
+			return true
+	return _final_age >= 0.0 or active_explosions() > 0 or active_particles() > 0
 
 
 func _crash() -> void:
@@ -356,8 +422,8 @@ func _crash() -> void:
 	_crashes_done += 1
 	_screen_flash(CRASH_FLASH_S, CRASH_FLASH_ALPHA)
 	_crash_age[index] = 0.0
-	for _s: int in CRASH_SPARKS:
-		_emit_particle(SPARK, _center, Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(260.0, 900.0),
+	for _s: int in roundi(CRASH_SPARKS * _size):
+		_emit_particle(SPARK, _center, Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(260.0, 900.0) * _size,
 			_rng.randf_range(0.45, 0.9), _rng.randf_range(2.5, 5.0))
 	cue.emit(&"boss_crash")
 	jolted.emit()
@@ -365,7 +431,7 @@ func _crash() -> void:
 
 func _burst() -> void:
 	_bursts += 1
-	_spawn(_point_on_boss(), _rng.randf_range(BURST_RADIUS.x, BURST_RADIUS.y), BURST_LIFE_S)
+	_spawn(_point_on_boss(), _rng.randf_range(BURST_RADIUS.x, BURST_RADIUS.y) * _size, BURST_LIFE_S)
 	if _bursts % BURST_SOUND_EVERY == 1 and not _charged:
 		cue.emit(&"boss_burst") # Quiet while the charge swells.
 
@@ -373,16 +439,33 @@ func _burst() -> void:
 func _final() -> void:
 	_final_done = true
 	_final_age = 0.0
-	for i: int in FINAL_BLASTS:
-		var spread := Vector2(_rng.randf_range(-60.0, 60.0), _rng.randf_range(-90.0, 50.0)) * (0.0 if i == 0 else 1.0)
-		_spawn(_center + spread, _rng.randf_range(BLAST_RADIUS.x, BLAST_RADIUS.y), BLAST_LIFE_S)
-	for _s: int in FINAL_SPARKS:
+	for i: int in (SUPER_FINAL_BLASTS if _super else FINAL_BLASTS):
+		var spread := Vector2(_rng.randf_range(-60.0, 60.0), _rng.randf_range(-90.0, 50.0)) * (0.0 if i == 0 else _size)
+		_spawn(_center + spread, _rng.randf_range(BLAST_RADIUS.x, BLAST_RADIUS.y) * _size, BLAST_LIFE_S)
+	for _s: int in (SUPER_FINAL_SPARKS if _super else FINAL_SPARKS):
 		var dir := Vector2.from_angle(_rng.randf() * TAU)
-		_emit_particle(SPARK, _center + dir * 30.0, dir * _rng.randf_range(300.0, 1250.0), _rng.randf_range(0.6, 1.3), _rng.randf_range(2.5, 6.0))
-	for _e: int in FINAL_EMBERS:
+		_emit_particle(SPARK, _center + dir * 30.0, dir * _rng.randf_range(300.0, 1250.0) * _size, _rng.randf_range(0.6, 1.3), _rng.randf_range(2.5, 6.0))
+	for _e: int in (SUPER_FINAL_EMBERS if _super else FINAL_EMBERS):
 		var at := _center + Vector2(_rng.randf_range(-140.0, 140.0), _rng.randf_range(-120.0, 80.0))
 		_emit_particle(EMBER, at, Vector2(_rng.randf_range(-70.0, 70.0), _rng.randf_range(-260.0, -60.0)), _rng.randf_range(0.9, 1.6), _rng.randf_range(3.0, 7.0))
 	_screen_flash(FINAL_FLASH_S, FINAL_FLASH_ALPHA)
+	cue.emit(&"boss_explode")
+	jolted.emit()
+
+
+## The super boss's second blast: a ring of fireballs around it, sparks, a stronger flash, and a
+## second shockwave and pillar (the final blast's light starts over).
+func _second_blast() -> void:
+	_second_done = true
+	_final_age = 0.0
+	for i: int in SUPER_SECOND_BLASTS:
+		var dir := Vector2.from_angle(TAU * i / SUPER_SECOND_BLASTS + _rng.randf_range(-0.2, 0.2))
+		_spawn(_center + dir * _rng.randf_range(120.0, 260.0) * _size, _rng.randf_range(BLAST_RADIUS.x, BLAST_RADIUS.y) * _size, BLAST_LIFE_S * 1.2)
+	_spawn(_center, BLAST_RADIUS.y * _size * 1.4, BLAST_LIFE_S * 1.4)
+	for _s: int in SUPER_FINAL_SPARKS:
+		var dir := Vector2.from_angle(_rng.randf() * TAU)
+		_emit_particle(SPARK, _center + dir * 40.0, dir * _rng.randf_range(500.0, 1600.0), _rng.randf_range(0.7, 1.5), _rng.randf_range(3.0, 7.0))
+	_screen_flash(FINAL_FLASH_S * 1.4, minf(0.8, FINAL_FLASH_ALPHA * 1.5))
 	cue.emit(&"boss_explode")
 	jolted.emit()
 
@@ -465,16 +548,16 @@ func _update_bend() -> void:
 	_bend.visible = on
 	if not on:
 		return
-	var radius := SHOCK_PX * FxDraw.ease_out(su)
+	var radius := SHOCK_PX * _size * FxDraw.ease_out(su)
 	_bend_material.set_shader_parameter(&"center", _center)
 	_bend_material.set_shader_parameter(&"radius", radius)
 	_bend_material.set_shader_parameter(&"thickness", SHOCK_THICKNESS_PX + radius * 0.06)
-	_bend_material.set_shader_parameter(&"strength", SHOCK_BEND_PX * pow(1.0 - su, 1.2))
+	_bend_material.set_shader_parameter(&"strength", SHOCK_BEND_PX * _size * pow(1.0 - su, 1.2))
 
 
 func _draw() -> void:
 	if _wash > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(WASH_COLOR, _wash))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(SUPER_WASH_COLOR if _super else WASH_COLOR, _wash))
 	_draw_rays()
 	_draw_crash_rings()
 	_draw_charge()
@@ -496,10 +579,11 @@ func _draw_rays() -> void:
 		return
 	var turn := 0.0 if _reduce_motion else _clock * RAY_SPIN
 	var burst := 1.0 + (1.0 - clampf(_final_age / RAY_BURST_FADE_S, 0.0, 1.0)) * 0.6 if _final_age >= 0.0 else 1.0
-	for r: int in RAYS:
+	for r: int in _rays:
 		var shimmer := 0.65 + 0.35 * sin(_clock * 3.1 + r * 1.7)
 		var dir := Vector2.from_angle(_ray_angle[r] + turn * (1.0 if r % 2 == 0 else 0.7))
-		FxDraw.beam(self, _center + dir * 20.0, dir, _ray_length[r] * burst, RAY_WIDTH.x, RAY_WIDTH.y * burst, Color(RAY_COLOR, level * shimmer))
+		var color := SUPER_RAY_COLORS[r % SUPER_RAY_COLORS.size()] if _super else RAY_COLOR
+		FxDraw.beam(self, _center + dir * 20.0, dir, _ray_length[r] * burst, RAY_WIDTH.x, RAY_WIDTH.y * burst, Color(color, level * shimmer))
 
 
 ## Each crash throws a white shock ring and a quick bloom from the boss.
@@ -509,20 +593,20 @@ func _draw_crash_rings() -> void:
 			continue
 		var u := age / CRASH_RING_S
 		var f := 1.0 - u
-		FxDraw.ring(self, _center, 80.0 + CRASH_RING_PX * FxDraw.ease_out(u), Color(CORE_COLOR, 0.8 * f * f), 1.0, true)
-		FxDraw.ring(self, _center, 60.0 + CRASH_RING_PX * 0.6 * FxDraw.ease_out(u), Color(RAY_COLOR, 0.5 * f * f))
-		FxDraw.glow(self, _center, 320.0 * (0.6 + 0.4 * u), Color(CORE_COLOR, 0.5 * f * f * f))
+		FxDraw.ring(self, _center, 80.0 + CRASH_RING_PX * _size * FxDraw.ease_out(u), Color(CORE_COLOR, 0.8 * f * f), 1.0, true)
+		FxDraw.ring(self, _center, 60.0 + CRASH_RING_PX * 0.6 * _size * FxDraw.ease_out(u), Color(RAY_COLOR, 0.5 * f * f))
+		FxDraw.glow(self, _center, 320.0 * _size * (0.6 + 0.4 * u), Color(CORE_COLOR, 0.5 * f * f * f))
 
 
 ## Before the final blast, rings of light close in on the boss and its core swells.
 func _draw_charge() -> void:
-	if not is_playing() or _time < FINAL_AT_S - CHARGE_S or _time >= FINAL_AT_S:
+	if not is_playing() or _time < _final_at - CHARGE_S or _time >= _final_at:
 		return
-	var cu := (_time - (FINAL_AT_S - CHARGE_S)) / CHARGE_S
-	for k: int in CHARGE_RINGS:
-		var phase := fposmod(cu * 1.5 + float(k) / CHARGE_RINGS, 1.0)
-		FxDraw.ring(self, _center, lerpf(CHARGE_RING_PX, 30.0, phase), Color(RAY_COLOR, 0.75 * phase * cu))
-	FxDraw.glow(self, _center, 60.0 + 160.0 * cu, Color(CORE_COLOR, 0.3 + 0.6 * cu))
+	var cu := (_time - (_final_at - CHARGE_S)) / CHARGE_S
+	for k: int in CHARGE_RINGS * (2 if _super else 1):
+		var phase := fposmod(cu * 1.5 + float(k) / (CHARGE_RINGS * (2 if _super else 1)), 1.0)
+		FxDraw.ring(self, _center, lerpf(CHARGE_RING_PX * _size, 30.0, phase), Color(RAY_COLOR, 0.75 * phase * cu))
+	FxDraw.glow(self, _center, (60.0 + 160.0 * cu) * _size, Color(CORE_COLOR, 0.3 + 0.6 * cu))
 
 
 ## The final blast: a shockwave across the field, a ground ring, a pillar of light, an afterglow.
@@ -532,17 +616,21 @@ func _draw_final() -> void:
 	var su := clampf(_final_age / SHOCK_S, 0.0, 1.0)
 	if su < 1.0:
 		var sf := 1.0 - su
-		FxDraw.ring(self, _center, SHOCK_PX * FxDraw.ease_out(su), Color(CORE_COLOR, 0.7 * pow(sf, 1.5)), 1.0, true)
-		FxDraw.ring(self, _center, SHOCK_PX * 0.72 * FxDraw.ease_out(su), Color(FIRE_COLOR, 0.45 * sf * sf), 1.0, true)
-		FxDraw.ring(self, _feet, SHOCK_PX * 0.75 * FxDraw.ease_out(su), Color(RAY_COLOR, 0.7 * sf), 0.2)
+		var reach_px := SHOCK_PX * _size
+		FxDraw.ring(self, _center, reach_px * FxDraw.ease_out(su), Color(CORE_COLOR, 0.7 * pow(sf, 1.5)), 1.0, true)
+		FxDraw.ring(self, _center, reach_px * 0.72 * FxDraw.ease_out(su), Color(FIRE_COLOR, 0.45 * sf * sf), 1.0, true)
+		FxDraw.ring(self, _feet, reach_px * 0.75 * FxDraw.ease_out(su), Color(RAY_COLOR, 0.7 * sf), 0.2)
+		if _super:
+			FxDraw.ring(self, _center, reach_px * 0.55 * FxDraw.ease_out(su), Color(SUPER_RAY_COLORS[1], 0.5 * sf * sf), 1.0, true)
+			FxDraw.ring(self, _center, reach_px * 0.4 * FxDraw.ease_out(su), Color(SUPER_RAY_COLORS[2], 0.45 * sf * sf), 1.0, true)
 	var pu := clampf(_final_age / PILLAR_S, 0.0, 1.0)
 	if pu < 1.0:
 		var reach := PILLAR_PX * FxDraw.ease_out(pu * 3.0)
-		FxDraw.beam(self, _center + Vector2(0.0, 60.0), Vector2.UP, reach, 280.0 * (1.0 - pu * 0.5), 170.0, Color(RAY_COLOR, 0.8 * pow(1.0 - pu, 1.5)))
-		FxDraw.beam(self, _center + Vector2(0.0, 40.0), Vector2.UP, reach * 0.9, 90.0 * (1.0 - pu * 0.5), 40.0, Color(CORE_COLOR, 0.9 * (1.0 - pu) * (1.0 - pu)))
+		FxDraw.beam(self, _center + Vector2(0.0, 60.0), Vector2.UP, reach, 280.0 * _size * (1.0 - pu * 0.5), 170.0 * _size, Color(RAY_COLOR, 0.8 * pow(1.0 - pu, 1.5)))
+		FxDraw.beam(self, _center + Vector2(0.0, 40.0), Vector2.UP, reach * 0.9, 90.0 * _size * (1.0 - pu * 0.5), 40.0 * _size, Color(CORE_COLOR, 0.9 * (1.0 - pu) * (1.0 - pu)))
 	var au := clampf(_final_age / AFTERGLOW_S, 0.0, 1.0)
-	FxDraw.glow(self, _center, 280.0 * (1.0 + 0.3 * au), Color(FIRE_COLOR, 0.5 * (1.0 - au) * (1.0 - au)))
-	FxDraw.glow(self, _center, 150.0, Color(CORE_COLOR, 0.45 * pow(1.0 - au, 3.0)))
+	FxDraw.glow(self, _center, 280.0 * _size * (1.0 + 0.3 * au), Color(FIRE_COLOR, 0.5 * (1.0 - au) * (1.0 - au)))
+	FxDraw.glow(self, _center, 150.0 * _size, Color(CORE_COLOR, 0.45 * pow(1.0 - au, 3.0)))
 
 
 ## One fireball at age share `u`: the white core dies first; three lobes of fire swell apart in a

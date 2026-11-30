@@ -2,7 +2,8 @@ class_name LootRoller
 extends RefCounted
 ## Drop rolls (ARCHITECTURE.md section 3). Every battle may drop one piece; item level equals
 ## the stage. The chance of a tier above common is upgrade_base + 25 per 20 stages, capped at 100.
-## Bosses drop more often, get a bonus to that chance, and roll their tier twice.
+## Bosses drop more often, get a bonus to that chance, and roll their tier twice. A super boss
+## drops super_drops pieces, each at least super_min_tier and the best of three upgrade rolls.
 
 const NO_DROP: int = 0
 
@@ -53,10 +54,23 @@ static func make_item(def: GearDef, rarity: RarityDef, item_level: int, uid: int
 	return item
 
 
-## Rolls whether this battle drops gear and builds the piece. Returns null for no drop.
-static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Catalog, b: BalanceConfig) -> GearItem:
+## A super drop's tier: the best of three upgrade rolls, never under super_min_tier.
+static func roll_super_tier(ascensions: int, catalog: Catalog, rng: RandomNumberGenerator, b: BalanceConfig) -> int:
+	var tier := b.super_min_tier
+	for _i: int in 3:
+		tier = maxi(tier, _weighted_upgrade(ascensions, catalog, rng))
+	return tier
+
+
+## Rolls whether this battle drops gear and builds the piece. Returns null for no drop. A super
+## boss's drop (is_super) always lands; see roll_super_tier.
+static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Catalog, b: BalanceConfig, is_super: bool = false) -> GearItem:
 	var rng := state.rng.stream(RngStreams.LOOT)
-	var tier := roll_tier(stage, is_boss, state.ascension.count, catalog, rng, b, RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.RARITY_PCT))
+	var tier: int
+	if is_super:
+		tier = roll_super_tier(state.ascension.count, catalog, rng, b)
+	else:
+		tier = roll_tier(stage, is_boss, state.ascension.count, catalog, rng, b, RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.RARITY_PCT))
 	if tier == NO_DROP:
 		return null
 	var def: GearDef = catalog.gear[rng.randi_range(0, catalog.gear.size() - 1)]

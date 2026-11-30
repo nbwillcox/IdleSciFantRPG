@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/ouroboros_engine.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/skills/riveted_plating.tres" id="sk_riveted_plating"]
+[ext_resource type="Resource" path="res://data/skills/piston_cleave.tres" id="sk_piston_cleave"]
+[ext_resource type="Resource" path="res://data/skills/rift_call.tres" id="sk_rift_call"]
+[ext_resource type="Resource" path="res://data/skills/overclock.tres" id="sk_overclock"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 18
+intellect = 9
+dexterity = 12
+agility = 8
+zeal = 12
+resilience = 18
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"ouroboros_engine"
+display_name = "Ouroboros Engine"
+channel = 0
+abilities = SubResource("Resource_scores")
+hp_pct = 100
+attack_pct = 100
+defense_pct = 100
+is_boss = true
+is_super = true
+min_stage = 0
+flavor_text = "It coils around a heart of stolen time, and every turn of it ends a world."
+sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_riveted_plating"), ExtResource("sk_piston_cleave"), ExtResource("sk_rift_call"), ExtResource("sk_overclock")])

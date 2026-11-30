@@ -63,6 +63,7 @@ static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig) -
 	c.slot = slot
 	c.def_id = def.id
 	c.is_boss = def.is_boss
+	c.is_super = def.is_super
 	c.level = stage
 	c.max_hp = EnemyScaling.hp(stage, def, b)
 	c.power = EnemyScaling.attack(stage, def, b)

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/glassblade_mantis.webp" id="tex_sprite"]
+[ext_resource type="Script" path="res://src/core/defs/enemy_def.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/core/defs/ability_block.gd" id="2_ability"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/skills/pounce.tres" id="sk_pounce"]
+[ext_resource type="Resource" path="res://data/skills/piston_cleave.tres" id="sk_piston_cleave"]
+[ext_resource type="Resource" path="res://data/skills/overclock.tres" id="sk_overclock"]
+
+[sub_resource type="Resource" id="Resource_scores"]
+script = ExtResource("2_ability")
+strength = 13
+intellect = 7
+dexterity = 14
+agility = 14
+zeal = 9
+resilience = 9
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"glassblade_mantis"
+display_name = "Glassblade Mantis"
+channel = 0
+abilities = SubResource("Resource_scores")
+hp_pct = 92
+attack_pct = 108
+defense_pct = 92
+is_boss = true
+is_super = false
+min_stage = 0
+flavor_text = "It prays only so its blades catch the light before they fall."
+sprite = ExtResource("tex_sprite")
+skills = Array[ExtResource("3_skill")]([ExtResource("sk_pounce"), ExtResource("sk_piston_cleave"), ExtResource("sk_overclock")])

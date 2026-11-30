@@ -112,6 +112,8 @@ var _boss_def: EnemyDef
 var _boss_card: BossCard
 var _boss_intro_pending: bool = false
 var _defeat_fx: BossDefeatFx
+var _presence: SuperPresence
+var _super_ids: Dictionary[int, bool] = {}
 var _boss_victory_pending: bool = false
 var _info_tween: Tween
 ## The blow last shown (attacker, target, kind): a hit that follows a shield's soak of the
@@ -176,6 +178,10 @@ func _ready() -> void:
 	move_child(_skill_fx, _sparks.get_index())
 	_skill_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_skill_fx.setup(SkillFxPool.POOL)
+	_presence = SuperPresence.new()
+	_presence.name = "SuperPresence"
+	_numbers.add_sibling(_presence)
+	move_child(_presence, _sparks.get_index())
 	_defeat_fx = BossDefeatFx.new()
 	_defeat_fx.name = "BossDefeatFx"
 	_numbers.add_sibling(_defeat_fx)
@@ -398,9 +404,14 @@ func _on_sim_event(ev: Dictionary) -> void:
 			if _boss_intro_pending and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
 				_boss_intro_pending = false
 				_boss_def = Data.catalog.find_enemy(ev.get(BattleEvent.KEY_DEF, &""))
+				var super_boss := _boss_def != null and _boss_def.is_super
 				if _boss_def != null:
 					_boss_card.show_boss(_boss_def, _stage)
-				Game.hold(boss_entrance_seconds())
+				if super_boss:
+					_presence.set_active(true)
+					Audio.play_sfx(&"boss_rumble")
+					Layout.haptic(Layout.HAPTIC_STRONG)
+				Game.hold(boss_entrance_seconds(super_boss))
 			if int(ev[BattleEvent.KEY_TICK]) > 0:
 				_log.push_line("%s joins the fight." % _name(src))
 		BattleEvent.HIT:
@@ -414,8 +425,10 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_sparks.spawn(_spark_by_id.get(src, HitSparkPool.Kind.SHOT), target.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(target))
 				if _boss_ids.has(src):
 					shake_field()
+				if _super_ids.has(src):
+					_presence.impact()
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
-					_float_text(target, UiFormat.short_text(value), Palette.MAGENTA)
+					_float_text(target, UiFormat.short_text(value), Palette.MAGENTA, CALLOUT_FONT_SIZE if _super_ids.has(src) else 0)
 			_log.push_line("%s hits %s for %s." % [_name(src), _name(dst), UiFormat.short_text(value)])
 		BattleEvent.SKILL:
 			var user: UnitSlotView = _slots_by_id.get(src)
@@ -565,10 +578,15 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 		_enemy_ids[id] = true
 	if boss:
 		_boss_ids[id] = true
+	var super_boss := enemy and BattleEvent.has_flag(ev, BattleEvent.FLAG_SUPER)
+	if super_boss:
+		_super_ids[id] = true
 	var slot := slots[slot_index]
 	if boss and enemy:
 		_boss_slot = slot
 		slot.position = _boss_position()
+	slot.sprite.is_super = super_boss
+	slot.sprite.super_scale = UnitSprite.SUPER_UPRIGHT_SCALE if Layout.upright() else UnitSprite.SUPER_SCALE
 	slot.occupy(id, name_text, tag, enemy, boss, max_hp, art)
 	slot.tooltip_text = _slot_tooltip(def_id, enemy, boss, slot_index)
 	_slots_by_id[id] = slot
@@ -577,10 +595,12 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 
 
 ## How long the fight waits for a boss's entrance (its warp-in and card): shorter under reduce
-## motion, where the boss is simply there.
-func boss_entrance_seconds() -> float:
+## motion, where the boss is simply there; a super boss's arrival takes super_entrance_ms.
+func boss_entrance_seconds(super_boss: bool = false) -> float:
 	var b := Data.balance
-	return (b.boss_entrance_reduced_ms if Settings.get_bool(Settings.REDUCE_MOTION) else b.boss_entrance_ms) / MS_PER_SECOND
+	if Settings.get_bool(Settings.REDUCE_MOTION):
+		return b.boss_entrance_reduced_ms / MS_PER_SECOND
+	return (b.super_entrance_ms if super_boss else b.boss_entrance_ms) / MS_PER_SECOND
 
 
 ## Enemies warp in: drawn up from the ground behind a magenta scanline band (bosses slowly); an
@@ -681,7 +701,8 @@ func _name(id: int) -> String:
 
 ## The boss falls: its defeat sequence starts and its name and bars fade.
 func _begin_boss_defeat(slot: UnitSlotView) -> void:
-	_defeat_fx.play(slot.sprite, Settings.get_bool(Settings.REDUCE_MOTION))
+	_defeat_fx.play(slot.sprite, Settings.get_bool(Settings.REDUCE_MOTION), slot.sprite.is_super)
+	_presence.set_active(false)
 	if _info_tween != null:
 		_info_tween.kill()
 	_info_tween = create_tween()
@@ -744,6 +765,9 @@ func _process(delta: float) -> void:
 func _clear_field() -> void:
 	if _defeat_fx != null:
 		_defeat_fx.cancel()
+	if _presence != null:
+		_presence.clear()
+	_super_ids.clear()
 	if _info_tween != null:
 		_info_tween.kill()
 		_info_tween = null
