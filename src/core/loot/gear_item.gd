@@ -13,6 +13,7 @@ var main_value: int = 0
 var affix_abilities: PackedInt32Array = PackedInt32Array()
 var affix_values: PackedInt32Array = PackedInt32Array()
 var special: bool = false
+var relic: bool = false ## A mythic relic (MythicRules): permanent, never sold or discarded; def_id is its RelicDef.
 
 
 ## Whether this piece is an artifact: the flag it rolled with (its rarity's special effect),
@@ -33,11 +34,14 @@ func ability_bonus(ability: AbilityBlock.Ability) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {
+	var d := {
 		"uid": uid, "def": String(def_id), "slot": slot, "main_stat": main_stat,
 		"main_ability": main_ability, "tier": tier, "ilvl": item_level, "main": main_value,
 		"affix_abilities": Array(affix_abilities), "affix_values": Array(affix_values), "special": special,
 	}
+	if relic:
+		d["relic"] = true # Only relics carry the key, so every other saved piece keeps its shape.
+	return d
 
 
 static func from_dict(d: Dictionary) -> GearItem:
@@ -53,6 +57,7 @@ static func from_dict(d: Dictionary) -> GearItem:
 	item.affix_abilities = _ints(d["affix_abilities"])
 	item.affix_values = _ints(d["affix_values"])
 	item.special = bool(d["special"])
+	item.relic = bool(d.get("relic", false))
 	return item
 
 

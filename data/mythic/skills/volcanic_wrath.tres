@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 1
+pct = 70
+hits = 3
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 55
+hits = 1
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 10
+pct = 15
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"volcanic_wrath"
+display_name = "Volcanic Wrath"
+kind = 0
+channel = 2
+every_turns = 3
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+description = "Every 3rd turn: three lightning bolts (70%), a rain of fire (55%), and 15% of the party's armor melts."

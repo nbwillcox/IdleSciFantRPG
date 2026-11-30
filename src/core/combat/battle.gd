@@ -12,6 +12,7 @@ enum Outcome { RUNNING, VICTORY, WIPE }
 var stage: int = 0
 var is_boss: bool = false
 var is_super: bool = false ## A super boss leads the enemies.
+var is_mythic: bool = false ## A mythic boss leads the enemies (MythicRules).
 var tick: int = 0
 var outcome: Outcome = Outcome.RUNNING
 var combatants: Array[Combatant] = []
@@ -52,6 +53,7 @@ func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant]
 	combatants.append_array(enemies)
 	for e: Combatant in enemies:
 		is_super = is_super or e.is_super
+		is_mythic = is_mythic or e.is_mythic
 	_emit(BattleEvent.BATTLE_START, BattleEvent.NONE, BattleEvent.NONE, stage, _boss_flag())
 	for c: Combatant in combatants:
 		_alive[c.side] += 1
@@ -96,6 +98,10 @@ func run(max_ticks: int) -> Outcome:
 
 func _take_turn(c: Combatant) -> void:
 	c.turns += 1
+	for power: SkillDef in c.relic_powers:
+		if c.turns % power.every_turns == 0:
+			_use_skill(c, power)
+			return
 	var skill := c.active_skill
 	if skill != null and c.turns % skill.every_turns == 0 and (not skill.heals() or _most_hurt_ally(c) != null):
 		_use_skill(c, skill)
@@ -136,6 +142,14 @@ func _use_skill(user: Combatant, skill: SkillDef) -> void:
 					if target == null or is_over():
 						return
 					_strike(user, target, effect.pct)
+			SkillEffect.Kind.ATB_DRAIN:
+				_fill_living_foes(user)
+				for target: Combatant in _sweep:
+					target.atb = maxi(0, target.atb - IntMath.apply_pct(_b.atb_max, effect.pct))
+			SkillEffect.Kind.SHRED:
+				_fill_living_foes(user)
+				for target: Combatant in _sweep:
+					target.reduction -= IntMath.apply_pct(target.reduction, effect.pct)
 			SkillEffect.Kind.HEAL_LOWEST:
 				var ally := _most_hurt_ally(user)
 				if ally != null:
@@ -258,6 +272,8 @@ func _refresh_snapshot() -> void:
 
 
 func _boss_flag() -> int:
+	if is_mythic:
+		return BattleEvent.FLAG_BOSS | BattleEvent.FLAG_SUPER | BattleEvent.FLAG_MYTHIC
 	if is_super:
 		return BattleEvent.FLAG_BOSS | BattleEvent.FLAG_SUPER
 	return BattleEvent.FLAG_BOSS if is_boss else 0

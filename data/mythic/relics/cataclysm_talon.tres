@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RelicDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/relic_def.gd" id="1_relic"]
+[ext_resource type="Resource" path="res://data/mythic/skills/skyfire_cataclysm.tres" id="sk_power"]
+
+[resource]
+script = ExtResource("1_relic")
+id = &"cataclysm_talon"
+display_name = "Cataclysm Talon"
+slot = 0
+main_stat = 0
+main_ability = 0
+base_stat = 3
+stat_per_item_level_x100 = 50
+mythic_id = &"pyrathrax"
+main_bonus_pct = 300
+affix_bonus_pct = 250
+hp_pct = 0
+damage_pct = 140
+speed_pct = 0
+dodge_pct = 0
+power = ExtResource("sk_power")
+flavor_text = "A claw that remembers every fire it started."

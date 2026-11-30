@@ -5,7 +5,7 @@ extends RefCounted
 ## stage counter (new runs may start deeper and stronger through Rift Perks). Keeps the
 ## roster, environments, gold, upgrades, perks, and the ascension count. From
 ## keep_artifacts_ascensions it also keeps worn artifacts, and sells the bag's artifacts and
-## junk first (Selling.ascension_sale). The stat bonus stacks additively: 100 + bonus_pct x
+## junk first (Selling.ascension_sale). Mythic relics are always kept, worn or in the bag. The stat bonus stacks additively: 100 + bonus_pct x
 ## ascensions.
 
 
@@ -40,9 +40,14 @@ static func ascend(state: GameState, b: BalanceConfig, catalog: Catalog = null) 
 		unit.xp = 0
 		for slot: int in unit.gear.size():
 			var worn: GearItem = unit.gear[slot]
-			if not (keep and worn != null and worn.special):
-				unit.gear[slot] = null
-	state.inventory.items.clear()
+			if worn != null and (worn.relic or (keep and worn.special)):
+				continue
+			unit.gear[slot] = null
+	var relics: Array[GearItem] = []
+	for item: GearItem in state.inventory.items:
+		if item.relic:
+			relics.append(item)
+	state.inventory.items = relics
 	state.stage.stage = start_stage
 	state.stage.regroup_left = 0
 	state.run_start_stage = start_stage

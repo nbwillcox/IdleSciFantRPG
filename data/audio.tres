@@ -251,7 +251,7 @@ party_attack_sfx = Array[StringName]([&"slash", &"gunshot", &"spell"])
 enemy_attack_sfx = Array[StringName]([&"enemy_strike", &"enemy_zap", &"enemy_hex"])
 boss_attack_sfx = &"boss_slam"
 fallback_attack_sfx = &"hit"
-skill_sfx = Array[StringName]([&"skill_sweep", &"skill", &"heal", &"", &"", &"", &"enrage", &"summon", &"shield"])
+skill_sfx = Array[StringName]([&"skill_sweep", &"skill", &"heal", &"", &"", &"", &"enrage", &"summon", &"shield", &"skill_sweep", &"skill"])
 skill_fallback_sfx = &"skill"
 sfx_priority = Dictionary[StringName, int]({
 &"boss": 3,

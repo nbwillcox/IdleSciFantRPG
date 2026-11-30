@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 8
+pct = 25
+hits = 1
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 90
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"magma_heart"
+display_name = "Magma Heart"
+kind = 0
+channel = 2
+every_turns = 0
+hp_below_pct = 40
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+description = "Once, below 40% HP: its ruby heart erupts. A shield of 25% max HP, and lava over the whole party (90%)."

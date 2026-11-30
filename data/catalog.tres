@@ -172,6 +172,7 @@
 [ext_resource type="Resource" path="res://data/enemies/bosses/abyssal_ammonarch.tres" id="eb_abyssal_ammonarch"]
 [ext_resource type="Resource" path="res://data/enemies/bosses/riftsea_leviathan.tres" id="eb_riftsea_leviathan"]
 [ext_resource type="Resource" path="res://data/enemies/bosses/triarch_chimera.tres" id="eb_triarch_chimera"]
+[ext_resource type="Resource" path="res://data/mythic/roster.tres" id="mythic_roster"]
 
 [resource]
 script = ExtResource("1_catalog")
@@ -181,6 +182,7 @@ basic_attack = ExtResource("s_basic")
 skills = Array[ExtResource("8_skill")]([ExtResource("sk_cleave"), ExtResource("sk_bulwark"), ExtResource("sk_twin_shot"), ExtResource("sk_quickdraw"), ExtResource("sk_mending_pulse"), ExtResource("sk_attunement")])
 gear = Array[ExtResource("4_gear")]([ExtResource("g_arc_blade"), ExtResource("g_sigil_revolver"), ExtResource("g_ward_staff"), ExtResource("g_rivet_maul"), ExtResource("g_plated_coat"), ExtResource("g_rune_harness"), ExtResource("g_brass_cuirass"), ExtResource("g_ion_weave"), ExtResource("g_ember_sigil"), ExtResource("g_mind_prism"), ExtResource("g_focus_lens"), ExtResource("g_ion_band"), ExtResource("g_clockwork_charm"), ExtResource("g_ward_ring")])
 rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource("r_good"), ExtResource("r_rare"), ExtResource("r_majestic"), ExtResource("r_legendary"), ExtResource("r_glowing")])
+mythic_roster = ExtResource("mythic_roster")
 ascension_lore = PackedStringArray("The rift opens a door you did not knock on. Step through, and the road behind you folds away.", "The second crossing is quieter. Your crew wakes stronger, with old scars and no memory of the wounds.", "The third crossing tastes of copper and ozone. The old maps stop matching the stars.", "You have done this before. The rift has started to recognize you.", "Past the fifth door, time keeps its own books, and it keeps them in your favor.", "Again. Stronger. The rift bends a little further every time you push.")
 environments = Array[ExtResource("6_env")]([ExtResource("v_neon_harbor"), ExtResource("v_crystal_steppe"), ExtResource("v_orbital_foundry"), ExtResource("v_rune_observatory"), ExtResource("v_skyrail_district"), ExtResource("v_aurora_wastes"), ExtResource("v_clockwork_canyon"), ExtResource("v_riftglass_sea")])
 upgrades = Array[ExtResource("7_upgrade")]([ExtResource("up_reinforced_plating"), ExtResource("up_overcharge_cells"), ExtResource("up_bounty_contracts"), ExtResource("up_tactical_archive")])

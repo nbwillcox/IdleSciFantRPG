@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MythicDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/mythic_def.gd" id="1_mythic"]
+[ext_resource type="Script" path="res://src/core/mythic/relic_def.gd" id="2_relic"]
+[ext_resource type="Resource" path="res://data/enemies/mythic/pyrathrax.tres" id="enemy"]
+[ext_resource type="Resource" path="res://data/mythic/relics/cataclysm_talon.tres" id="r_cataclysm_talon"]
+[ext_resource type="Resource" path="res://data/mythic/relics/rubyheart_aegis.tres" id="r_rubyheart_aegis"]
+[ext_resource type="Resource" path="res://data/mythic/relics/emberwing_pinion.tres" id="r_emberwing_pinion"]
+
+[resource]
+script = ExtResource("1_mythic")
+id = &"pyrathrax"
+enemy = ExtResource("enemy")
+title = "The Ruby Cataclysm"
+relics = Array[ExtResource("2_relic")]([ExtResource("r_cataclysm_talon"), ExtResource("r_rubyheart_aegis"), ExtResource("r_emberwing_pinion")])
+fight_turns = 15
+hit_hp_pct = 10
+speed_pct = 150
+armor_pct = 30
+dodge_pct = 20
+shards = 25
+lore = "A machine built to hold a volcano's heart. The heart won."

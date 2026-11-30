@@ -3,6 +3,7 @@ extends RefCounted
 ## What a unit's equipped gear adds, and the item scores auto-equip compares.
 
 const NO_CHANNEL: int = -1
+const RELIC_SCORE: int = 1000000 ## A mythic relic outscores anything else for its slot.
 
 
 class Totals:
@@ -52,6 +53,8 @@ static func _score(item: GearItem, channel_ability: int, b: BalanceConfig) -> in
 		score += item.affix_values[i] * _ability_pct(item.affix_abilities[i], channel_ability, b)
 	if item.special:
 		score += b.score_special * IntMath.PERCENT
+	if item.relic:
+		score += RELIC_SCORE * IntMath.PERCENT
 	return IntMath.floor_div(score, IntMath.PERCENT)
 
 

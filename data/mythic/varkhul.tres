@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MythicDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/mythic_def.gd" id="1_mythic"]
+[ext_resource type="Script" path="res://src/core/mythic/relic_def.gd" id="2_relic"]
+[ext_resource type="Resource" path="res://data/enemies/mythic/varkhul.tres" id="enemy"]
+[ext_resource type="Resource" path="res://data/mythic/relics/stormantler_glaive.tres" id="r_stormantler_glaive"]
+[ext_resource type="Resource" path="res://data/mythic/relics/tempest_mane_mantle.tres" id="r_tempest_mane_mantle"]
+[ext_resource type="Resource" path="res://data/mythic/relics/broken_fetter.tres" id="r_broken_fetter"]
+
+[resource]
+script = ExtResource("1_mythic")
+id = &"varkhul"
+enemy = ExtResource("enemy")
+title = "The Unchained Tempest"
+relics = Array[ExtResource("2_relic")]([ExtResource("r_stormantler_glaive"), ExtResource("r_tempest_mane_mantle"), ExtResource("r_broken_fetter")])
+fight_turns = 16
+hit_hp_pct = 10
+speed_pct = 165
+armor_pct = 32
+dodge_pct = 20
+shards = 25
+lore = "It was chained beneath the world to keep the storms asleep. The chain is broken."

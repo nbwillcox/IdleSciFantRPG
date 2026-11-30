@@ -39,6 +39,8 @@ const TABS: Array[Dictionary] = [
 		"blurb": "Other art made for the game."},
 ]
 
+const MYTHIC_ORDER: int = 1000000 ## Mythic bosses and relics list after everything else in their tabs.
+
 ## Tab for images no definition points at, by folder (first matching prefix wins).
 const FOLDER_TABS: Array[Array] = [
 	["res://assets/sprites/units/", HEROES],
@@ -130,6 +132,21 @@ static func _catalog_items(catalog: Catalog) -> Dictionary[String, Dictionary]:
 		if ResourceLoader.exists(art):
 			out[art] = _item(art, GEAR, gear.display_name, [_slot(gear.slot)], [], "",
 				gear.slot * catalog.gear.size() + i)
+	if catalog.mythic_roster != null:
+		var mythics := catalog.mythic_roster.mythics
+		for i: int in mythics.size():
+			var mythic: MythicDef = mythics[i]
+			var def := mythic.enemy
+			if def.sprite != null:
+				out[def.sprite.resource_path] = _item(def.sprite.resource_path, BOSSES, def.display_name,
+					["Mythic", mythic.title, _channel(def.channel)], _skill_names(def.skills), mythic.lore,
+					MYTHIC_ORDER + i)
+			for j: int in mythic.relics.size():
+				var relic: RelicDef = mythic.relics[j]
+				var icon := GearArt.path(relic.id)
+				if ResourceLoader.exists(icon):
+					out[icon] = _item(icon, GEAR, relic.display_name, ["Mythic relic", _slot(relic.slot), relic.power.display_name],
+						[], relic.flavor_text, MYTHIC_ORDER + i * mythic.relics.size() + j)
 	return out
 
 

@@ -2,7 +2,7 @@ class_name Selling
 extends RefCounted
 ## Selling from the bag (ARCHITECTURE.md section 3). A bag piece is junk when it would not
 ## improve any roster unit, by the same score auto-equip uses. Artifacts are never junk; they
-## sell on their own button, and their rarity's sell_pct makes them worth about 10x anything else.
+## sell on their own button (mythic relics never sell), and their rarity's sell_pct makes them worth about 10x anything else.
 ## Price: (sell_base + sell_per_item_level x item level) x the rarity's sell_pct.
 ## From auto_sell_ascensions the player can have junk and bag artifacts sell as they drop
 ## (StageLoop, after auto-equip has taken any upgrade). From keep_artifacts_ascensions,
@@ -43,7 +43,7 @@ static func junk_value(state: GameState, catalog: Catalog, b: BalanceConfig) -> 
 static func artifacts(state: GameState) -> Array[GearItem]:
 	var out: Array[GearItem] = []
 	for item: GearItem in state.inventory.items:
-		if item.special:
+		if item.special and not item.relic:
 			out.append(item)
 	return out
 
@@ -65,6 +65,8 @@ static func ascension_sale(state: GameState, catalog: Catalog, b: BalanceConfig)
 	if not keeps_artifacts(state, b):
 		return out
 	for item: GearItem in state.inventory.items:
+		if item.relic:
+			continue
 		if item.special or is_junk(state, item, catalog, b):
 			out.append(item)
 	return out

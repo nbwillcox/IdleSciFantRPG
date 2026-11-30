@@ -1,0 +1,212 @@
+class_name MythicRules
+extends RefCounted
+## Mythic bosses (MythicDef, two of them, ever). From roster.min_ascensions ascensions, every
+## ordinary (non-boss) battle has an odds_per_mille in 1000 chance to be broken into by one of
+## them. The roll comes from its own generator, seeded by the run seed and how many battles
+## the save has fought, so it needs no save data, moves no other roll, and a reload or a
+## party change meets the same answer.
+##
+## Every relic the player owns makes both of them tougher still (roster vengeance_*_pct).
+## A mythic stands alone and is sized against the party it meets (empower), before their relics
+## (so relics are an edge against it, not a reason for it to grow). Turns, not ticks, are the
+## measure, so the fight feels the same at level 20 and level 500: its HP lasts fight_turns
+## turns of every member's basic attack against its armor (armor_pct of their average raw
+## attack); it takes speed_pct turns for every 100 of an average member's; a hit takes
+## hit_hp_pct of an average member's HP through their armor. Nobody gets more than one turn
+## a tick, so speed it cannot use is added to its damage instead. Its EnemyDef is a super
+## boss, so it brings the super presence, theme, rewards (gold, XP, drops) and the long
+## defeat with it.
+##
+## A kill drops a relic (RelicDef) of that mythic the player does not own yet and pays Rift
+## Shards. Relics are permanent: ascension keeps them wherever they are, nothing sells or
+## discards them, and they re-level to the deepest stage ever reached (relevel).
+
+## Dev arg --mythic=<id>: the next ordinary battle meets this mythic. Never saved.
+static var forced: StringName = &""
+
+
+## Which mythic breaks into the battle that is starting, or null.
+static func roll(state: GameState, catalog: Catalog, b: BalanceConfig) -> MythicDef:
+	var roster := catalog.mythic_roster
+	if roster == null or roster.mythics.is_empty():
+		return null
+	if StageState.is_boss_stage(state.stage.stage, b):
+		return null
+	if forced != &"":
+		var wanted := roster_find(catalog, forced)
+		forced = &""
+		if wanted != null:
+			return wanted
+	if state.ascension.count < roster.min_ascensions:
+		return null
+	var rng := _battle_rng(state)
+	if rng.randi_range(0, 999) >= roster.odds_per_mille:
+		return null
+	return roster.mythics[rng.randi_range(0, roster.mythics.size() - 1)]
+
+
+## The mythic with this id (or whose enemy has it), or null.
+static func roster_find(catalog: Catalog, id: StringName) -> MythicDef:
+	if catalog.mythic_roster == null:
+		return null
+	for mythic: MythicDef in catalog.mythic_roster.mythics:
+		if mythic.id == id or mythic.enemy.id == id:
+			return mythic
+	return null
+
+
+## The relic def with this gear id, or null.
+static func find_relic(catalog: Catalog, id: StringName) -> RelicDef:
+	if catalog.mythic_roster == null:
+		return null
+	for mythic: MythicDef in catalog.mythic_roster.mythics:
+		var relic := mythic.find_relic(id)
+		if relic != null:
+			return relic
+	return null
+
+
+## The battle's one enemy: the mythic, built at `stage` and sized against `party` (call before
+## apply_relics).
+## `relics` (the player's owned relic count) adds the roster's vengeance on top.
+static func spawn(mythic: MythicDef, party: Array[Combatant], stage: int, b: BalanceConfig, relics: int = 0,
+		roster: MythicRoster = null) -> Combatant:
+	var c := CombatantFactory.from_enemy(0, mythic.enemy, stage, b)
+	c.is_mythic = true
+	empower(c, mythic, party, b)
+	if roster != null and relics > 0:
+		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + roster.vengeance_hp_pct * relics)
+		c.hp = c.max_hp
+		c.power = IntMath.apply_pct(c.power, IntMath.PERCENT + roster.vengeance_damage_pct * relics)
+	return c
+
+
+## Sizes a mythic against the party it meets (see the class notes). Integer math only.
+static func empower(c: Combatant, mythic: MythicDef, party: Array[Combatant], b: BalanceConfig) -> void:
+	if party.is_empty():
+		return
+	var n := party.size()
+	var raw_sum: int = 0
+	var hp_sum: int = 0
+	var red_sum: int = 0
+	var fill_sum: int = 0
+	for p: Combatant in party:
+		raw_sum += HitResolver.raw_attack(p)
+		hp_sum += p.max_hp
+		red_sum += p.reduction
+		fill_sum += mini(p.atb_fill, b.atb_max)
+	c.reduction = IntMath.apply_pct(raw_sum / n, mythic.armor_pct)
+	var per_round: int = 0 # One basic attack from every member, through its armor.
+	for p: Combatant in party:
+		per_round += maxi(b.min_damage, HitResolver.raw_attack(p) - c.reduction)
+	c.max_hp = maxi(c.max_hp, per_round * mythic.fight_turns)
+	c.hp = c.max_hp
+	c.shield = 0
+	var wanted_fill := maxi(1, IntMath.apply_pct(fill_sum / n, mythic.speed_pct))
+	c.atb_fill = mini(wanted_fill, b.atb_max)
+	var overflow_pct := wanted_fill * IntMath.PERCENT / c.atb_fill
+	var per_hit := IntMath.apply_pct(IntMath.apply_pct(hp_sum / n, mythic.hit_hp_pct), overflow_pct) + red_sum / n
+	c.power = maxi(1, per_hit - c.channel_mod - c.gear_power)
+	c.damage_pct = IntMath.PERCENT
+	c.dodge_pct = mythic.dodge_pct
+
+
+## The relic a kill of `mythic` drops (built at the deepest stage reached), or null when the
+## player already owns all of its relics.
+static func drop(state: GameState, mythic: MythicDef, catalog: Catalog, b: BalanceConfig) -> GearItem:
+	var missing: Array[RelicDef] = []
+	for relic: RelicDef in mythic.relics:
+		if not owns(state, relic.id):
+			missing.append(relic)
+	if missing.is_empty():
+		return null
+	var rng := _battle_rng(state)
+	rng.randi() # Past the encounter roll's draws.
+	var relic := missing[rng.randi_range(0, missing.size() - 1)]
+	var item := make_relic(relic, maxi(state.best_stage, state.stage.stage), state.next_item_uid, catalog, b)
+	state.next_item_uid += 1
+	return item
+
+
+## A relic piece at item level `level`: a glowing piece of its base, main stat x main_bonus_pct
+## and every bonus stat x affix_bonus_pct. Its bonus stats are picked by its uid, so
+## re-levelling keeps the same ones.
+static func make_relic(relic: RelicDef, level: int, uid: int, catalog: Catalog, b: BalanceConfig) -> GearItem:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ("relic:%s:%d" % [relic.id, uid]).hash()
+	var item := LootRoller.make_item(relic, catalog.rarities[catalog.rarities.size() - 1], maxi(1, level), uid, rng, b)
+	item.main_value = IntMath.apply_pct(item.main_value, relic.main_bonus_pct)
+	for i: int in item.affix_values.size():
+		item.affix_values[i] = IntMath.apply_pct(item.affix_values[i], relic.affix_bonus_pct)
+	item.special = true
+	item.relic = true
+	return item
+
+
+## Every relic piece the player has, worn or in the bag.
+static func owned_relics(state: GameState) -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	for unit: Unit in state.roster:
+		for item: GearItem in unit.gear:
+			if item != null and item.relic:
+				out.append(item)
+	for item: GearItem in state.inventory.items:
+		if item.relic:
+			out.append(item)
+	return out
+
+
+static func owns(state: GameState, relic_id: StringName) -> bool:
+	for item: GearItem in owned_relics(state):
+		if item.def_id == relic_id:
+			return true
+	return false
+
+
+## Raises every relic below the deepest stage ever reached to it. Returns how many changed.
+static func relevel(state: GameState, catalog: Catalog, b: BalanceConfig) -> int:
+	var changed: int = 0
+	for item: GearItem in owned_relics(state):
+		if item.item_level >= state.best_stage:
+			continue
+		var relic := find_relic(catalog, item.def_id)
+		if relic == null:
+			continue
+		var fresh := make_relic(relic, state.best_stage, item.uid, catalog, b)
+		item.item_level = fresh.item_level
+		item.main_value = fresh.main_value
+		item.affix_abilities = fresh.affix_abilities
+		item.affix_values = fresh.affix_values
+		changed += 1
+	return changed
+
+
+## Adds the bonuses and powers a unit's worn relics give to its battle combatant.
+static func apply_relics(c: Combatant, unit: Unit, catalog: Catalog) -> void:
+	var hp_pct: int = 0
+	var damage_pct: int = 0
+	var speed_pct: int = 0
+	for item: GearItem in unit.gear:
+		if item == null or not item.relic:
+			continue
+		var relic := find_relic(catalog, item.def_id)
+		if relic == null:
+			continue
+		hp_pct += relic.hp_pct
+		damage_pct += relic.damage_pct
+		speed_pct += relic.speed_pct
+		c.dodge_pct += relic.dodge_pct
+		if relic.power != null and not c.relic_powers.has(relic.power):
+			c.relic_powers.append(relic.power)
+	if hp_pct != 0:
+		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_pct)
+		c.hp = c.max_hp
+	c.damage_pct += damage_pct
+	c.atb_fill = IntMath.apply_pct(c.atb_fill, IntMath.PERCENT + speed_pct)
+
+
+static func _battle_rng(state: GameState) -> RandomNumberGenerator:
+	var battles: int = state.records.get(Records.VICTORIES, 0) + state.records.get(Records.WIPES, 0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ("%d:mythic:%d" % [state.seed_value, battles]).hash()
+	return rng

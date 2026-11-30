@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MythicRoster" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/mythic_roster.gd" id="1_roster"]
+[ext_resource type="Script" path="res://src/core/mythic/mythic_def.gd" id="2_mythic"]
+[ext_resource type="Resource" path="res://data/mythic/varkhul.tres" id="m_varkhul"]
+[ext_resource type="Resource" path="res://data/mythic/pyrathrax.tres" id="m_pyrathrax"]
+
+[resource]
+script = ExtResource("1_roster")
+min_ascensions = 10
+odds_per_mille = 1
+vengeance_hp_pct = 80
+vengeance_damage_pct = 12
+mythics = Array[ExtResource("2_mythic")]([ExtResource("m_varkhul"), ExtResource("m_pyrathrax")])

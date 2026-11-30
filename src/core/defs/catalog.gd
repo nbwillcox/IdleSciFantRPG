@@ -12,6 +12,7 @@ extends Resource
 @export var environments: Array[EnvironmentDef] = []
 @export var upgrades: Array[UpgradeDef] = [] ## Permanent upgrade tracks, in menu order.
 @export var perks: Array[RiftPerkDef] = [] ## Rift Perks bought with shards, in menu order.
+@export var mythic_roster: MythicRoster ## The two mythic bosses, their relics and powers (MythicRules).
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
 
 
@@ -30,7 +31,7 @@ func find_gear(id: StringName) -> GearDef:
 	for def: GearDef in gear:
 		if def.id == id:
 			return def
-	return null
+	return MythicRules.find_relic(self, id)
 
 
 func find_unit(id: StringName) -> UnitDef:
@@ -44,6 +45,14 @@ func find_skill(id: StringName) -> SkillDef:
 	for def: SkillDef in skills + enemy_skills:
 		if def.id == id:
 			return def
+	if mythic_roster != null:
+		for mythic: MythicDef in mythic_roster.mythics:
+			for skill: SkillDef in mythic.enemy.skills:
+				if skill.id == id:
+					return skill
+			for relic: RelicDef in mythic.relics:
+				if relic.power != null and relic.power.id == id:
+					return relic.power
 	return null
 
 
@@ -65,7 +74,8 @@ func find_enemy(id: StringName) -> EnemyDef:
 	for def: EnemyDef in enemies:
 		if def.id == id:
 			return def
-	return null
+	var mythic := MythicRules.roster_find(self, id)
+	return mythic.enemy if mythic != null else null
 
 
 func regular_enemies() -> Array[EnemyDef]:

@@ -48,13 +48,15 @@ const BLITZ_ARG: String = "--blitz"
 const AUTO_BLITZ_ARG: String = "--auto-blitz"
 const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
+const MYTHIC_ARG: String = "--mythic=" ## The first battle meets this mythic boss (varkhul, pyrathrax).
+const RELICS_ARG: String = "--relics=" ## Unit 0 wears the first relics of the mythic roster (1-6, by roster order).
 ## A hold_through() wait ends once it is within this of the intermission still to run.
 const COVER_SLACK_S: float = 0.02
 const USEC_PER_MS: int = 1000
 const SECONDS_PER_HOUR: int = 3600
 const SPEED_LOCK_TEXT: String = "%dx unlocks at Ascension %d."
 const DEV_ARGS: Array[String] = [SEED_ARG, PARTY_ARG, STAGE_ARG, LEVEL_ARG, GOLD_ARG, REGROUP_ARG, NEW_ARG, ARTIFACTS_ARG, ASCENSIONS_ARG, BLITZ_ARG, AUTO_BLITZ_ARG,
-	SHARDS_ARG, PERKS_ARG]
+	SHARDS_ARG, PERKS_ARG, MYTHIC_ARG, RELICS_ARG]
 
 var state: GameState
 var loop: StageLoop
@@ -725,6 +727,8 @@ func _new_run() -> void:
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))
 	_add_dev_artifacts(_arg_int(ARTIFACTS_ARG, 0))
+	_add_dev_relics(_arg_int(RELICS_ARG, 0))
+	MythicRules.forced = StringName(dev_arg(MYTHIC_ARG))
 	loop = StageLoop.new(b, Data.catalog, state)
 
 
@@ -745,6 +749,23 @@ func _add_dev_artifacts(count: int) -> void:
 		state.next_item_uid += 1
 		state.inventory.add(item, Data.balance.inventory_max, Data.balance)
 		if i == 0:
+			EquipRules.equip(state, 0, item.uid)
+
+
+## Dev-only: the first `count` relics of the mythic roster, worn by unit 0 where its slot is
+## free and otherwise in the bag.
+func _add_dev_relics(count: int) -> void:
+	var roster := Data.catalog.mythic_roster
+	if roster == null:
+		return
+	var relics: Array[RelicDef] = []
+	for mythic: MythicDef in roster.mythics:
+		relics.append_array(mythic.relics)
+	for i: int in mini(count, relics.size()):
+		var item := MythicRules.make_relic(relics[i], state.best_stage, state.next_item_uid, Data.catalog, Data.balance)
+		state.next_item_uid += 1
+		state.inventory.items.append(item)
+		if state.roster[0].gear[item.slot] == null or not state.roster[0].gear[item.slot].relic:
 			EquipRules.equip(state, 0, item.uid)
 
 

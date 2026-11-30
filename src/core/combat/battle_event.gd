@@ -69,6 +69,7 @@ const UNLOCK: StringName = &"unlock"
 const SELL: StringName = &"sell"
 const BLITZ: StringName = &"blitz"
 const BLITZ_END: StringName = &"blitz_end"
+const MYTHIC_SHARDS: StringName = &"mythic_shards" ## A mythic kill paid `value` Rift Shards.
 
 const NONE: int = -1
 
@@ -84,6 +85,7 @@ const FLAG_REGROUP: int = 1 << 5
 const FLAG_AUTO: int = 1 << 6 ## A SELL by auto-sell, as a drop landed.
 const FLAG_ASCEND: int = 1 << 7 ## A SELL made by ascending (the bag's artifacts and junk).
 const FLAG_SUPER: int = 1 << 8 ## Rides with BOSS when the boss is a super boss (every super_boss_every stages).
+const FLAG_MYTHIC: int = 1 << 16 ## Rides with BOSS and SUPER when a mythic boss (MythicRules) leads the enemies.
 
 
 static func make(kind: StringName, tick: int, src: int, dst: int, value: int, flags: int) -> Dictionary:
@@ -105,6 +107,8 @@ static func combatant_flags(c: Combatant) -> int:
 		flags |= FLAG_BOSS
 	if c.is_super:
 		flags |= FLAG_SUPER
+	if c.is_mythic:
+		flags |= FLAG_MYTHIC
 	return flags
 
 

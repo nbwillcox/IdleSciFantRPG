@@ -8,6 +8,7 @@ extends Control
 
 const WARNING_TEXT: String = "WARNING  //  STAGE %d BOSS"
 const SUPER_WARNING_TEXT: String = "!! WARNING  //  STAGE %d  //  SUPER BOSS !!"
+const MYTHIC_WARNING_TEXT: String = "!! MYTHIC  //  %s  //  ONE OF TWO !!"
 const SUPER_HOLD_SHARE: float = 1.75 ## A super boss's card holds this much longer.
 const VICTORY_TAG_TEXT: String = "STAGE %d  //  BOSS DEFEATED"
 const VICTORY_TEXT: String = "VICTORY"
@@ -94,6 +95,11 @@ func show_boss(def: EnemyDef, stage: int) -> void:
 	_warning.text = (SUPER_WARNING_TEXT if def.is_super else WARNING_TEXT) % stage
 	_name.text = def.display_name.to_upper()
 	_flavor.text = def.flavor_text
+	var mythic := MythicRules.roster_find(Data.catalog, def.id)
+	if mythic != null:
+		_restyle(Palette.MAGENTA, false)
+		_warning.text = MYTHIC_WARNING_TEXT % mythic.title.to_upper()
+		_flavor.text = mythic.lore
 	_flavor.visible = not def.flavor_text.is_empty()
 	_layout()
 	if _tween != null:

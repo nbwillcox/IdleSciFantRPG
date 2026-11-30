@@ -19,6 +19,7 @@ var outbox: Array[Dictionary] = []
 var blitz: Blitz = null
 
 var _intermission_left: int = 0
+var _mythic: MythicDef = null ## The mythic boss leading this battle's enemies, if one broke in.
 var _battle_cursor: int = 0
 
 
@@ -88,7 +89,15 @@ func _start_battle() -> void:
 		var unit := state.roster[state.party[slot]]
 		var def := catalog.find_unit(unit.def_id)
 		fighters.append(CombatantFactory.from_unit(slot, unit, def, state.ascension.count, balance, hp_pct, damage_pct))
-	var enemies := StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance, state.ascension.count)
+	_mythic = MythicRules.roll(state, catalog, balance)
+	var enemies: Array[Combatant] = []
+	if _mythic != null:
+		var relics := MythicRules.owned_relics(state).size()
+		enemies.append(MythicRules.spawn(_mythic, fighters, state.stage.stage, balance, relics, catalog.mythic_roster))
+	else:
+		enemies = StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance, state.ascension.count)
+	for slot: int in fighters.size():
+		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
 	_mark_regroup(battle.events[0])
 	phase = Phase.BATTLE
@@ -140,9 +149,12 @@ func _resolve() -> void:
 		_award_xp(IntMath.apply_pct(xp, xp_pct))
 		for _i: int in (balance.super_drops if battle.is_super else 1):
 			_roll_loot()
+		if _mythic != null:
+			_mythic_reward()
 		state.count(Records.VICTORIES)
 		state.stage.on_victory(balance)
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
+		MythicRules.relevel(state, catalog, balance)
 		state.run_best_stage = maxi(state.run_best_stage, state.stage.stage)
 		_unlock_environments()
 	else:
@@ -179,9 +191,24 @@ func _award_xp(amount: int) -> void:
 
 func _roll_loot() -> void:
 	var item := LootRoller.roll_drop(state, battle.stage, battle.is_boss, catalog, balance, battle.is_super)
-	if item == null:
-		return
-	var flags: int = 0
+	if item != null:
+		_take_item(item, 0)
+
+
+## A mythic kill: its Rift Shards, and a relic the player does not own yet (if any is left).
+func _mythic_reward() -> void:
+	state.shards += _mythic.shards
+	var ev := BattleEvent.make(BattleEvent.MYTHIC_SHARDS, total_ticks, BattleEvent.NONE, BattleEvent.NONE, _mythic.shards, BattleEvent.FLAG_MYTHIC)
+	ev[BattleEvent.KEY_DEF] = _mythic.id
+	_out(ev)
+	var relic := MythicRules.drop(state, _mythic, catalog, balance)
+	if relic != null:
+		_take_item(relic, BattleEvent.FLAG_MYTHIC)
+
+
+## A dropped piece lands: its drop event, the bag (and any discard), auto-equip, auto-sell.
+func _take_item(item: GearItem, extra_flags: int) -> void:
+	var flags: int = extra_flags
 	if item.special:
 		flags |= BattleEvent.FLAG_ARTIFACT
 		if not state.artifacts_seen:
