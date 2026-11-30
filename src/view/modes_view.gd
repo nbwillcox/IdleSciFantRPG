@@ -10,6 +10,7 @@ const HEIGHT_SHARE: float = 0.94
 const TITLE_TEXT: String = "MODES"
 const RIFT_TITLE: String = "RIFT INCURSIONS"
 const RIFT_CAPTION: String = "A rift opens now and then while you play. Short, under its own rule, for Void Cores."
+const RIFT_BUSY_TIP: String = "Pause the Gauntlet first."
 const CORES_TEXT: String = "VOID CORES  %s"
 const RECORD_TEXT: String = "Highest tier cleared: %s    Clears: %d    Fastest: %s"
 const NONE_TEXT: String = "none"
@@ -24,6 +25,21 @@ const ENTER_TEXT: String = "ENTER THE RIFT"
 const LEAVE_TEXT: String = "LEAVE THE RIFT"
 const LEAVE_TIP: String = "Walk out now and keep what the rift has paid so far."
 const AWAY_TIP: String = "Press a key or tap first: a rift is entered only while you are here."
+const GAUNTLET_TITLE: String = "THE GAUNTLET"
+const GAUNTLET_CAPTION: String = "Every boss back to back, each a step stronger. HP carries from fight to fight; every tenth wave is a super boss and pays Void Cores."
+const G_LOCKED_TEXT: String = "Locked: ascend %d times, or beat %d different bosses (%d so far)."
+const G_IDLE_TEXT: String = "Best wave: %s"
+const G_BEST_TEXT: String = "%d of %d in %s"
+const G_PAUSED_TEXT: String = "A run waits at wave %d of %d.    Best wave: %s"
+const G_INSIDE_TEXT: String = "IN THE GAUNTLET: wave %d of %d, %s"
+const G_START_TEXT: String = "START A RUN"
+const G_RESTART_TEXT: String = "START OVER"
+const G_RESUME_TEXT: String = "RESUME AT WAVE %d"
+const G_PAUSE_TEXT: String = "PAUSE THE RUN"
+const G_PAUSE_TIP: String = "Put the run down and go back to the stages. It waits at the start of this wave."
+const G_ABANDON_TEXT: String = "ABANDON THE RUN"
+const G_ABANDON_CONFIRM: String = "PRESS AGAIN TO ABANDON"
+const G_BUSY_TIP: String = "Leave the rift first."
 const TRACK_TITLE: String = "REWARD TRACK"
 const TRACK_CAPTION: String = "%d of %d claimed    %s Void Cores earned in all"
 const CLAIM_TEXT: String = "CLAIM: %s"
@@ -45,6 +61,12 @@ var _tier_label: Label
 var _tier_up: Button
 var _enter: Button
 var _leave: Button
+var _g_status: Label
+var _g_start: Button
+var _g_resume: Button
+var _g_pause: Button
+var _g_abandon: Button
+var _abandon_armed: bool = false ## ABANDON asks for a second press.
 var _track_caption: Label
 var _claim: Button
 var _steps: VBoxContainer
@@ -108,6 +130,28 @@ func build() -> void:
 	_leave.name = "Leave"
 	_leave.tooltip_text = LEAVE_TIP
 	body.add_child(_leave)
+	body.add_child(RiftStyle.rule())
+	body.add_child(RiftKit.section_head("layers.svg", GAUNTLET_TITLE, "", Palette.RIFT_TEAL))
+	body.add_child(RiftStyle.para(GAUNTLET_CAPTION, 17, RiftStyle.color(Palette.RIFT_TEXT_2)))
+	_g_status = RiftStyle.para("", 21, RiftStyle.color(Palette.RIFT_TEXT))
+	_g_status.name = "GauntletStatus"
+	body.add_child(_g_status)
+	var g_row := flow_box(Flow.STACK_NARROW, 8)
+	body.add_child(g_row)
+	_g_start = _plain_button(G_START_TEXT, _on_gauntlet_start)
+	_g_start.name = "GauntletStart"
+	g_row.add_child(_g_start)
+	_g_resume = _plain_button("", _on_gauntlet_resume, Palette.RIFT_VIOLET)
+	_g_resume.name = "GauntletResume"
+	g_row.add_child(_g_resume)
+	_g_pause = _plain_button(G_PAUSE_TEXT, _on_gauntlet_pause)
+	_g_pause.name = "GauntletPause"
+	_g_pause.tooltip_text = G_PAUSE_TIP
+	g_row.add_child(_g_pause)
+	_g_abandon = _plain_button(G_ABANDON_TEXT, _on_gauntlet_abandon, Palette.RIFT_AMBER)
+	_g_abandon.name = "GauntletAbandon"
+	g_row.add_child(_g_abandon)
+	closed.connect(func() -> void: _abandon_armed = false)
 	body.add_child(RiftStyle.rule())
 	body.add_child(RiftKit.section_head("layers.svg", TRACK_TITLE, "", Palette.RIFT_AMBER))
 	_track_caption = RiftStyle.para("", 17, RiftStyle.color(Palette.RIFT_TEXT_2))
@@ -216,12 +260,88 @@ func refresh_light() -> void:
 		_tier_label.tooltip_text = TIER_TIP % b.rift_second_modifier_tier
 		_tier_down.disabled = _tier <= 1
 		_tier_up.disabled = _tier >= RiftRules.max_tier(state, b)
-		_enter.disabled = not ActivePlay.is_active()
-		_enter.tooltip_text = AWAY_TIP if _enter.disabled else ""
+		_enter.disabled = not ActivePlay.is_active() or Game.gauntlet != null
+		_enter.tooltip_text = RIFT_BUSY_TIP if Game.gauntlet != null else (AWAY_TIP if _enter.disabled else "")
 	else:
 		var wait := RiftRules.seconds_to_next(state)
 		_status.text = (CLOSED_TEXT % clock_text(wait)) if state.rift_next_at > 0 else UNSCHEDULED_TEXT
+	_refresh_gauntlet(state)
 	_refresh_track(state)
+
+
+func _refresh_gauntlet(state: GameState) -> void:
+	var b := Data.balance
+	var open := GauntletRules.is_unlocked(state, Data.catalog, b)
+	var inside := Game.gauntlet != null
+	var waiting := GauntletRules.has_run(state) and not inside
+	var best := NONE_TEXT
+	if state.gauntlet_best_wave > 0:
+		best = G_BEST_TEXT % [state.gauntlet_best_wave, b.gauntlet_waves, clock_text(state.gauntlet_best_ticks / b.ticks_per_second)]
+	if not open:
+		_g_status.text = G_LOCKED_TEXT % [b.gauntlet_unlock_ascensions, b.gauntlet_unlock_bosses, GauntletRules.distinct_bosses(state, Data.catalog, b)]
+	elif inside:
+		_g_status.text = G_INSIDE_TEXT % [Game.gauntlet.wave, Game.gauntlet.waves, Game.gauntlet.boss.display_name if Game.gauntlet.boss != null else ""]
+	elif waiting:
+		_g_status.text = G_PAUSED_TEXT % [GauntletRules.paused_wave(state), b.gauntlet_waves, best]
+	else:
+		_g_status.text = G_IDLE_TEXT % best
+	var here := ActivePlay.is_active()
+	var busy := Game.rift != null
+	var tip := G_BUSY_TIP if busy else ("" if here else AWAY_TIP)
+	_g_start.visible = open and not inside
+	_g_start.text = G_RESTART_TEXT if waiting else G_START_TEXT
+	_g_start.disabled = busy or not here
+	_g_start.tooltip_text = tip
+	_g_resume.visible = open and waiting
+	_g_resume.text = G_RESUME_TEXT % GauntletRules.paused_wave(state)
+	_g_resume.disabled = busy or not here
+	_g_resume.tooltip_text = tip
+	_g_pause.visible = inside
+	_g_abandon.visible = inside or waiting
+	_g_abandon.text = G_ABANDON_CONFIRM if _abandon_armed else G_ABANDON_TEXT
+
+
+func _on_gauntlet_start() -> void:
+	Audio.play_sfx(&"click")
+	_abandon_armed = false
+	if Game.start_gauntlet():
+		close()
+	else:
+		refresh_light()
+
+
+func _on_gauntlet_resume() -> void:
+	Audio.play_sfx(&"click")
+	_abandon_armed = false
+	if Game.start_gauntlet(true):
+		close()
+	else:
+		refresh_light()
+
+
+func _on_gauntlet_pause() -> void:
+	Audio.play_sfx(&"click")
+	Game.pause_gauntlet()
+	refresh_light()
+
+
+## The first press arms the button; the second gives the run up.
+func _on_gauntlet_abandon() -> void:
+	Audio.play_sfx(&"click")
+	if not _abandon_armed:
+		_abandon_armed = true
+	else:
+		_abandon_armed = false
+		Game.abandon_gauntlet()
+	refresh_light()
+
+
+func gauntlet_status() -> String:
+	return _g_status.text
+
+
+func gauntlet_button(which: StringName) -> Button:
+	return get(which) as Button
 
 
 func _refresh_track(state: GameState) -> void:

@@ -78,6 +78,15 @@ const RIFT_END_LINES: Dictionary[int, String] = {
 	RiftRun.Result.WIPED: "The rift threw the squad out. %s Void Cores kept.",
 	RiftRun.Result.LEFT: "The squad left the rift. %s Void Cores kept.",
 }
+const GAUNTLET_STAGE_TEXT: String = "GAUNTLET %d/%d"
+const GAUNTLET_WAVE_LINE: String = "Gauntlet wave %d of %d: %s."
+const GAUNTLET_INSIDE_ALERT: String = "IN THE GAUNTLET  wave %d of %d   MODES"
+const GAUNTLET_PAUSED_ALERT: String = "GAUNTLET PAUSED at wave %d   RESUME"
+const GAUNTLET_END_LINES: Dictionary[int, String] = {
+	GauntletRun.Result.CLEARED: "[b]The Gauntlet is cleared: wave %d.[/b] %s Void Cores earned.",
+	GauntletRun.Result.WIPED: "The Gauntlet ends at wave %d. %s Void Cores earned.",
+	GauntletRun.Result.ABANDONED: "The Gauntlet run is given up at wave %d. %s Void Cores earned.",
+}
 const MANUAL_TIP: String = "Manual command (%s): choose each unit's action yourself. %s"
 const COMMAND_MENU_WIDTH: float = 250.0
 const COMMAND_MENU_AT: Vector2 = Vector2(866.0, 300.0) ## Field coordinates: the gap between the two sides.
@@ -589,6 +598,18 @@ func _on_sim_event(ev: Dictionary) -> void:
 			if risen != null:
 				risen.revive(value)
 			_log.push_line("%s is back in the fight." % _name(dst))
+		BattleEvent.CARRIED:
+			var hurt: UnitSlotView = _slots_by_id.get(dst)
+			if hurt != null:
+				hurt.set_hp(value)
+		BattleEvent.GAUNTLET_WAVE:
+			_stage_label.text = GAUNTLET_STAGE_TEXT % [value, dst]
+			_place_active_dot()
+			var wave_boss := Data.catalog.find_enemy(StringName(ev.get(BattleEvent.KEY_DEF, &"")))
+			_log.push_line(GAUNTLET_WAVE_LINE % [value, dst, wave_boss.display_name if wave_boss != null else ""])
+			_refresh_rift()
+		BattleEvent.GAUNTLET_END:
+			_log.push_line(String(GAUNTLET_END_LINES.get(src, "")) % [dst, UiFormat.short_text(value)])
 		BattleEvent.RIFT_WAVE:
 			_stage_label.text = RIFT_BOSS_TEXT if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS) else RIFT_STAGE_TEXT % [value, dst]
 			_place_active_dot()
@@ -617,7 +638,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 					_sparks.spawn(HitSparkPool.Kind.KO, target.spark_anchor() - _sparks.global_position, _enemy_ids.has(dst), _fx_size(target))
 			_log.push_line("%s is down." % _name(dst))
 		BattleEvent.VICTORY:
-			_log.push_line("Victory. Stage %d cleared." % value)
+			_log.push_line("Victory." if (Game.rift != null or Game.gauntlet != null) else "Victory. Stage %d cleared." % value) # A mode's waves are not stages.
 			if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
 				_on_boss_victory()
 		BattleEvent.WIPE:
@@ -956,11 +977,15 @@ func _refresh_rift() -> void:
 		_log.push_line(RIFT_CLOSED_LINE)
 	_rift_was_open = open
 	_rift_entered = inside
-	if inside:
+	if Game.gauntlet != null:
+		_guide.set_alert(GAUNTLET_INSIDE_ALERT % [Game.gauntlet.wave, Game.gauntlet.waves], RIFT_ALERT_TIP)
+	elif inside:
 		_guide.set_alert(RIFT_INSIDE_ALERT % [Game.rift.wave, Game.rift.waves + 1], RIFT_ALERT_TIP)
 	elif open:
 		var offered := RiftRules.offered(state, Data.catalog, Data.balance, 1)
 		_guide.set_alert(RIFT_OPEN_ALERT % [offered[0].display_name if not offered.is_empty() else "", ModesView.clock_text(RiftRules.seconds_left(state))], RIFT_ALERT_TIP)
+	elif GauntletRules.has_run(state):
+		_guide.set_alert(GAUNTLET_PAUSED_ALERT % GauntletRules.paused_wave(state), RIFT_ALERT_TIP)
 	else:
 		_guide.set_alert("")
 

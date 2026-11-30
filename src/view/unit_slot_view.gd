@@ -168,6 +168,12 @@ func knock_out() -> void:
 	sprite.set_knocked_out(true)
 
 
+## Starts the battle already hurt (the Gauntlet carries HP from fight to fight).
+func set_hp(hp_value: int) -> void:
+	hp = clampi(hp_value, 0, max_hp)
+	_refresh_hp()
+
+
 ## Back on its feet with `hp_value` HP (a Nano-Revive).
 func revive(hp_value: int) -> void:
 	hp = clampi(hp_value, 1, max_hp)

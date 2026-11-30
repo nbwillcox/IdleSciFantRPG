@@ -7,6 +7,8 @@ const FRAME: Vector2 = Vector2(1180, 900)
 const HEIGHT_SHARE: float = 0.92
 const ACHIEVEMENTS_TEXT: String = "ACHIEVEMENTS  %d / %d"
 const EARNED_TEXT: String = "EARNED"
+const TROPHIES_TEXT: String = "TROPHIES"
+const TROPHIES_TIP: String = "The trophy shelf: every boss you have beaten, on a pedestal. Opens with the Gauntlet's first milestone."
 const LOCKED_TEXT: String = "LOCKED"
 const LOCKED_PROGRESS_TEXT: String = "LOCKED  %s"
 const ACHIEVEMENT_COLUMNS: int = 2
@@ -36,6 +38,8 @@ var _values: Dictionary[String, Label] = {}
 var _tiles: Array[Control] = []
 var _tile_for: Dictionary[String, Control] = {}
 var _achievements_head: Label
+var _trophies_button: Button
+var _trophy_shelf: TrophyShelf
 var _achievements: GridContainer
 var _achievement_scroll: ScrollContainer
 var _achievement_rows: Dictionary[StringName, PanelContainer] = {}
@@ -68,6 +72,15 @@ func achievement_row(id: StringName) -> Control:
 
 
 func build() -> void:
+	_trophies_button = Button.new()
+	_trophies_button.name = "Trophies"
+	_trophies_button.text = TROPHIES_TEXT
+	_trophies_button.tooltip_text = TROPHIES_TIP
+	_trophies_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_trophies_button.pressed.connect(_open_trophies)
+	header().add_child(_trophies_button)
+	header().move_child(_trophies_button, close_button().get_index())
+	closed.connect(_close_trophies)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override(&"h_separation", 16)
@@ -96,6 +109,29 @@ func build() -> void:
 		var row := _achievement_tile(def)
 		_achievements.add_child(row)
 		_achievement_rows[def.id] = row
+
+
+func _open_trophies() -> void:
+	Audio.play_sfx(&"click")
+	trophy_shelf().open()
+
+
+func _close_trophies() -> void:
+	if _trophy_shelf != null and _trophy_shelf.visible:
+		_trophy_shelf.close()
+
+
+## The trophy shelf (made on first use, beside this panel in Overlays).
+func trophy_shelf() -> TrophyShelf:
+	if _trophy_shelf == null:
+		_trophy_shelf = TrophyShelf.new()
+		_trophy_shelf.name = "TrophyShelf"
+		get_parent().add_child(_trophy_shelf)
+	return _trophy_shelf
+
+
+func trophies_button() -> Button:
+	return _trophies_button
 
 
 ## The mobile layout lets the tiles share the width (two a row on a phone held upright).
