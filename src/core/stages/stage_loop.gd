@@ -17,6 +17,9 @@ var total_ticks: int = 0
 var outbox: Array[Dictionary] = []
 ## The rush to the next boss running now (Blitz), or null. Never saved.
 var blitz: Blitz = null
+## Manual command (set_manual): never saved, so a run always loads in AUTO.
+var manual: bool = false
+var manual_active: bool = false
 
 var _intermission_left: int = 0
 var _mythic: MythicDef = null ## The mythic boss leading this battle's enemies, if one broke in.
@@ -33,6 +36,8 @@ func _init(b: BalanceConfig, defs: Catalog, game_state: GameState) -> void:
 
 
 func tick() -> void:
+	if phase == Phase.BATTLE and battle.is_waiting():
+		return # Manual command: the fight stands still, and no time is counted, until the player chooses.
 	total_ticks += 1
 	state.count(Records.TICKS)
 	if phase == Phase.BATTLE:
@@ -44,6 +49,33 @@ func tick() -> void:
 		_intermission_left -= 1
 		if _intermission_left <= 0:
 			_start_battle()
+
+
+## Manual command for every battle from here on (and the one under way). `active_style`: the
+## Active combat style, where enemies keep acting while a unit waits.
+func set_manual(on: bool, active_style: bool = false) -> void:
+	manual = on
+	manual_active = active_style
+	if phase != Phase.BATTLE:
+		return
+	battle.set_manual(on, active_style)
+	_after_command()
+
+
+## The player's command for a ready unit (Battle.command). Its events go out with the rest.
+func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NONE, skill_index: int = 0) -> Battle.Refusal:
+	if phase != Phase.BATTLE:
+		return Battle.Refusal.NOT_READY
+	var result := battle.command(unit_id, kind, target_id, skill_index)
+	if result == Battle.Refusal.OK:
+		_after_command()
+	return result
+
+
+func _after_command() -> void:
+	_drain_battle()
+	if battle.is_over() and phase == Phase.BATTLE:
+		_resolve()
 
 
 ## Ticks the intermission still has to run (0 during a battle).
@@ -108,6 +140,7 @@ func _start_battle() -> void:
 		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
 	battle.ascensions = state.ascension.count
+	battle.set_manual(manual, manual_active)
 	_mark_regroup(battle.events[0])
 	phase = Phase.BATTLE
 	_battle_cursor = 0
@@ -173,6 +206,8 @@ func _resolve() -> void:
 		MythicRules.relevel(state, catalog, balance)
 		state.run_best_stage = maxi(state.run_best_stage, state.stage.stage)
 		_unlock_environments()
+	elif battle.outcome == Battle.Outcome.FLED:
+		state.stage.on_flee(balance) # Neither a win nor a wipe: nothing is counted or owed.
 	else:
 		state.count(Records.WIPES)
 		if battle.is_boss:

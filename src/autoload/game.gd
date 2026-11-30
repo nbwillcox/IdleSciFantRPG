@@ -54,6 +54,7 @@ const AUTO_BLITZ_ARG: String = "--auto-blitz"
 const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
 const MYTHIC_ARG: String = "--mythic=" ## The first battle meets this mythic boss (varkhul, pyrathrax).
+const MANUAL_SPEED: int = 1 ## Manual command plays at 1x.
 const REBALANCE_NOTE: String = "The rift grew stronger. Your squad regrouped at stage %d."
 const CLOCK_BACKWARD_NOTE: String = "This device's clock is earlier than your last save, so no time away was counted. The save now uses the current time."
 const CLOCK_INVALID_NOTE: String = "The save's time stamp could not be read, so no time away was counted. The save now uses the current time."
@@ -87,6 +88,9 @@ var _catchup_away: OfflineRules.Away ## What the time away measured (the cap, a 
 var _catchup_ready_before: bool = false ## Whether the run could already ascend when catch-up began.
 ## A note for the player about the save's clock (a backward clock, a stamp that could not be
 ## read): the battle screen shows it once (take_clock_note).
+## Manual command mode (set_manual): the player gives each unit its command. Never saved: a
+## run always loads in AUTO, and time away is always fought in AUTO.
+var manual: bool = false
 var _clock_note: String = ""
 ## Set when a run from before the enemy power curve was moved back on load (Rebalance): the
 ## battle screen and the return summary say so once (take_rebalance_note).
@@ -147,6 +151,8 @@ var _blitz_on: bool = false
 func start() -> void:
 	if loop == null:
 		_open_run(OS.get_cmdline_user_args())
+	if not ActivePlay.active_changed.is_connected(_on_active_changed):
+		ActivePlay.active_changed.connect(_on_active_changed)
 	running = true
 	release_hold() # A wait left by an earlier battle screen means nothing to this one.
 	_beats.clear()
@@ -188,6 +194,7 @@ func _open_run(args: PackedStringArray) -> void:
 ## whatever was still waiting to be shown shows at once.
 func stop() -> void:
 	running = false
+	set_manual(false)
 	release_hold()
 	_wait_for_show = false
 	_show_all(_beats.flush())
@@ -322,6 +329,7 @@ func _begin_catch_up(away: OfflineRules.Away) -> void:
 	var capped := away.played
 	if capped <= 0:
 		return
+	set_manual(false) # Time away is always fought in AUTO.
 	_catchup_away = away
 	_catchup_ready_before = AscensionRules.can_ascend(state, b)
 	_catchup_seconds = capped
@@ -689,11 +697,50 @@ func toggle_blitz() -> void:
 		start_blitz()
 
 
+## Turns manual command on or off. On needs the player here (ActivePlay) and a live battle
+## loop, and ends a blitz rush; it runs at 1x. Returns whether the mode is now `on`.
+func set_manual(on: bool) -> bool:
+	if on == manual:
+		return true
+	if on and (loop == null or is_catching_up() or not ActivePlay.is_active()):
+		return false
+	if on and is_blitzing():
+		stop_blitz()
+	manual = on
+	if loop != null:
+		loop.set_manual(on, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
+		_flush()
+	Events.state_changed.emit()
+	return true
+
+
+## Going away (focus lost, the page hidden, or idle past the grace) drops back to AUTO.
+func _on_active_changed(active: bool) -> void:
+	if not active:
+		set_manual(false)
+
+
+func toggle_manual() -> bool:
+	return set_manual(not manual)
+
+
+## The player's command for a ready unit (Battle.command). Refused outside manual mode.
+func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NONE, skill_index: int = 0) -> Battle.Refusal:
+	if not manual or loop == null:
+		return Battle.Refusal.NOT_READY
+	var result := loop.command(unit_id, kind, target_id, skill_index)
+	if result == Battle.Refusal.OK:
+		_flush()
+	return result
+
+
 ## Turns auto blitz on, starting a rush at once when one can start, or off (a rush already
 ## running still goes on to its boss). Does nothing before blitz_auto_ascensions.
 func set_auto_blitz(on: bool) -> void:
 	if on and not Blitz.is_auto_unlocked(state, Data.balance):
 		return
+	if on:
+		set_manual(false) # A rush and manual command do not mix.
 	auto_blitz = on
 	if on and not is_blitzing():
 		start_blitz()
@@ -704,6 +751,7 @@ func set_auto_blitz(on: bool) -> void:
 func start_blitz() -> Blitz.Result:
 	var result := blitz_check()
 	if result == Blitz.Result.OK:
+		set_manual(false) # A rush and manual command do not mix.
 		loop.start_blitz()
 		_flush()
 	return result
@@ -745,6 +793,8 @@ func blitz_check() -> Blitz.Result:
 
 ## The tick multiplier the driver runs at: blitz_speed during a rush, else the chosen speed.
 func tick_multiplier() -> int:
+	if manual:
+		return MANUAL_SPEED
 	return Data.balance.blitz_speed if is_blitzing() else speed_multiplier()
 
 
@@ -789,8 +839,16 @@ func _process(delta: float) -> void:
 		_wait_for_show = false
 	_auto_blitz()
 	_tick_budget = minf(_tick_budget + delta * b.ticks_per_second * tick_multiplier(), b.max_ticks_per_frame)
+	if manual and loop.phase == StageLoop.Phase.BATTLE:
+		if loop.battle.is_waiting():
+			_tick_budget = 0.0 # The fight stands still until the player chooses.
+		elif Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_TURN_BASED and _beats.is_empty():
+			_tick_budget = float(b.max_ticks_per_frame) # Turn-based: no time passes between turns.
 	var ran: bool = false
 	while _tick_budget >= 1.0:
+		if manual and loop.phase == StageLoop.Phase.BATTLE and loop.battle.is_waiting():
+			_tick_budget = 0.0
+			break
 		var fighting := loop.phase == StageLoop.Phase.BATTLE
 		var rushing := loop.blitz != null
 		loop.tick()
@@ -811,7 +869,7 @@ func _process(delta: float) -> void:
 ## Auto blitz: a rush starts by itself whenever one can, but only once a battle is under way,
 ## never in an intermission, so a broken rush's card and a boss's fanfare get their moment.
 func _auto_blitz() -> void:
-	if not auto_blitz or is_blitzing() or loop.phase != StageLoop.Phase.BATTLE:
+	if manual or not auto_blitz or is_blitzing() or loop.phase != StageLoop.Phase.BATTLE:
 		return
 	if Blitz.is_auto_unlocked(state, Data.balance) and blitz_check() == Blitz.Result.OK:
 		start_blitz()

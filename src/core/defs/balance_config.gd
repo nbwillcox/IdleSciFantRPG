@@ -220,6 +220,10 @@ extends Resource
 ## A super boss's entrance holds the fight this long (real time) for its longer arrival.
 @export var super_entrance_ms: int = 0
 
+@export_group("Manual command")
+@export var defend_damage_pct: int = 100 ## Share of damage a defending unit takes.
+@export var defend_atb_pct: int = 0 ## How full a defending unit's gauge starts toward its next turn.
+
 @export_group("Active play")
 ## The player counts as here for this long after their last input (ActivePlay); the endgame's
 ## systems move only while they are.
@@ -359,6 +363,8 @@ func validate() -> PackedStringArray:
 			problems.append("hit cap percents must be 0..100")
 	if atb_fill_ceiling < 0 or atb_fill_ceiling > atb_max:
 		problems.append("atb_fill_ceiling must be 0..atb_max")
+	if defend_damage_pct < 1 or defend_damage_pct > IntMath.PERCENT or defend_atb_pct < 0 or defend_atb_pct >= IntMath.PERCENT:
+		problems.append("defend_damage_pct must be 1..100 and defend_atb_pct 0..99")
 	if active_idle_grace_s < 1 or active_hint_after_s < 0:
 		problems.append("active_idle_grace_s must be >= 1 and active_hint_after_s >= 0")
 	if rebalance_wall_turns < 1 or rebalance_max_probes < 1:

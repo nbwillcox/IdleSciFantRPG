@@ -13,7 +13,12 @@ extends RefCounted
 ## depth one higher than the hit that caused it, and nothing fires at trigger_depth_max, so
 ## triggers always stop. Bleed ticks at the start of each tick and fires nothing.
 
-enum Outcome { RUNNING, VICTORY, WIPE }
+enum Outcome { RUNNING, VICTORY, WIPE, FLED }
+## What a ready unit can be told to do (command).
+enum Command { AUTO, ATTACK, SKILL, DEFEND, FLEE }
+enum Refusal { OK, NOT_READY, BAD_TARGET, NO_SKILL, COOLDOWN, NO_EFFECT, NO_FLEE }
+
+const NO_SKILL: int = -1
 
 ## HP products are exact below this (two factors under 2^31 fit int64).
 const SAFE_FACTOR: int = 1 << 31
@@ -33,6 +38,13 @@ var trigger_depth_peak: int = 0
 ## The run's ascension count: enemies summoned mid-battle are built under the same Rift
 ## Pressure as the ones that started it (EnemyScaling).
 var ascensions: int = 0
+## Manual command (set_manual): party units wait in `ready` for command() when their gauge fills.
+var manual: bool = false
+var manual_active: bool = false ## The Active style: the tick goes on while a unit waits.
+var ready: Array[Combatant] = []
+var flee_allowed: bool = true ## A mode can forbid fleeing (a rift's boss).
+var _cursor: int = -1 ## Where in `combatants` this tick stands; -1 between ticks.
+var _chosen: Combatant ## The target the player chose for the command being carried out.
 ## Every fill in this battle is fill x _fill_num / _fill_den (atb_fill_ceiling): 1 / 1 unless
 ## the fastest fighter was over the ceiling when the battle began.
 var _fill_num: int = 1
@@ -92,22 +104,39 @@ func is_over() -> bool:
 	return outcome != Outcome.RUNNING
 
 
+## One tick. In manual mode (set_manual) a party unit whose gauge fills does not act: it joins
+## `ready`, holding its full gauge, until command() says what it does. In the waiting style the
+## tick stops right there and resumes from the same fighter once nobody is left waiting, so
+## nothing moves while the player chooses; in the active style the tick goes on around it.
+## With manual off this is the tick it always was, in the same order.
 func step() -> void:
-	if is_over():
+	if is_over() or is_waiting():
 		return
-	tick += 1
-	if _bleeding > 0:
-		_tick_bleeds()
-	for c: Combatant in combatants:
+	if _cursor < 0:
+		tick += 1
+		if _bleeding > 0:
+			_tick_bleeds()
+		_cursor = 0
+	while _cursor < combatants.size():
+		var c := combatants[_cursor]
+		_cursor += 1
 		if is_over():
 			break
-		if not c.is_alive():
+		if not c.is_alive() or ready.has(c):
 			continue
 		c.atb = mini(_b.atb_max, c.atb + c.atb_fill)
 		if c.atb >= _b.atb_max:
+			if manual and c.side == DefEnums.Side.PARTY:
+				ready.append(c)
+				_emit(BattleEvent.READY, c.id, BattleEvent.NONE, 0, 0)
+				if is_waiting():
+					_refresh_snapshot()
+					return
+				continue
 			c.atb = 0
 			_take_turn(c)
 			_resolve_reactions()
+	_cursor = -1
 	if not _arrivals.is_empty():
 		combatants.append_array(_arrivals)
 		_arrivals.clear()
@@ -124,14 +153,171 @@ func run(max_ticks: int) -> Outcome:
 	return outcome
 
 
+## Turns manual command on or off. `active_style`: enemies keep acting while a unit waits for
+## its command (the Active combat style); otherwise the battle waits (Wait and Turn-based).
+## Turning it off lets every unit that was waiting act on its own at once.
+func set_manual(on: bool, active_style: bool = false) -> void:
+	manual = on
+	manual_active = active_style
+	if on or is_over():
+		return
+	for c: Combatant in ready.duplicate():
+		if is_over():
+			break
+		command(c.id, Command.AUTO)
+	ready.clear()
+
+
+## True while the battle stands still for the player: manual, the waiting style, and a unit
+## ready for its command.
+func is_waiting() -> bool:
+	return manual and not manual_active and not ready.is_empty() and not is_over()
+
+
+## Whether the party may leave this fight: never a boss, a super boss, or a mythic.
+func can_flee() -> bool:
+	return flee_allowed and not is_boss and not is_super and not is_mythic
+
+
+## The skills `c` could pick from a command menu: its active skill, then its relic powers.
+func skills_of(c: Combatant) -> Array[SkillDef]:
+	var out: Array[SkillDef] = []
+	if c.active_skill != null:
+		out.append(c.active_skill)
+	out.append_array(c.relic_powers)
+	return out
+
+
+## Turns until skill number `index` (skills_of) is ready for `c`'s next turn; 0 = usable now.
+## A skill is ready every_turns turns after its last use, the first time on turn every_turns:
+## the rhythm it fires at on its own.
+func skill_cooldown(c: Combatant, index: int) -> int:
+	var skills := skills_of(c)
+	if index < 0 or index >= skills.size():
+		return NO_SKILL
+	var last := c.skill_used_turn if skills[index] == c.active_skill else _relic_used(c, index)
+	return maxi(0, skills[index].every_turns - (c.turns + 1 - last))
+
+
+## The player's command for a unit in `ready`. Returns why not, changing nothing, when it
+## cannot be carried out. AUTO lets the unit act as it would on its own. A command is an input
+## to the sim like any other: the same commands at the same moments replay the same battle.
+func command(unit_id: int, kind: Command, target_id: int = BattleEvent.NONE, skill_index: int = 0) -> Refusal:
+	var c := _ready_unit(unit_id)
+	if c == null or is_over():
+		return Refusal.NOT_READY
+	var target := _by_id(target_id)
+	match kind:
+		Command.AUTO:
+			_begin_turn(c)
+			_take_turn(c)
+		Command.ATTACK:
+			if target == null or target.side == c.side or not target.is_alive():
+				return Refusal.BAD_TARGET
+			_begin_turn(c)
+			c.turns += 1
+			_strike(c, target, IntMath.PERCENT)
+		Command.SKILL:
+			var skills := skills_of(c)
+			if skill_index < 0 or skill_index >= skills.size():
+				return Refusal.NO_SKILL
+			if skill_cooldown(c, skill_index) > 0:
+				return Refusal.COOLDOWN
+			var skill := skills[skill_index]
+			if skill.heals() and _most_hurt_ally(c) == null:
+				return Refusal.NO_EFFECT
+			if target != null and not target.is_alive():
+				return Refusal.BAD_TARGET
+			_begin_turn(c)
+			c.turns += 1
+			_stamp_skill(c, skill, skill_index)
+			_chosen = target
+			_use_skill(c, skill)
+			_chosen = null
+		Command.DEFEND:
+			_begin_turn(c)
+			c.turns += 1
+			c.defending = true
+			c.atb = IntMath.apply_pct(_b.atb_max, _b.defend_atb_pct)
+			_emit(BattleEvent.DEFEND, c.id, c.id, 0, 0)
+		Command.FLEE:
+			if not can_flee():
+				return Refusal.NO_FLEE
+			_emit(BattleEvent.FLEE, c.id, BattleEvent.NONE, stage, 0)
+			ready.clear()
+			_finish(Outcome.FLED)
+			return Refusal.OK
+	ready.erase(c)
+	_resolve_reactions()
+	_refresh_snapshot()
+	return Refusal.OK
+
+
+## Who acts next, by combatant id: the units already waiting, then the order the gauges will
+## fill in from here if nothing changes them. For the turn-order strip.
+func turn_order(count: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for c: Combatant in ready:
+		out.append(c.id)
+	var gauges := PackedInt32Array()
+	var living: Array[Combatant] = []
+	for c: Combatant in combatants:
+		if c.is_alive() and not ready.has(c) and c.atb_fill > 0:
+			living.append(c)
+			gauges.append(c.atb)
+	if living.is_empty():
+		return out
+	while out.size() < count:
+		for i: int in living.size():
+			gauges[i] += living[i].atb_fill
+			if gauges[i] >= _b.atb_max:
+				gauges[i] = 0
+				out.append(living[i].id)
+	return out.slice(0, count)
+
+
+func _ready_unit(unit_id: int) -> Combatant:
+	for c: Combatant in ready:
+		if c.id == unit_id:
+			return c
+	return null
+
+
+func _by_id(id: int) -> Combatant:
+	for c: Combatant in combatants:
+		if c.id == id:
+			return c
+	return null
+
+
+func _begin_turn(c: Combatant) -> void:
+	c.atb = 0
+	c.defending = false
+
+
+func _relic_used(c: Combatant, index: int) -> int:
+	return c.relic_used_turns[index] if index < c.relic_used_turns.size() else 0
+
+
+func _stamp_skill(c: Combatant, skill: SkillDef, index: int) -> void:
+	if skill == c.active_skill:
+		c.skill_used_turn = c.turns
+		return
+	if c.relic_used_turns.size() <= index:
+		c.relic_used_turns.resize(index + 1)
+	c.relic_used_turns[index] = c.turns
+
+
 func _take_turn(c: Combatant) -> void:
 	c.turns += 1
+	c.defending = false
 	for power: SkillDef in c.relic_powers:
 		if c.turns % power.every_turns == 0:
 			_use_skill(c, power)
 			return
 	var skill := c.active_skill
 	if skill != null and c.turns % skill.every_turns == 0 and (not skill.heals() or _most_hurt_ally(c) != null):
+		c.skill_used_turn = c.turns
 		_use_skill(c, skill)
 	else:
 		_basic_attack(c)
@@ -236,6 +422,8 @@ func _fill_living_foes(c: Combatant) -> void:
 
 ## The living ally (self included) with the lowest HP share below full; ties go to the lower id.
 func _most_hurt_ally(c: Combatant) -> Combatant:
+	if _chosen != null and _chosen.side == c.side and _chosen.is_alive() and _chosen.hp < _chosen.max_hp:
+		return _chosen # The ally the player picked.
 	var best: Combatant = null
 	for other: Combatant in combatants:
 		if other.side != c.side or not other.is_alive() or other.hp >= other.max_hp:
@@ -316,6 +504,8 @@ func _land(src_id: int, target: Combatant, damage: int, flags: int) -> void:
 		if damage > cap:
 			damage = cap
 			flags |= BattleEvent.FLAG_CAPPED
+	if target.defending:
+		damage = maxi(_b.min_damage, IntMath.apply_pct(damage, _b.defend_damage_pct))
 	if target.shield > 0:
 		var absorbed := mini(target.shield, damage)
 		target.shield -= absorbed
@@ -420,6 +610,8 @@ func _clear_bleed(c: Combatant) -> void:
 
 
 func _pick_target(attacker: Combatant) -> Combatant:
+	if _chosen != null and _chosen.side != attacker.side and _chosen.is_alive():
+		return _chosen # The enemy the player picked; no roll is drawn.
 	var want := DefEnums.Side.ENEMY if attacker.side == DefEnums.Side.PARTY else DefEnums.Side.PARTY
 	_targets.clear()
 	for c: Combatant in combatants:
@@ -442,6 +634,8 @@ func _check_end() -> void:
 func _finish(result: Outcome) -> void:
 	outcome = result
 	var kind := BattleEvent.VICTORY if result == Outcome.VICTORY else BattleEvent.WIPE
+	if result == Outcome.FLED:
+		kind = BattleEvent.FLED
 	_emit(kind, BattleEvent.NONE, BattleEvent.NONE, stage, _boss_flag())
 	_refresh_snapshot()
 

@@ -28,6 +28,12 @@ const HAPTICS: StringName = &"haptics"
 ## Keyboard and controller bindings that differ from the defaults (Bindings), as
 ## {"action/key" or "action/pad": encoded input}.
 const BINDINGS: StringName = &"bindings"
+## Manual command's turn model: 0 Wait (the fight waits for each command), 1 Active (enemies
+## keep acting), 2 Turn-based (nothing moves between turns).
+const COMBAT_STYLE: StringName = &"combat_style"
+const STYLE_WAIT: int = 0
+const STYLE_ACTIVE: int = 1
+const STYLE_TURN_BASED: int = 2
 
 ## Off in tests: values still change in memory, but nothing is read from or written to disk.
 ## Off in a dev run too, once the file has been read (apply_dev_args).
@@ -60,7 +66,7 @@ func defaults() -> Dictionary[StringName, Variant]:
 		MUSIC_PCT: b.music_volume_pct, SFX_PCT: b.sfx_volume_pct, SCHEME: b.default_scheme,
 		GLASS_PCT: b.default_glass_pct, FULLSCREEN: false, SCREEN_SHAKE: false,
 		DAMAGE_NUMBERS: true, REDUCE_MOTION: false, BINDINGS: {},
-		REDUCE_EFFECTS: false, HAPTICS: true,
+		REDUCE_EFFECTS: false, HAPTICS: true, COMBAT_STYLE: STYLE_WAIT,
 	}
 
 

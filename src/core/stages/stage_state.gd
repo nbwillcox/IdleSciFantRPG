@@ -17,6 +17,13 @@ func _init(start_stage: int) -> void:
 	stage = start_stage
 
 
+## The party fled a normal wave: one stage back, never below the floor. Not a wipe: no
+## regroup is owed for it.
+func on_flee(b: BalanceConfig) -> int:
+	stage = maxi(b.stage_floor, stage - 1)
+	return stage
+
+
 static func is_boss_stage(stage_number: int, b: BalanceConfig) -> bool:
 	return stage_number % b.boss_every == 0
 
