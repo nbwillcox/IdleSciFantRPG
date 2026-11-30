@@ -25,6 +25,8 @@ var run_start_stage: int = 0 ## Stage this run (since the last ascension) began 
 var run_best_stage: int = 0 ## Deepest stage this run has reached.
 ## Lifetime records (never reset): see Records.KEYS. Counted by StageLoop.
 var records: Dictionary[StringName, int] = {}
+## One-time hints this run has been shown (Guide.HINTS), so none shows twice.
+var hints_seen: Dictionary[StringName, bool] = {}
 
 
 ## A fresh run. `units` is the starting roster; the first party_size of them are active.
@@ -69,7 +71,7 @@ func to_dict() -> Dictionary:
 		"auto_sell_junk": auto_sell_junk, "auto_sell_artifacts": auto_sell_artifacts,
 		"upgrades": bought, "shards": shards, "perks": perk_levels,
 		"run_start_stage": run_start_stage, "run_best_stage": run_best_stage, "records": _records_dict(),
-		"rng_states": rng.to_dict(),
+		"rng_states": rng.to_dict(), "hints_seen": _names(hints_seen),
 	}
 
 
@@ -109,7 +111,18 @@ static func from_dict(d: Dictionary) -> GameState:
 		state.records[StringName(str(key))] = int(saved_records[key])
 	state.run_start_stage = int(d.get("run_start_stage", 1))
 	state.run_best_stage = int(d.get("run_best_stage", state.stage.stage))
+	for id: Variant in d.get("hints_seen", []):
+		state.hints_seen[StringName(str(id))] = true
 	return state
+
+
+## The keys of a flag dictionary as plain strings, in order, for the save.
+static func _names(flags: Dictionary) -> Array:
+	var out: Array = []
+	for id: Variant in flags:
+		out.append(String(id))
+	out.sort()
+	return out
 
 
 func _records_dict() -> Dictionary:

@@ -25,25 +25,37 @@ func test_pool_has_twenty_unique_units() -> void:
 
 
 func test_recruit_costs_double() -> void:
-	# nth hire costs 1000 x 2^(n - 1)
-	var expected: Array[int] = [1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000, 256000]
+	# The nth hire costs 1000 x 2^(n - 1); the first hires have their own intro prices.
+	var formula: Array[int] = [1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000, 256000]
+	var plain := balance_copy()
+	plain.recruit_intro_costs = PackedInt32Array()
 	var total: int = 0
-	for n: int in expected.size():
-		check_eq(Economy.recruit_cost(n + 1, balance), expected[n], "hire %d" % (n + 1))
-		total += expected[n]
-	check_eq(total, 511000, "nine hires fill the roster for 511,000")
+	for n: int in formula.size():
+		check_eq(Economy.recruit_cost(n + 1, plain), formula[n], "hire %d by the formula" % (n + 1))
+		total += formula[n]
+	check_eq(total, 511000, "by the formula nine hires cost 511,000")
+	check_eq(balance.recruit_intro_costs, PackedInt32Array([100, 500, 1500]), "the first three hires have intro prices")
+	var paid: int = 0
+	for n: int in formula.size():
+		var intro := n < balance.recruit_intro_costs.size()
+		check_eq(Economy.recruit_cost(n + 1, balance), balance.recruit_intro_costs[n] if intro else formula[n], "hire %d" % (n + 1))
+		check(Economy.recruit_cost(n + 1, balance) <= formula[n], "hire %d never costs more than the formula" % (n + 1))
+		paid += Economy.recruit_cost(n + 1, balance)
+	check_eq(paid, 506100, "nine hires fill the roster for 506,100")
 
 
 func test_hiring_spends_gold_and_fills_party() -> void:
 	var state := _fresh()
 	var target := _unhired(state)[0]
 	check_eq(Recruiting.hire(state, target, catalog, balance), Recruiting.Result.NOT_ENOUGH_GOLD, "broke")
+	state.gold = 99
+	check_eq(Recruiting.hire(state, target, catalog, balance), Recruiting.Result.NOT_ENOUGH_GOLD, "one gold short")
 	state.gold = 1500
 	check_eq(Recruiting.hire(state, target, catalog, balance), Recruiting.Result.OK, "first hire")
-	check_eq(state.gold, 500, "paid 1000")
+	check_eq(state.gold, 1400, "paid 100")
 	check_eq(state.roster.size(), 2, "roster grew")
 	check_eq(state.party.size(), 2, "joined the party")
-	check_eq(Recruiting.next_cost(state, balance), 2000, "next hire doubles")
+	check_eq(Recruiting.next_cost(state, balance), 500, "the next hire's price")
 	state.gold = 100000
 	check_eq(Recruiting.hire(state, target, catalog, balance), Recruiting.Result.ALREADY_HIRED, "no duplicates")
 	check_eq(Recruiting.hire(state, &"nobody", catalog, balance), Recruiting.Result.UNKNOWN_UNIT, "unknown id")
@@ -59,7 +71,7 @@ func test_roster_caps_at_ten_including_starter() -> void:
 	check_eq(hired, 9, "nine hires")
 	check_eq(state.roster.size(), 10, "roster of 10")
 	check_eq(state.party.size(), balance.party_size, "4 active")
-	check_eq(10000000 - state.gold, 511000, "spent 511,000")
+	check_eq(10000000 - state.gold, 506100, "spent 506,100")
 	check_eq(Recruiting.check_hire(state, _unhired(state)[0], catalog, balance), Recruiting.Result.ROSTER_FULL, "full")
 
 

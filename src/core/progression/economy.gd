@@ -14,8 +14,12 @@ static func gold_per_kill(stage: int, ascensions: int, is_boss: bool, b: Balance
 	return gold
 
 
-## Price of the nth hire (1-based): base x factor^(n - 1). The 1st costs 1000, the 2nd 2000...
+## Price of the nth hire (1-based): one of the intro prices for the first hires (Opening), then
+## base x factor^(n - 1) as always, so the hire after the intro costs what it did before.
 static func recruit_cost(hire_number: int, b: BalanceConfig) -> int:
+	var intro := Opening.recruit_intro_cost(hire_number, b)
+	if intro > 0:
+		return intro
 	var cost: int = b.recruit_base_cost
 	for _i: int in range(1, hire_number):
 		cost *= b.recruit_cost_factor

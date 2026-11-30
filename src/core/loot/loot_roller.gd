@@ -18,7 +18,7 @@ static func upgrade_chance_pct(stage: int, is_boss: bool, b: BalanceConfig) -> i
 ## Returns a tier, or NO_DROP.
 static func roll_tier(stage: int, is_boss: bool, ascensions: int, catalog: Catalog, rng: RandomNumberGenerator, b: BalanceConfig,
 		bonus_pct: int = 0) -> int:
-	var drop_pct: int = b.boss_drop_pct if is_boss else b.drop_pct
+	var drop_pct: int = b.boss_drop_pct if is_boss else Opening.drop_pct(stage, b.drop_pct, b)
 	if rng.randi_range(0, IntMath.PERCENT - 1) >= drop_pct:
 		return NO_DROP
 	if rng.randi_range(0, IntMath.PERCENT - 1) >= mini(b.upgrade_cap_pct, upgrade_chance_pct(stage, is_boss, b) + bonus_pct):
@@ -73,7 +73,8 @@ static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Cata
 		tier = roll_tier(stage, is_boss, state.ascension.count, catalog, rng, b, RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.RARITY_PCT))
 	if tier == NO_DROP:
 		return null
-	var def: GearDef = catalog.gear[rng.randi_range(0, catalog.gear.size() - 1)]
+	var bases := Opening.drop_bases(state, stage, catalog, b) # Every base; in the opening, a run's first piece is a weapon.
+	var def: GearDef = bases[rng.randi_range(0, bases.size() - 1)]
 	var item := make_item(def, catalog.rarity(tier), stage, state.next_item_uid, rng, b)
 	state.next_item_uid += 1
 	return item

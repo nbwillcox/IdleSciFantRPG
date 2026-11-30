@@ -15,8 +15,11 @@ static func next_cost(state: GameState, def: UpgradeDef) -> int:
 	return cost_at(def, level(state, def.id))
 
 
-## Price of level n + 1 (n levels owned): cost_base grown by cost_growth_pct n times.
+## Price of level n + 1 (n levels owned): one of the def's intro prices for the first levels,
+## then cost_base grown by cost_growth_pct n times, exactly as before the intro prices existed.
 static func cost_at(def: UpgradeDef, owned: int) -> int:
+	if owned >= 0 and owned < def.intro_costs.size():
+		return def.intro_costs[owned]
 	var cost: int = def.cost_base
 	for _i: int in owned:
 		cost = maxi(cost + 1, IntMath.apply_pct(cost, IntMath.PERCENT + def.cost_growth_pct))

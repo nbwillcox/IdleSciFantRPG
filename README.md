@@ -17,6 +17,7 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 ## Controls
 
 - **Mouse:** click the top bar (Gear, Upgrades, Ascend, the speeds, Blitz, Records, Settings). Hover a unit or a gear piece for its details.
+- **Guide:** the panel at the bottom right (under the status strip on phones) shows the objective to work on, the next thing to buy, and what the next ascension unlocks. One-time hints appear there; click or tap one to dismiss it.
 - **Speed:** battles start at 1x. 2x unlocks at the first ascension and 4x at the second; Blitz (a 16x rush to the next boss) at the first and Auto blitz at the second. Locked controls stay visible, greyed, and say when they unlock.
 - **Keyboard / controller:** arrows or d-pad move, Enter or A confirms, Esc or B goes back. In battle: I / U / A / R open Gear, Upgrades, Ascension, Records; Esc or Start opens Settings; Page Up / Page Down (RT / LT) step the speed; B (Y) starts or stops a blitz, N (X) toggles auto blitz. Every binding can be changed in Settings → Keyboard and Controller.
 - **Phone or tablet (web build):** the game lays itself out for the screen, upright or sideways.

@@ -10,4 +10,5 @@ effect = 1
 pct_per_level = 1
 cost_base = 1000
 cost_growth_pct = 20
+intro_costs = PackedInt32Array(60)
 flavor_text = "Hotter cells in every weapon, focus, and spell-gun. More damage for the whole roster."

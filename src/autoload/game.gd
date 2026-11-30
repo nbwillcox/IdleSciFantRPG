@@ -346,6 +346,14 @@ func set_auto_sell_artifacts(enabled: bool) -> void:
 	Events.state_changed.emit()
 
 
+## Records that a one-time hint has been shown, so it never shows again (saved with the run).
+func mark_hint(id: StringName) -> void:
+	if state == null or state.hints_seen.has(id):
+		return
+	state.hints_seen[id] = true
+	SaveService.save_now()
+
+
 ## Hires a unit (Recruiting checks the price, roster room, and that it is not hired yet, then
 ## pays once) and saves at once. Returns the result; anything but OK changes nothing.
 func recruit(def_id: StringName) -> Recruiting.Result:

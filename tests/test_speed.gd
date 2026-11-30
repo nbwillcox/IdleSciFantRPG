@@ -228,7 +228,11 @@ func test_old_saves_migrate_to_1x_and_keep_everything() -> void:
 		check_eq(bool(data["settings"].get("auto_blitz", false)), bool(old["settings"].get("auto_blitz", false)), "auto blitz is kept")
 		var before := GameState.from_dict(old)
 		var after := GameState.from_dict(data)
-		check_eq(JSON.stringify(after.to_dict()), JSON.stringify(before.to_dict()), "the run itself is identical")
+		var run_before := before.to_dict()
+		var run_after := after.to_dict()
+		run_before.erase("hints_seen") # Later versions add fields; what the old save held is unchanged.
+		run_after.erase("hints_seen")
+		check_eq(JSON.stringify(run_after), JSON.stringify(run_before), "the run itself is identical")
 		check_eq(after.gold, int(old["gold"]), "gold")
 		check_eq(after.stage.stage, int(old["stage"]), "stage")
 		check_eq(after.roster.size(), (old["roster"] as Array).size(), "every recruit")

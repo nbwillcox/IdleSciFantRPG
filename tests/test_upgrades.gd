@@ -18,20 +18,29 @@ func test_catalog_has_one_track_per_effect() -> void:
 
 func test_prices_grow_geometrically() -> void:
 	var def := _plating()
-	check_eq(Upgrades.cost_at(def, 0), def.cost_base, "first level costs the base")
-	for n: int in range(1, 40):
-		var expected := IntMath.apply_pct(Upgrades.cost_at(def, n - 1), IntMath.PERCENT + def.cost_growth_pct)
-		check_eq(Upgrades.cost_at(def, n), expected, "level %d grows by cost_growth_pct" % (n + 1))
-		check(Upgrades.cost_at(def, n) > Upgrades.cost_at(def, n - 1), "strictly rising at %d" % n)
+	check_eq(def.intro_costs, PackedInt32Array([60]), "the first level has an intro price")
+	# The formula: cost_base grown by cost_growth_pct once per level owned. The intro prices
+	# stand in for the first levels only; every later level costs what the formula gives.
+	var formula: int = def.cost_base
+	for n: int in 40:
+		if n < def.intro_costs.size():
+			check_eq(Upgrades.cost_at(def, n), def.intro_costs[n], "level %d costs its intro price" % (n + 1))
+			check(def.intro_costs[n] < formula, "and less than the formula's %d" % formula)
+		else:
+			check_eq(Upgrades.cost_at(def, n), formula, "level %d costs the formula's price" % (n + 1))
+		if n > 0:
+			check(Upgrades.cost_at(def, n) > Upgrades.cost_at(def, n - 1), "strictly rising at %d" % n)
+		formula = IntMath.apply_pct(formula, IntMath.PERCENT + def.cost_growth_pct)
+	check_eq(Upgrades.cost_at(def, 1), 1200, "level 2 is 1,200, as before the intro price")
 
 
 func test_buying_spends_gold_and_levels_up() -> void:
 	var state := make_state(first_ids(1), 1, 1, 7)
 	var def := _plating()
-	state.gold = def.cost_base - 1
+	state.gold = Upgrades.cost_at(def, 0) - 1
 	check_eq(Upgrades.buy(state, def.id, catalog), Upgrades.Result.NOT_ENOUGH_GOLD, "too poor")
 	check_eq(Upgrades.level(state, def.id), 0, "nothing bought")
-	check_eq(state.gold, def.cost_base - 1, "gold untouched")
+	check_eq(state.gold, Upgrades.cost_at(def, 0) - 1, "gold untouched")
 	state.gold = 1_000_000
 	check_eq(Upgrades.buy(state, def.id, catalog), Upgrades.Result.OK, "bought")
 	check_eq(Upgrades.buy(state, def.id, catalog), Upgrades.Result.OK, "bought again")

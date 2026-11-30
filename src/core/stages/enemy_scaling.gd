@@ -10,6 +10,7 @@ const MIN_SPAWN_HP: int = 1
 
 static func hp(stage: int, def: EnemyDef, b: BalanceConfig) -> int:
 	var value: int = IntMath.linear_x100(b.enemy_hp_base, b.enemy_hp_per_stage_x100, stage)
+	value = IntMath.apply_pct(value, Opening.enemy_hp_pct(stage, b)) # 100 past the opening.
 	value = IntMath.apply_pct(value, def.hp_pct)
 	if def.is_boss:
 		value = IntMath.apply_pct(value, b.boss_hp_pct)

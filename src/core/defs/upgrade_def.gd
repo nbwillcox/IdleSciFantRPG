@@ -12,4 +12,7 @@ extends Resource
 @export var cost_base: int = 0
 @export var cost_growth_pct: int = 0 ## Price of level n + 1 = cost_base x (1 + growth)^n, rounded down each step.
 @export var max_level: int = 0 ## 0 means no cap.
+## Prices of the first levels, in order (the opening's first purchases). The level after them
+## costs what the formula above always gave it.
+@export var intro_costs: PackedInt32Array = PackedInt32Array()
 @export_multiline var flavor_text: String = ""

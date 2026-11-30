@@ -10,4 +10,5 @@ effect = 0
 pct_per_level = 1
 cost_base = 1000
 cost_growth_pct = 20
+intro_costs = PackedInt32Array(60)
 flavor_text = "Layered ward-steel for every hull and coat. More max HP for the whole roster."

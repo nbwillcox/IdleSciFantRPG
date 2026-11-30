@@ -66,6 +66,16 @@ const MOBILE_TIPS: Dictionary[StringName, String] = {
 	Bindings.ASCENSION: "Ascend: start over from stage 1 with a permanent bonus, and spend Rift Shards.",
 }
 const MOBILE_SPEED_TIP: String = "Speed: tap to step through the speeds."
+## The guide (objective and Next strip): on desktop it sits bottom right, level with the log's
+## bottom edge, no wider than GUIDE_WIDTH and never over the log, its two Next lines stacked
+## (the unlock line keeps its meter from GUIDE_METER_FROM wide). On a phone held upright it takes its own height (at least
+## GUIDE_ROWS_MIN) under the status strip; on its side it lies over the field's free top-left corner.
+const GUIDE_WIDTH: float = 600.0
+const GUIDE_METER_FROM: float = 480.0
+const GUIDE_EDGE: float = 24.0
+const GUIDE_GAP: float = 16.0
+const GUIDE_ROWS_MIN: float = 84.0
+const GUIDE_SIDEWAYS_WIDTH: float = 330.0
 const BLITZ_LOCK_TEXT: String = "Blitz unlocks at Ascension %d."
 const AUTO_BLITZ_LOCK_TEXT: String = "Auto blitz unlocks at Ascension %d."
 
@@ -154,6 +164,7 @@ var _bar_bottom: float = 0.0
 ## Buttons the mobile layout moves into the pause menu (their hotkeys still work).
 var _stowed: Array[Button] = []
 var _nav_icons: Dictionary[Button, Texture2D] = {}
+var _guide: GuideStrip
 
 
 func _ready() -> void:
@@ -238,6 +249,7 @@ func _ready() -> void:
 	if not panel.is_empty() and has_node("Overlays/" + panel):
 		(get_node("Overlays/" + panel) as OverlayPanel).open()
 	_setup_blitz()
+	_setup_guide()
 	_top_bar.resized.connect(_fit_top_bar)
 	_measure_top_bar()
 	_setup_mobile()
@@ -795,6 +807,42 @@ func _collect_slots(root: Control) -> Array[UnitSlotView]:
 	return out
 
 
+# --- Guide ---------------------------------------------------------------------------------
+
+## The objective line and the Next strip (GuideStrip) go over the field and under the menus.
+func _setup_guide() -> void:
+	_guide = GuideStrip.new()
+	_guide.name = "Guide"
+	$Overlays.add_sibling(_guide)
+	move_child(_guide, $Overlays.get_index())
+	resized.connect(_place_guide)
+	_intro_panel.closed.connect(_on_intro_closed)
+
+
+func guide() -> GuideStrip:
+	return _guide
+
+
+## The first hint waits for the welcome panel: once it closes, look again.
+func _on_intro_closed() -> void:
+	Game.intro_seen = true
+	_guide.refresh()
+
+
+## Desktop: bottom right, growing up from the log's bottom edge, clear of the log.
+
+func _place_guide() -> void:
+	if _guide == null or Layout.mobile:
+		return
+	var log_end: float = ($LogPanel as Control).offset_right
+	var width := clampf(size.x - log_end - GUIDE_GAP - GUIDE_EDGE, 0.0, GUIDE_WIDTH)
+	_guide.set_compact(false)
+	_guide.set_stacked(true, width >= GUIDE_METER_FROM)
+	_guide.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_guide.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_place(_guide, Rect2(1, 1, 0, 0), -GUIDE_EDGE - width, -GUIDE_EDGE, -GUIDE_EDGE, -GUIDE_EDGE)
+
+
 # --- Top bar fit ---------------------------------------------------------------------------
 
 ## Measures the menu with its words (again when a blitz button comes or goes), then fits it.
@@ -1120,6 +1168,7 @@ func _apply_layout() -> void:
 		_bar_bottom = _desktop_place[_top_bar][7]
 		_blitz_callout.min_top = 0.0
 		($Backdrop as EnvBackdrop).place_label(EnvBackdrop.LABEL_MARGIN, true)
+		_place_guide()
 	_log.visible = not (mobile and _sound_hint.visible)
 	_numbers.min_y = _bar_bottom
 	var fit := _field.scale.x
@@ -1146,6 +1195,15 @@ func _place_mobile(narrow: bool) -> void:
 	var dock := (dock_row + DOCK_PAD * 2.0 + inset.w) if narrow else 0.0
 	var ticker := TICKER_OPEN_HEIGHT if _log_open else TICKER_HEIGHT
 	var ticker_bottom := dock if narrow else inset.w
+	_guide.set_compact(true)
+	_guide.set_stacked(false)
+	var guide_rows := (maxf(GUIDE_ROWS_MIN, _guide.get_combined_minimum_size().y) + FIELD_GAP) if narrow else 0.0
+	_guide.grow_horizontal = Control.GROW_DIRECTION_END
+	_guide.grow_vertical = Control.GROW_DIRECTION_END
+	if narrow:
+		_place(_guide, Rect2(0, 0, 1, 0), inset.x + 4.0, strip + FIELD_GAP, -(inset.z + 4.0), strip + FIELD_GAP)
+	else:
+		_place(_guide, Rect2(0, 0, 0, 0), inset.x + edge, strip + 34.0, inset.x + edge + GUIDE_SIDEWAYS_WIDTH, strip + 34.0)
 	_bar_bottom = strip
 	# The bar hosts both the strip (top) and, upright, the dock (bottom), so it covers the screen
 	# and lets touches through; its glass is only the strip.
@@ -1174,8 +1232,8 @@ func _place_mobile(narrow: bool) -> void:
 	_blitz_callout.min_top = strip + 8.0
 	($Backdrop as EnvBackdrop).place_label(Vector2(inset.x + edge, strip + 4.0), not narrow)
 	# The field: the formation's box scaled into the room between the bars, about its middle.
-	var room := Rect2(inset.x, strip + FIELD_GAP, view.x - inset.x - inset.z,
-		view.y - strip - FIELD_GAP * 2.0 - ticker_bottom - TICKER_HEIGHT)
+	var room := Rect2(inset.x, strip + FIELD_GAP + guide_rows, view.x - inset.x - inset.z,
+		view.y - strip - FIELD_GAP * 2.0 - guide_rows - ticker_bottom - TICKER_HEIGHT)
 	var box := Rect2(FIELD_SIZE * 0.5 - PORTRAIT_BOX * 0.5, PORTRAIT_BOX) if narrow else FORMATION_RECT
 	var fit := minf(minf(room.size.x / box.size.x, room.size.y / box.size.y), FIELD_SCALE_MAX)
 	var center := room.get_center() - (box.get_center() - FIELD_SIZE * 0.5) * fit

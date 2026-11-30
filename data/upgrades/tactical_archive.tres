@@ -10,4 +10,5 @@ effect = 3
 pct_per_level = 1
 cost_base = 1000
 cost_growth_pct = 20
+intro_costs = PackedInt32Array(60)
 flavor_text = "Recorded fights, replayed between battles. More XP from every victory."

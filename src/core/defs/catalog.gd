@@ -153,6 +153,12 @@ func validate() -> PackedStringArray:
 	for def: UpgradeDef in upgrades:
 		if def.pct_per_level <= 0 or def.cost_base <= 0 or def.cost_growth_pct <= 0:
 			problems.append("upgrade %s needs a positive pct and cost" % def.id)
+		var last_intro: int = 0
+		for intro: int in def.intro_costs:
+			if intro <= last_intro or intro > def.cost_base:
+				problems.append("upgrade %s: intro_costs must rise and stay at or under cost_base" % def.id)
+				break
+			last_intro = intro
 	for def: EnemyDef in enemies:
 		if def.abilities == null:
 			problems.append("enemy %s has no abilities" % def.id)

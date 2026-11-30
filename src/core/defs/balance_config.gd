@@ -59,6 +59,16 @@ extends Resource
 @export var intermission_ticks: int = 0
 @export var battle_max_ticks: int = 0 ## A battle still running at this tick counts as a wipe.
 
+@export_group("Opening")
+## The first opening_stages stages are the opening (Opening): lighter enemies and surer drops,
+## so a new run reads and pays off at once. Later stages never see these numbers.
+@export var opening_stages: int = 0 ## 0 turns the opening off.
+@export var opening_enemy_hp_pct: int = 0 ## Enemy max HP at the first stage, as a percent; rises to 100 at stage opening_stages + 1.
+@export var opening_drop_pct: int = 0 ## Regular battles in the opening drop a piece at least this often.
+@export var first_drop_slot: int = -1 ## While a run has no piece for this gear slot at all, its next drop is one (-1 = off).
+## Prices of the first hires, in order; the hire after them follows recruit_base_cost x factor^(n - 1) as always.
+@export var recruit_intro_costs: PackedInt32Array = PackedInt32Array()
+
 @export_group("Enemies")
 @export var enemy_hp_base: int = 0 ## stat(stage) = base + per_stage_x100 x stage / 100.
 @export var enemy_hp_per_stage_x100: int = 0
@@ -180,6 +190,8 @@ extends Resource
 @export var beat_reduced_pct: int = 0 ## Beats under reduce motion, as a percent of their length.
 @export var lunge_px: int = 0 ## An attacker steps this far toward its target as it strikes (off with reduce motion).
 @export var lunge_ms: int = 0
+@export var hint_hold_ms: int = 0 ## A one-time hint stays up this long unless it is dismissed first.
+@export var hint_gap_ms: int = 0 ## The quiet between one hint going and the next showing.
 @export var log_lines: int = 0
 @export var hp_warn_pct: int = 0 ## HP bar turns amber below this.
 @export var hp_danger_pct: int = 0 ## HP bar turns magenta below this.
@@ -266,6 +278,21 @@ func validate() -> PackedStringArray:
 		problems.append("upgrade_step_stages and inventory_max must be > 0")
 	if recruit_base_cost <= 0 or recruit_cost_factor <= 0:
 		problems.append("recruit costs must be > 0")
+	if opening_stages < 0 or opening_stages >= boss_every:
+		problems.append("opening_stages must be 0..boss_every - 1 (the opening ends before the first boss)")
+	if opening_stages > 0 and (opening_enemy_hp_pct <= 0 or opening_enemy_hp_pct > IntMath.PERCENT):
+		problems.append("opening_enemy_hp_pct must be 1..100: the opening only lightens enemies")
+	if opening_drop_pct < 0 or opening_drop_pct > IntMath.PERCENT:
+		problems.append("opening_drop_pct must be 0..100")
+	var hire_cost: int = 0
+	for index: int in recruit_intro_costs.size():
+		var formula: int = recruit_base_cost
+		for _i: int in index:
+			formula *= recruit_cost_factor
+		if recruit_intro_costs[index] <= hire_cost or recruit_intro_costs[index] > formula:
+			problems.append("recruit_intro_costs must rise and never exceed the formula's price for that hire")
+			break
+		hire_cost = recruit_intro_costs[index]
 	if growth_per_level == null or enemy_growth_per_stage == null:
 		problems.append("growth_per_level or enemy_growth_per_stage missing")
 	return problems

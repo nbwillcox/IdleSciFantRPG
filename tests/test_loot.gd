@@ -38,9 +38,11 @@ func _tier_counts(stage: int, boss: bool, ascensions: int) -> Dictionary[int, in
 
 
 func test_simulated_drop_rates_match_design() -> void:
-	var early := _tier_counts(5, false, 0)
+	var opening := _tier_counts(balance.opening_stages, false, 0)
+	check_eq(opening.get(LootRoller.NO_DROP, 0), 0, "the opening's battles always drop")
+	var early := _tier_counts(balance.opening_stages + 1, false, 0)
 	var drops: int = ROLLS - early.get(LootRoller.NO_DROP, 0)
-	check(abs(drops * IntMath.PERCENT / ROLLS - balance.drop_pct) <= 2, "drop chance near %d%%" % balance.drop_pct)
+	check(abs(drops * IntMath.PERCENT / ROLLS - balance.drop_pct) <= 2, "drop chance near %d%% from the stage after the opening" % balance.drop_pct)
 	check_eq(early.get(catalog.common_tier(), 0), drops, "stages 1-19: commons only")
 	var mid := _tier_counts(40, false, 0)
 	var mid_drops: int = ROLLS - mid.get(LootRoller.NO_DROP, 0)
