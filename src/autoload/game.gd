@@ -32,8 +32,13 @@ extends Node
 ## Dev-only user args (after `--` on the command line): --seed=N, --party=N, --stage=N,
 ## --level=N, --gold=N, --regroup=N (wins still owed after a wipe), --ascensions=N, --blitz
 ## (starts a rush at once), --auto-blitz, --shards=N, --perks=id:level,id:level (Rift Perk
-## levels), --new. Any of them starts a fresh run and turns saving off.
-## --offline=N simulates N seconds away at start (preview of the catch-up summary).
+## levels), --new. These are the run-setup ones (DEV_ARGS): they shape a new run and skip the
+## title. --offline=N simulates N seconds away at start (preview of the catch-up summary).
+## A launch with any dev argument, these or a view-only one (--open=, --offline=, --nav=,
+## --layout=, --title=, --scheme=, --env=, ...), is a dev run (DevRun): saving is off before
+## the first scene (SaveService), nothing is loaded, and the run is a fresh one. With
+## --save=user://probe_... the dev run has a save of its own instead: it loads when it is
+## there, and the run-setup args shape only a new run (none there yet, or --new).
 
 const SEED_ARG: String = "--seed="
 const PARTY_ARG: String = "--party="
@@ -137,15 +142,7 @@ var _blitz_on: bool = false
 ## Starts the idle loop, creating a new run if there is none.
 func start() -> void:
 	if loop == null:
-		if _has_dev_args():
-			SaveService.enabled = false
-		var data := SaveService.load_save()
-		if data.is_empty():
-			SaveService.set_aside_newer() # A newer version's save is kept, never written over.
-			_new_run()
-			intro_seen = _has_dev_args()
-		else:
-			load_run(data, Time.get_unix_time_from_system())
+		_open_run(OS.get_cmdline_user_args())
 	running = true
 	release_hold() # A wait left by an earlier battle screen means nothing to this one.
 	_beats.clear()
@@ -161,6 +158,26 @@ func start() -> void:
 		start_blitz.call_deferred() # After the battle view is ready, so it shows the start.
 	if OS.get_cmdline_user_args().has(AUTO_BLITZ_ARG):
 		set_auto_blitz.call_deferred(true)
+
+
+## Loads the save, or starts a new run when there is none. `args` are the launch's user
+## arguments. In a dev run without a save of its own saving is already off (SaveService), so
+## nothing loads and the run is new. On a dev run's own save (--save=), --new starts over even
+## when a save is there, and a new run is written at once, so the file always holds the run
+## that is being played.
+func _open_run(args: PackedStringArray) -> void:
+	var start_over := SaveService.probe and args.has(NEW_ARG)
+	var data: Dictionary = {} if start_over else SaveService.load_save()
+	if not data.is_empty():
+		load_run(data, Time.get_unix_time_from_system())
+		return
+	if start_over:
+		SaveService.delete_save()
+	SaveService.set_aside_newer() # A newer version's save is kept, never written over.
+	_new_run()
+	intro_seen = DevRun.is_dev(args)
+	if SaveService.probe:
+		SaveService.save_now()
 
 
 ## Stops the driver. A hold belongs to the screen that asked for it, so it ends here too, and
@@ -547,7 +564,8 @@ func starter_choices(seed_number: int) -> Array[StringName]:
 	return Recruiting.starter_choices(Data.catalog, seed_number, Data.balance)
 
 
-## True when dev arguments ask for a direct jump into a battle (skips the title screen).
+## True when run-setup dev arguments (DEV_ARGS) ask for a direct jump into a battle (skips the
+## title screen). Whether the launch is a dev run at all is DevRun's to say.
 func has_dev_run_args() -> bool:
 	return _has_dev_args()
 
@@ -938,6 +956,7 @@ func dev_arg(prefix: String) -> String:
 	return ""
 
 
+## Whether a run-setup argument (DEV_ARGS) is on the command line.
 func _has_dev_args() -> bool:
 	for arg: String in OS.get_cmdline_user_args():
 		for prefix: String in DEV_ARGS:

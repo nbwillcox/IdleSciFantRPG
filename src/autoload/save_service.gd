@@ -1,7 +1,14 @@
 extends Node
 ## Versioned saves (ARCHITECTURE.md section 14): user://save.json, written to a temp file,
 ## read back, and then renamed. Autosaves every autosave_s and when the window loses focus or
-## closes. Tests and dev runs set `enabled = false` so they never touch the player's save.
+## closes. Tests set `enabled = false` so they never touch the player's save.
+##
+## A dev run (DevRun: a launch with any `--` user argument) never touches it either. _ready()
+## reads the command line before any scene exists, because the title screen loads the save
+## before a run starts: without --save= saving is off for the whole launch, so nothing is
+## loaded, copied to the good copy, backed up, or written; with --save=user://probe_... the
+## dev run saves there instead (`probe`), from a copy of --save-from= when no save is there
+## yet. A --save= anywhere else is refused, and the game quits before any save is read.
 ##
 ## A save from an older version is migrated in memory when it loads (SaveMigrations). Before
 ## that, the old file's exact text is copied beside it (save.v1.backup.json), so the run as the
@@ -46,13 +53,71 @@ const REPORT_VERSION: String = "version"
 const REPORT_KEPT: String = "kept" ## Where the unreadable (or newer) file was kept.
 const REPORT_FROM: String = "from" ## Which copy was loaded instead.
 const REPORT_PROBLEMS: String = "problems"
+const REFUSED_NOTE: String = "SaveService: %s No save was read; quitting."
+const SEED_FAILED: String = "--save-from=%s could not be copied to %s."
 
 var save_path: String = "user://save.json"
 var enabled: bool = true
+## True when a dev run named its own save file (--save=): saving is on, in that file.
+var probe: bool = false
+## Why this launch was refused ("" when it was not): the game is quitting.
+var refusal: String = ""
 ## What the last load_save() found (REPORT_* keys).
 var report: Dictionary = {REPORT_HEALTH: Health.NONE}
 
 var _since_save: float = 0.0
+
+
+func _ready() -> void:
+	if not apply_dev_run(DevRun.from_args(OS.get_cmdline_user_args())):
+		print(REFUSED_NOTE % refusal)
+		get_tree().quit(1)
+
+
+## Sets saving up for this launch (DevRun). An ordinary launch changes nothing. A dev run with
+## no save of its own turns saving off: nothing is read and nothing is written. One that names
+## a save (--save=) saves there instead, in a folder made for it, starting from a copy of
+## --save-from= when no save is there yet. Returns false, with saving off and `refusal` saying
+## why, when the launch must not go on. Saving is only ever turned off here, never on.
+func apply_dev_run(run: DevRun) -> bool:
+	probe = false
+	refusal = run.refusal
+	if not run.saves():
+		enabled = false
+		return refusal.is_empty()
+	if run.save_path.is_empty():
+		return true
+	save_path = run.save_path
+	if not run.save_from.is_empty() and not seed_save(run.save_from, save_path):
+		refusal = SEED_FAILED % [run.save_from, save_path]
+		enabled = false
+		return false
+	probe = true
+	_make_folder_for(save_path)
+	return true
+
+
+## Copies the project file `from` to the dev-run save `to`, byte for byte, unless a file is
+## already there (--save-from=). Returns true when `to` holds a file now. Whoever calls it, it
+## only reads from res:// and only writes under user://probe_ (DevRun).
+func seed_save(from: String, to: String) -> bool:
+	if not DevRun.is_source_path(from) or not DevRun.is_probe_path(to):
+		return false
+	if FileAccess.file_exists(to):
+		return true
+	if not FileAccess.file_exists(from):
+		return false
+	_make_folder_for(to)
+	var file := FileAccess.open(to, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_buffer(FileAccess.get_file_as_bytes(from))
+	file.close()
+	return true
+
+
+static func _make_folder_for(path: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
 
 
 func has_save() -> bool:

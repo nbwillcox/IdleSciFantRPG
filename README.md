@@ -40,12 +40,24 @@ An idle sci-fantasy roguelite. Battles run on their own in an FF3-style active t
 - Tests (run `--import` once on a fresh clone so class names resolve):
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`
   `Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tests/run_all.gd`
+  To run only some test files, name them after `--`: `... -s res://tests/run_all.gd -- test_save test_trust` (`.gd` may be left off; a name that matches no test file fails the run).
 - Web export: `--headless --path . --export-release "Web" build/web/index.html`, then `--headless --path . --export-pack "Web Music" build/web/music.pck` (music loads after boot), copy `web/manifest.webmanifest` into `build/web`, then serve `build/web` with any static server.
 - Windows build: `--headless --path . --export-release "Windows Desktop" build/windows/IdleSciFiRPG.exe` (one self-contained exe). CI also attaches it to each workflow run as an artifact.
 - Sim cost: `-s res://tools/perf_report.gd` (microseconds per tick).
 - Balance report: `-s res://tools/balance_report.gd -- --hours=10 --seed=1 --target=250`; try a tuning without editing data with `--set=gold_base=6,regroup_victories=5` (integer fields of `data/balance.tres`).
 
-Dev-only arguments (after `--`): `--new --seed=N --party=N --stage=N --level=N --gold=N --ascensions=N --shards=N --perks=id:level,id:level --blitz --auto-blitz --offline=SECONDS --open=Gear|Recruit|Ascension|Settings --env=<id> --weather=N --tod=N` (`--blitz` starts a blitz rush at once and needs `--ascensions=1` or more; `--auto-blitz` turns auto blitz on and needs `--ascensions=2` or more). Any run-setup argument (or `--open=`) skips the title and starts a fresh run with saving turned off. `--title=starters|settings` opens that title-screen view; `--scheme=VIOLET` previews an accent scheme without saving it. `--nav=wake,down,right,accept,cancel` presses those keys after start-up (keyboard focus checks). `--layout=mobile|desktop` forces the phone or desktop layout (the web build also reads `?layout=`). Balance report: `--start=<unit id>` picks the first unit.
+Dev-only arguments (after `--`):
+
+- Run setup: `--new --seed=N --party=N --stage=N --level=N --gold=N --regroup=N --artifacts=N --ascensions=N --shards=N --perks=id:level,id:level --mythic=<id> --relics=N --blitz --auto-blitz` (`--blitz` starts a blitz rush at once and needs `--ascensions=1` or more; `--auto-blitz` turns auto blitz on and needs `--ascensions=2` or more). Any of them skips the title and starts a new run shaped by them.
+- View only: `--open=Gear|Recruit|Ascension|Settings` (skips the title and opens that panel), `--offline=SECONDS` (plays that much time away when the battle starts), `--env=<id> --weather=N --tod=N`, `--title=starters|settings` (opens that title-screen view), `--scheme=VIOLET` (previews an accent scheme), `--nav=wake,down,right,accept,cancel` (presses those keys after start-up, for keyboard focus checks), `--layout=mobile|desktop` (forces the phone or desktop layout; the web build also reads `?layout=`).
+- Balance report: `--start=<unit id>` picks the first unit.
+
+**A dev run never touches your save.** A launch with any argument after `--` that starts with `--` is a dev run, whether the argument is one of the above, a mistyped one, or one the game does not know. Your save and the copies beside it are not read, copied, backed up, or written, and the settings file is read but never written, so nothing a dev run changes (volumes, the scheme, key bindings) is kept. Without `--save=`, saving is off and the run is a fresh one: the run-setup arguments and `--open=` go straight to a battle, and the others open the title screen with no Continue.
+
+- `--save=user://probe_<name>/save.json` gives a dev run a save of its own. Saving stays on, in that file, with its temp file, good copy, and migration backups beside it. Only a `.json` path under `user://probe_` is accepted. Anything else (your save, an absolute path, `res://`, a path with `..`) is refused: the game prints why and quits with exit code 1 before any save is read. When a save is at that path the run loads it (Continue on the title, or at once with `--open=` or a run-setup argument). Run-setup arguments then shape only a new run: the first one on that path, or one started over with `--new`, which erases the save there. A new run is written at once.
+- `--save-from=res://tests/fixtures/save_v1_rich.json` (only with `--save=`, only a `.json` file of the project) is copied to the probe path first when no save is there yet, so an old save goes through the real load, migration, and backup. Example: `-- --save=user://probe_check/save.json --save-from=res://tests/fixtures/save_v1_rich.json --open=Gear`.
+- Delete the `probe_*` folders from the user data folder (`%APPDATA%/Godot/app_userdata/Idle SciFi RPG`) when you are done.
+- The arguments only count after the `--` separator. Without it Godot takes them as its own, the game never sees them, and the launch is an ordinary one on your save.
 
 ## Content pipeline
 

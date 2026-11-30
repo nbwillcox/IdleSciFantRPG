@@ -1,5 +1,7 @@
 extends SceneTree
-## Headless test runner. Runs every test_* method in res://tests/test_*.gd.
+## Headless test runner. Runs every test_* method in res://tests/test_*.gd, or only the files
+## named in the user args: `-s res://tests/run_all.gd -- test_save test_trust` (".gd" may be
+## left off). No names runs everything; a name that matches no test file counts as a failure.
 ## A test fails on a failed check, or on any engine or script error logged while it runs.
 ## A test that waits for frames (a coroutine) is awaited.
 ## Exit code 0 when everything passes, 1 otherwise.
@@ -40,7 +42,12 @@ func _run() -> void:
 	OS.add_logger(counter)
 	var passed: int = 0
 	var failed: int = 0
-	for file: String in _test_files():
+	var files := _test_files()
+	var names := OS.get_cmdline_user_args()
+	for wanted: String in unknown(files, names):
+		print("FAIL %s: no such test file" % wanted)
+		failed += 1
+	for file: String in select(files, names):
 		var script: GDScript = load(TEST_DIR + file)
 		if script == null or not script.can_instantiate():
 			print("FAIL %s: script did not load" % file)
@@ -76,6 +83,27 @@ func _run() -> void:
 	for _i: int in 3:
 		await process_frame
 	quit(0 if failed == 0 else 1)
+
+
+## The test files to run: all of `files`, or only those `names` names (with or without ".gd").
+static func select(files: PackedStringArray, names: PackedStringArray) -> PackedStringArray:
+	if names.is_empty():
+		return files
+	var out := PackedStringArray()
+	for file: String in files:
+		if names.has(file) or names.has(file.get_basename()):
+			out.append(file)
+	return out
+
+
+## The `names` that match no test file: each is reported, so a mistyped name never passes as
+## a run of nothing.
+static func unknown(files: PackedStringArray, names: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for wanted: String in names:
+		if not files.has(wanted) and not files.has(wanted + FILE_SUFFIX):
+			out.append(wanted)
+	return out
 
 
 func _test_files() -> PackedStringArray:

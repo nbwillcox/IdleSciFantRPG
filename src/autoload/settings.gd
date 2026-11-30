@@ -7,6 +7,8 @@ signal changed(key: StringName)
 
 const PATH: String = "user://settings.cfg"
 const SECTION: String = "settings"
+## Dev-only preview of a scheme (--scheme=VIOLET): applied in memory, never saved.
+const SCHEME_ARG: String = "--scheme="
 
 const MUSIC_PCT: StringName = &"music_pct"
 const SFX_PCT: StringName = &"sfx_pct"
@@ -28,6 +30,7 @@ const HAPTICS: StringName = &"haptics"
 const BINDINGS: StringName = &"bindings"
 
 ## Off in tests: values still change in memory, but nothing is read from or written to disk.
+## Off in a dev run too, once the file has been read (apply_dev_args).
 var persist: bool = true
 
 var _values: Dictionary[StringName, Variant] = {}
@@ -37,11 +40,18 @@ var _had_file: bool = false
 func _ready() -> void:
 	reset_to_defaults()
 	load_file()
-	# Dev-only preview of a scheme (--scheme=VIOLET): applied in memory, never saved.
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--scheme="):
-			persist = false
-			_values[SCHEME] = StringName(arg.trim_prefix("--scheme="))
+	apply_dev_args(OS.get_cmdline_user_args())
+
+
+## A dev run (DevRun: a launch with any `--` user argument, --save= included) plays with the
+## player's settings but never writes the settings file: what it changes (volumes, the scheme,
+## key bindings) stays in memory. --scheme=VIOLET previews a scheme the same way.
+func apply_dev_args(args: PackedStringArray) -> void:
+	if not DevRun.from_args(args).keeps_settings():
+		persist = false
+	for arg: String in args:
+		if arg.begins_with(SCHEME_ARG):
+			_values[SCHEME] = StringName(arg.trim_prefix(SCHEME_ARG))
 
 
 func defaults() -> Dictionary[StringName, Variant]:
