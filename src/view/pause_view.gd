@@ -14,11 +14,13 @@ const GEAR: StringName = &"gear"
 const RECORDS: StringName = &"records"
 const SETTINGS: StringName = &"settings"
 const CONTROLS: StringName = &"controls"
+const MANUAL: StringName = &"manual"
 const MAIN_MENU: StringName = &"main_menu"
 const ARCADE: StringName = &"arcade"
 const ENTRIES: Array[Array] = [
 	[RESUME, "RESUME"],
 	[GEAR, "GEAR"],
+	[MANUAL, "MANUAL COMMAND"],
 	[RECORDS, "RECORDS"],
 	[SETTINGS, "SETTINGS"],
 	[CONTROLS, "KEYBOARD AND CONTROLLER"],

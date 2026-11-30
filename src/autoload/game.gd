@@ -55,6 +55,8 @@ const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
 const MYTHIC_ARG: String = "--mythic=" ## The first battle meets this mythic boss (varkhul, pyrathrax).
 const MANUAL_SPEED: int = 1 ## Manual command plays at 1x.
+const MANUAL_SPEED_TEXT: String = "Manual mode plays at 1x."
+const MANUAL_AWAY_TEXT: String = "Manual command needs you here: press a key or tap first."
 const REBALANCE_NOTE: String = "The rift grew stronger. Your squad regrouped at stage %d."
 const CLOCK_BACKWARD_NOTE: String = "This device's clock is earlier than your last save, so no time away was counted. The save now uses the current time."
 const CLOCK_INVALID_NOTE: String = "The save's time stamp could not be read, so no time away was counted. The save now uses the current time."
@@ -409,6 +411,8 @@ func fit_speed() -> void:
 
 ## Why speed `index` cannot be picked yet ("2x unlocks at Ascension 1."), or "" when it can.
 func speed_lock_text(index: int) -> String:
+	if manual and index > 0 and index < Data.balance.speed_options.size():
+		return MANUAL_SPEED_TEXT
 	if index < 0 or index >= Data.balance.speed_options.size() or speed_unlocked(index):
 		return ""
 	return SPEED_LOCK_TEXT % [Data.balance.speed_options[index], SpeedRules.unlock_at(index, Data.balance)]

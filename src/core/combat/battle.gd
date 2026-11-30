@@ -253,6 +253,22 @@ func command(unit_id: int, kind: Command, target_id: int = BattleEvent.NONE, ski
 	return Refusal.OK
 
 
+## What one blow from `attacker` at `skill_pct` % would deal to `target` if it lands and is not
+## critical: the least and the most (x, y), after the target's defense, guard, and hit cap.
+## A preview only: it draws nothing.
+func damage_range(attacker: Combatant, target: Combatant, skill_pct: int = IntMath.PERCENT) -> Vector2i:
+	var raw := IntMath.apply_pct(HitResolver.raw_attack(attacker), skill_pct)
+	var out := Vector2i.ZERO
+	for i: int in 2:
+		var damage := maxi(_b.min_damage, IntMath.apply_pct(raw, _b.variance_min_pct if i == 0 else _b.variance_max_pct) - target.reduction)
+		if target.hit_cap_pct > 0:
+			damage = mini(damage, maxi(_b.min_damage, IntMath.apply_pct(target.max_hp, target.hit_cap_pct)))
+		if target.defending:
+			damage = maxi(_b.min_damage, IntMath.apply_pct(damage, _b.defend_damage_pct))
+		out[i] = damage
+	return out
+
+
 ## Who acts next, by combatant id: the units already waiting, then the order the gauges will
 ## fill in from here if nothing changes them. For the turn-order strip.
 func turn_order(count: int) -> PackedInt32Array:

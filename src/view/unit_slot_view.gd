@@ -36,6 +36,7 @@ var hp: int = 0
 var is_enemy: bool = false
 var shield: int = 0
 var bleed: int = 0
+var _mark: SlotMark
 
 
 ## Keeps the name and bars readable on a field drawn at `field_scale` (the mobile layout):
@@ -76,7 +77,26 @@ func _span(control: Control, left: float, right: float, top: float, height: floa
 
 
 ## Party slots show a faint ground ring; enemy slots hide.
+## Brackets around the unit: whose command is being chosen, or the target under the cursor
+## (SlotMark). The mark covers the unit's art, so it grows with a boss.
+func set_mark(kind: SlotMark.Kind) -> void:
+	if _mark == null:
+		if kind == SlotMark.Kind.NONE:
+			return
+		_mark = SlotMark.new()
+		_mark.name = "Mark"
+		add_child(_mark)
+	_mark.position = sprite.position
+	_mark.size = sprite.size
+	_mark.kind = kind
+
+
+func mark_kind() -> SlotMark.Kind:
+	return _mark.kind if _mark != null else SlotMark.Kind.NONE
+
+
 func show_empty(enemy: bool) -> void:
+	set_mark(SlotMark.Kind.NONE)
 	combatant_id = BattleEvent.NONE
 	is_enemy = enemy
 	visible = not enemy

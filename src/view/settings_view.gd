@@ -16,6 +16,9 @@ const NARROW_LABEL_WIDTH: float = 170.0
 const NARROW_COLUMN_GAP: int = 20
 const SWATCH_COLUMNS: int = 3
 const NARROW_SWATCH_COLUMNS: int = 2
+const STYLE_NAMES: PackedStringArray = ["WAIT", "ACTIVE", "TURN-BASED"]
+const STYLE_TEXT: String = "COMBAT STYLE: %s"
+const STYLE_TIP: String = "Manual command. Wait: the fight waits for each command. Active: enemies keep acting while you choose. Turn-based: nothing moves between turns."
 const VALUE_WIDTH: float = 70.0
 const SLIDER_STEP: float = 5.0
 const COLUMN_GAP: int = 56
@@ -57,6 +60,7 @@ var _platform_note: Label
 var _reset: Button
 var _left_controls: Array[Control] = []
 var _right_controls: Array[Control] = []
+var _style_button: Button
 var _armed: bool = false
 var _arm_serial: int = 0
 
@@ -124,6 +128,11 @@ func build() -> void:
 	_platform_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_platform_note.text = "\n".join(PlatformServices.status_lines())
 	left.add_child(_platform_note)
+	_style_button = Button.new()
+	_style_button.name = "CombatStyle"
+	_style_button.tooltip_text = STYLE_TIP
+	_style_button.pressed.connect(_on_style_pressed)
+	right.add_child(_style_button)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(spacer)
@@ -155,7 +164,7 @@ func build() -> void:
 	_reset = Button.new()
 	_reset.pressed.connect(_on_reset_pressed)
 	right.add_child(_reset)
-	_right_controls.assign([_sliders[Settings.GLASS_PCT], _main_menu, _gallery, backup, _reset])
+	_right_controls.assign([_sliders[Settings.GLASS_PCT], _style_button, _main_menu, _gallery, backup, _reset])
 	closed.connect(_disarm)
 	UiTheme.applied.connect(_refresh_swatch_state)
 
@@ -188,6 +197,7 @@ func refresh() -> void:
 		_checks[key].set_pressed_no_signal(Settings.get_bool(key))
 	_show_device_toggles()
 	_refresh_swatch_state()
+	_refresh_style()
 	_run_header.text = "RUN" if in_game else "DATA"
 	_main_menu.visible = in_game
 	# The title screen has its own Art Gallery button.
@@ -211,6 +221,19 @@ func is_armed() -> bool:
 
 func reset_button() -> Button:
 	return _reset
+
+
+## Manual command's turn model: one button that steps Wait, Active, Turn-based.
+func _on_style_pressed() -> void:
+	Audio.play_sfx(&"click")
+	Settings.set_value(Settings.COMBAT_STYLE, (Settings.get_int(Settings.COMBAT_STYLE) + 1) % STYLE_NAMES.size())
+	_refresh_style()
+	if Game.manual and Game.loop != null: # A fight under way takes the new style at once.
+		Game.loop.set_manual(true, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
+
+
+func _refresh_style() -> void:
+	_style_button.text = STYLE_TEXT % STYLE_NAMES[clampi(Settings.get_int(Settings.COMBAT_STYLE), 0, STYLE_NAMES.size() - 1)]
 
 
 func _refresh_swatch_state() -> void:

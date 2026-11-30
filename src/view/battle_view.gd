@@ -64,6 +64,12 @@ const CRIT_NUMBER: String = "%s!"
 const BLEED_NUMBER: String = "%s bleed"
 ## A hit held to a boss's hit cap says so, in words.
 const CAPPED_NUMBER: String = "%s CAPPED"
+const MANUAL_TIP: String = "Manual command (%s): choose each unit's action yourself. %s"
+const COMMAND_MENU_WIDTH: float = 250.0
+const COMMAND_MENU_AT: Vector2 = Vector2(866.0, 300.0) ## Field coordinates: the gap between the two sides.
+const COMMAND_MENU_GAP: float = 8.0
+const COMMAND_ROWS_SIDE: float = 150.0 ## A phone on its side: the one row's height.
+const COMMAND_ROWS: float = 216.0 ## Upright phones: the height the command window keeps, so the field never jumps.
 const ACTIVE_DOT_GAP: float = 8.0 ## Between the active-play dot and the stage it sits beside.
 const BLEED_CALLOUT: String = "BLEED x%d"
 ## Loot notices: a dropped piece against what its best user wears (drop_versus).
@@ -95,6 +101,9 @@ const AUTO_BLITZ_LOCK_TEXT: String = "Auto blitz unlocks at Ascension %d."
 @onready var _enemy_root: Control = $Field/Enemies
 @onready var _stage_label: Label = $TopBar/StageLabel
 var _active_dot: ActiveDot
+var _placing_menu: bool = false
+var _guide_stowed: bool = false ## The command window has the guide's rows (upright, manual on).
+var _manual_laid_out: bool = false
 @onready var _boss_label: Label = $TopBar/BossLabel
 @onready var _regroup_label: Label = $TopBar/RegroupLabel
 @onready var _speed_bar: SpeedBar = $TopBar/MenuBar/SpeedBar
@@ -121,6 +130,8 @@ var _active_dot: ActiveDot
 @onready var _menu_bar: Control = $TopBar/MenuBar
 @onready var _blitz_button: Button = $TopBar/MenuBar/BlitzButton
 @onready var _auto_button: Button = $TopBar/MenuBar/AutoBlitzButton
+@onready var _manual_button: Button = $TopBar/MenuBar/ManualButton
+var _command_menu: CommandMenu
 
 var _party_slots: Array[UnitSlotView] = []
 var _enemy_slots: Array[UnitSlotView] = []
@@ -315,7 +326,10 @@ func _hotkey_applies(event: InputEvent) -> bool:
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused is LineEdit or focused is TextEdit:
 		return false
-	return not Bindings.is_menu_input(event) or UiNav.top_scope() == _menu_bar
+	if not Bindings.is_menu_input(event) or UiNav.top_scope() == _menu_bar:
+		return true
+	# The command window is part of the battle; while it aims at a target, Back and the arrows are its own.
+	return UiNav.top_scope() == _command_menu and _command_menu.mode != CommandMenu.Mode.TARGET
 
 
 func _on_hotkey(action: StringName, event: InputEvent) -> void:
@@ -326,6 +340,9 @@ func _on_hotkey(action: StringName, event: InputEvent) -> void:
 		return
 	if action == Bindings.BLITZ or action == Bindings.AUTO_BLITZ:
 		_press_blitz(action == Bindings.AUTO_BLITZ)
+		return
+	if action == Bindings.MANUAL:
+		_on_manual_pressed()
 		return
 	# A gamepad player gets key focus in the panel, as if they had pressed through the top bar.
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
@@ -383,7 +400,7 @@ func _press_hotkey(button: Button) -> void:
 	if top == panel:
 		panel.close()
 		return
-	if top != _menu_bar:
+	if top != _menu_bar and top != _command_menu:
 		var open_panel := top as OverlayPanel
 		if open_panel == null or not _panel_for.values().has(open_panel):
 			return
@@ -541,6 +558,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_sparks.spawn(HitSparkPool.Kind.GUARD, guard.spark_anchor() - _sparks.global_position, _enemy_ids.has(src), _fx_size(guard))
 				if Settings.get_bool(Settings.DAMAGE_NUMBERS):
 					_float_text(guard, UiFormat.short_text(value), Palette.TEXT_2, DODGE_FONT_SIZE)
+		BattleEvent.FLED:
+			_log.push_line("The squad falls back a stage.")
 		BattleEvent.DODGE:
 			var target: UnitSlotView = _slots_by_id.get(dst)
 			_strike_step(src, dst)
@@ -835,6 +854,86 @@ func _on_level_up(party_slot: int, level: int) -> void:
 	_log.push_line("%s reaches level %d." % [slot.display_name, level])
 
 
+## Manual command: the MANUAL toggle (also M / LB, and the pause menu on phones) and the
+## command window. The window is a sibling under every panel, like the callouts.
+func _setup_manual() -> void:
+	_command_menu = CommandMenu.new()
+	_command_menu.name = "CommandMenu"
+	_command_menu.visible = false
+	_command_menu.slots = _slots_by_id
+	_command_menu.name_of = _name
+	$Overlays.add_sibling(_command_menu)
+	move_child(_command_menu, $Overlays.get_index())
+	_command_menu.narrated.connect(_log.push_line)
+	_command_menu.resized.connect(_place_command_menu)
+	# A wrapped line has no height until it has a width: place again once the window knows its own.
+	_command_menu.minimum_size_changed.connect(_place_command_menu, CONNECT_DEFERRED)
+	_manual_button.pressed.connect(_on_manual_pressed)
+	for slot: UnitSlotView in _party_slots + _enemy_slots:
+		slot.gui_input.connect(_on_slot_input.bind(slot))
+	Events.state_changed.connect(_refresh_manual)
+	_refresh_manual()
+
+
+func command_menu() -> CommandMenu:
+	return _command_menu
+
+
+func _on_manual_pressed() -> void:
+	Audio.play_sfx(&"click")
+	if not Game.toggle_manual():
+		_say_locked(Game.MANUAL_AWAY_TEXT)
+	_refresh_manual()
+
+
+func _refresh_manual() -> void:
+	_manual_button.set_pressed_no_signal(Game.manual)
+	var tip := MANUAL_TIP % [Bindings.label(Bindings.MANUAL), "ON" if Game.manual else "OFF"]
+	if _manual_button.tooltip_text != tip:
+		_manual_button.tooltip_text = tip
+	_refresh_speed_locks()
+	if Layout.mobile and _manual_laid_out != Game.manual:
+		_apply_layout() # Upright, the field makes room for the command window.
+	_manual_laid_out = Game.manual
+	_place_command_menu()
+
+
+## A tap or click on a unit while a target is being chosen moves the cursor there.
+func _on_slot_input(event: InputEvent, slot: UnitSlotView) -> void:
+	var pressed := (event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or event is InputEventScreenTouch
+	if pressed and event.is_pressed() and _command_menu.mode == CommandMenu.Mode.TARGET:
+		_command_menu.tap_unit(slot.combatant_id)
+
+
+## Desktop: a column in the gap between the squad and the enemies. Phones: a row across the
+## screen, just above the ticker.
+func _place_command_menu() -> void:
+	if _command_menu == null or _placing_menu:
+		return
+	_placing_menu = true
+	var mobile := Layout.mobile
+	_command_menu.set_shape(CommandMenu.Shape.COLUMN if not mobile else (CommandMenu.Shape.FLOW if Layout.upright() else CommandMenu.Shape.ROW))
+	if mobile and Layout.upright():
+		# In the guide's place under the status strip; the field was fitted below these rows.
+		var safe := Layout.safe_rect()
+		_command_menu.custom_minimum_size.y = COMMAND_ROWS
+		_command_menu.size = Vector2(safe.size.x - 8.0, COMMAND_ROWS)
+		_command_menu.position = Vector2(safe.position.x + 4.0, _bar_bottom + FIELD_GAP)
+	elif mobile:
+		var safe := Layout.safe_rect()
+		var margin := float(Layout.margin())
+		# On its side: one row above the ticker; the field was fitted above these rows.
+		_command_menu.custom_minimum_size.y = COMMAND_ROWS_SIDE
+		_command_menu.size = Vector2(safe.size.x - 2.0 * margin, COMMAND_ROWS_SIDE)
+		var log_top := ($LogPanel as Control).get_global_rect().position.y
+		_command_menu.position = Vector2(safe.position.x + margin, log_top - _command_menu.size.y - COMMAND_MENU_GAP)
+	else:
+		_command_menu.custom_minimum_size.y = 0.0
+		_command_menu.size = Vector2(COMMAND_MENU_WIDTH, 0.0)
+		_command_menu.position = _field.get_global_transform() * COMMAND_MENU_AT
+	_placing_menu = false
+
+
 ## The active-play dot sits just left of the stage where the bar has room (desktop), and just
 ## after the stage's text where the label starts at the screen's edge (phones).
 func _place_active_dot() -> void:
@@ -1071,6 +1170,7 @@ func _setup_blitz() -> void:
 	_auto_button.pressed.connect(_on_auto_pressed)
 	Events.blitz_changed.connect(_on_blitz_changed)
 	Events.state_changed.connect(_refresh_blitz)
+	_setup_manual()
 	if Game.is_blitzing():
 		_blitz_callout.sync(true)
 		_on_blitz_changed(true)
@@ -1096,7 +1196,7 @@ func _on_auto_pressed() -> void:
 ## Backup, Controls, and offline panels ignore them.
 func _press_blitz(auto: bool) -> void:
 	var top := UiNav.top_scope()
-	if top != _menu_bar and not _panel_for.values().has(top):
+	if top != _menu_bar and top != _command_menu and not _panel_for.values().has(top):
 		return
 	var button := _auto_button if auto else _blitz_button
 	if not (Blitz.is_auto_unlocked(Game.state, Data.balance) if auto else Blitz.is_unlocked(Game.state, Data.balance)):
@@ -1220,7 +1320,7 @@ func _setup_mobile() -> void:
 	$Overlays.add_child(_pause_panel)
 	_pause_panel.chosen.connect(_on_pause_choice)
 	$LogPanel.gui_input.connect(_on_log_input)
-	_stowed = [_records_button, _settings_button]
+	_stowed = [_records_button, _settings_button, _manual_button] # MANUAL is in the pause menu on phones.
 	for button: Button in [_gear_button, _upgrades_button, _ascend_button, _blitz_button, _auto_button, _pause_button]:
 		_nav_icons[button] = button.icon
 	Layout.changed.connect(_apply_layout)
@@ -1249,6 +1349,8 @@ func _on_pause_choice(id: StringName) -> void:
 			_settings_panel.open()
 		PauseView.CONTROLS:
 			_controls_panel.open()
+		PauseView.MANUAL:
+			_on_manual_pressed()
 		PauseView.ARCADE:
 			ArcadeLink.exit()
 		PauseView.MAIN_MENU:
@@ -1339,6 +1441,9 @@ func _apply_layout() -> void:
 			_restore_place(control)
 		_field.pivot_offset = Vector2.ZERO
 		_field.scale = Vector2.ONE
+		if _guide_stowed:
+			_guide_stowed = false
+			_guide.visible = true
 		_bar_bottom = _desktop_place[_top_bar][7]
 		_blitz_callout.min_top = 0.0
 		($Backdrop as EnvBackdrop).place_label(EnvBackdrop.LABEL_MARGIN, true)
@@ -1356,6 +1461,7 @@ func _apply_layout() -> void:
 	if not _hotkeys.is_empty():
 		_refresh_hotkey_hints()
 	UiNav.link_row(UiNav.focusables(_menu_bar))
+	_place_command_menu()
 	# Button sizes settle at the end of the frame (Layout grows them for thumbs): measure then.
 	_measure_top_bar.call_deferred()
 
@@ -1372,6 +1478,12 @@ func _place_mobile(narrow: bool) -> void:
 	_guide.set_compact(true)
 	_guide.set_stacked(false)
 	var guide_rows := (maxf(GUIDE_ROWS_MIN, _guide.get_combined_minimum_size().y) + FIELD_GAP) if narrow else 0.0
+	# Upright, the command window takes the guide's rows while manual command is on, and the
+	# field is fitted under it, so it never covers a unit.
+	_guide_stowed = Game.manual and _command_menu != null
+	_guide.visible = not _guide_stowed
+	if _guide_stowed and narrow:
+		guide_rows = COMMAND_ROWS + FIELD_GAP
 	_guide.grow_horizontal = Control.GROW_DIRECTION_END
 	_guide.grow_vertical = Control.GROW_DIRECTION_END
 	if narrow:
@@ -1406,8 +1518,10 @@ func _place_mobile(narrow: bool) -> void:
 	_blitz_callout.min_top = strip + 8.0
 	($Backdrop as EnvBackdrop).place_label(Vector2(inset.x + edge, strip + 4.0), not narrow)
 	# The field: the formation's box scaled into the room between the bars, about its middle.
+	# On its side, manual command's row sits above the ticker and the field keeps clear of it.
+	var command_rows := (COMMAND_ROWS_SIDE + COMMAND_MENU_GAP) if (not narrow and Game.manual and _command_menu != null) else 0.0
 	var room := Rect2(inset.x, strip + FIELD_GAP + guide_rows, view.x - inset.x - inset.z,
-		view.y - strip - FIELD_GAP * 2.0 - guide_rows - ticker_bottom - TICKER_HEIGHT)
+		view.y - strip - FIELD_GAP * 2.0 - guide_rows - ticker_bottom - TICKER_HEIGHT - command_rows)
 	var box := Rect2(FIELD_SIZE * 0.5 - PORTRAIT_BOX * 0.5, PORTRAIT_BOX) if narrow else FORMATION_RECT
 	var fit := minf(minf(room.size.x / box.size.x, room.size.y / box.size.y), FIELD_SCALE_MAX)
 	var center := room.get_center() - (box.get_center() - FIELD_SIZE * 0.5) * fit
