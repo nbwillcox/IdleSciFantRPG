@@ -3,7 +3,7 @@
 Saves FLAC from ComfyUI, then (with --encode, run under ComfyUI's own Python, which has
 PyAV) encodes MP3 into assets/audio/music/. Usage, from the project root:
   python tools/comfy/gen_music.py generate [track_id ...]
-  <comfy venv python> -I tools/comfy/gen_music.py encode
+  <comfy venv python> -I tools/comfy/gen_music.py encode [track_id ...]
   python tools/comfy/gen_music.py candidates <track_id> --seeds=1,2,3   (build/raw_audio/cand_<id>_<seed>.flac)
 To adopt a candidate: set its seed in music_jobs.json, copy it over build/raw_audio/<id>.flac, run encode.
 """
@@ -107,12 +107,14 @@ def _shape(np, audio):
     return audio
 
 
-def encode():
+def encode(only=None):
     import av  # Available in ComfyUI's Python environment.
     import numpy as np
     jobs = load_jobs()
     os.makedirs(OUT_DIR, exist_ok=True)
     for track in jobs["tracks"]:
+        if only and track["id"] not in only:
+            continue
         src = os.path.join(RAW_DIR, track["id"] + ".flac")
         if not os.path.exists(src):
             print("missing", src)
@@ -137,7 +139,7 @@ if __name__ == "__main__":
     if command == "generate":
         generate(sys.argv[2:])
     elif command == "encode":
-        encode()
+        encode(sys.argv[2:])
     elif command == "candidates":
         seed_args = [a for a in sys.argv[2:] if a.startswith("--seeds=")]
         seeds = [int(x) for x in seed_args[0].split("=", 1)[1].split(",")] if seed_args else [1, 2, 3]

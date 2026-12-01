@@ -88,6 +88,9 @@ func build() -> void:
 	body.add_child(_rule)
 	_purse = RiftStyle.para("", 19, RiftStyle.color(Palette.RIFT_TEXT))
 	_purse.name = "Purse"
+	var purse_icons: Array[StringName] = [PaintedIcons.VOID_CORE]
+	purse_icons.append_array(PaintedIcons.MATERIALS)
+	body.add_child(PaintedIcons.strip(purse_icons, 36.0))
 	body.add_child(_purse)
 	_junk = Button.new()
 	_junk.name = "SalvageJunk"

@@ -22,6 +22,9 @@ const CATALOG_PATH: String = "res://data/audio.tres"
 const MUSIC_BUS: StringName = &"Music"
 const SFX_BUS: StringName = &"SFX"
 const BOSS_FAMILY: StringName = &"boss"
+const RIFT_FAMILY: StringName = &"rift"
+const GAUNTLET_FAMILY: StringName = &"gauntlet"
+const CONSTELLATION_FAMILY: StringName = &"constellation"
 const SUPER_FAMILY: StringName = &"superboss" ## A super boss's own theme (falls back to the boss one).
 const MS_PER_SECOND: float = 1000.0
 const SILENT_DB: float = -80.0
@@ -39,6 +42,7 @@ var sfx_volume_pct: int = 0
 var playback_enabled: bool = true
 
 var _env_family: StringName = &""
+var _mode_family: StringName = &"" ## Set by set_mode_family().
 var _music: Array[AudioStreamPlayer] = []
 var _active: int = 0
 var _fade_s: float = 1.0
@@ -228,8 +232,8 @@ func is_fanfare_playing() -> bool:
 func _on_fanfare_finished() -> void:
 	_music_held = false
 	current_track = &""
-	if _env_family != &"":
-		play_family(_env_family)
+	if _base_family() != &"":
+		play_family(_base_family())
 
 
 func _end_fanfare() -> void:
@@ -335,6 +339,26 @@ func pick_variant(sfx_name: StringName, count: int) -> int:
 	return pick
 
 
+## A mode with music of its own (a rift, the Gauntlet, the Constellation screen) plays over the
+## environment's family until it is cleared with &"". Boss themes still take over as always.
+func set_mode_family(family: StringName) -> void:
+	if family == _mode_family:
+		return
+	_mode_family = family
+	var want := _base_family()
+	if want != &"" and want != current_family and current_family != BOSS_FAMILY and current_family != SUPER_FAMILY and not _music_held:
+		play_family(want)
+
+
+func mode_family() -> StringName:
+	return _mode_family
+
+
+## What plays between bosses: the mode's family when it has a track, else the environment's.
+func _base_family() -> StringName:
+	return _mode_family if _mode_family != &"" and not catalog.tracks_for(_mode_family).is_empty() else _env_family
+
+
 ## Starts a track from `family` (a different one than now playing when possible).
 func play_family(family: StringName) -> void:
 	var tracks := catalog.tracks_for(family)
@@ -384,8 +408,8 @@ func _on_env_changed(env_id: StringName, _time_of_day: int, _weather: int) -> vo
 	for def: EnvironmentDef in Data.catalog.environments:
 		if def.id == env_id:
 			_env_family = def.music_family
-	if current_family != BOSS_FAMILY and current_family != SUPER_FAMILY and _env_family != current_family and not _music_held:
-		play_family(_env_family)
+	if current_family != BOSS_FAMILY and current_family != SUPER_FAMILY and _base_family() != current_family and not _music_held:
+		play_family(_base_family())
 
 
 func _on_sim_event(ev: Dictionary) -> void:
@@ -402,8 +426,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 				family = SUPER_FAMILY
 			if current_family != family or quiet:
 				play_family(family)
-		elif (current_family == BOSS_FAMILY or current_family == SUPER_FAMILY or quiet) and _env_family != &"":
-			play_family(_env_family)
+		elif (current_family == BOSS_FAMILY or current_family == SUPER_FAMILY or quiet) and _base_family() != &"":
+			play_family(_base_family())
 	elif kind == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
 		boss_fell()
 	var sfx_name := router.route(ev)

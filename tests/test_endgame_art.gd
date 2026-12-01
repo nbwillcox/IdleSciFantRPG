@@ -55,3 +55,39 @@ func test_every_new_sound_is_in_the_catalog() -> void:
 		check_eq(router.route(ev), pair[1], "%s plays %s" % [pair[0], pair[1]])
 	check_eq(router.route(BattleEvent.make(BattleEvent.TRANSCEND, 0, 0, 0, 3, 0)), &"transcend", "a transcendence has its own cue")
 	check_eq(router.route(BattleEvent.make(BattleEvent.ASCEND, 0, 0, 0, 3, 0)), &"ascend", "an ascension keeps its own")
+
+
+func test_every_painted_icon_exists_and_is_small() -> void:
+	var ids: Array[StringName] = [PaintedIcons.VOID_CORE, PaintedIcons.STAR_FRAGMENT, PaintedIcons.MYTHIC_ECHO]
+	ids.append_array(PaintedIcons.MATERIALS)
+	ids.append_array(PaintedIcons.REALMS)
+	for def: ConsumableDef in catalog.consumables:
+		ids.append(def.id)
+	for def: RiftModifierDef in catalog.rift_modifiers:
+		ids.append(def.id)
+	check_eq(ids.size(), 28, "twenty-eight painted icons are asked for")
+	check_eq(PaintedIcons.MATERIALS.size(), Materials.GRADES, "one per material grade")
+	check_eq(PaintedIcons.REALMS.size(), StarNodeDef.Realm.size(), "one per constellation")
+	for id: StringName in ids:
+		var art := PaintedIcons.texture(id)
+		check(art != null and art.get_width() == 128 and art.get_height() == 128, "%s is a 128 px icon" % id)
+		check(FileAccess.get_file_as_bytes(PaintedIcons.DIR + String(id) + ".webp").size() <= 16 * 1024, "%s is small" % id)
+	check(PaintedIcons.rect(&"no_such_icon", 32.0) == null, "a missing icon is simply absent")
+	var strip := PaintedIcons.strip([&"void_core", &"no_such_icon", &"aether_coil"], 32.0)
+	check_eq(strip.get_child_count(), 2, "a strip holds the icons that exist")
+	PaintedIcons.fill(strip, [], 32.0)
+	check(not strip.visible, "and hides when it has none")
+	strip.free()
+
+
+func test_modes_with_music_of_their_own_play_over_the_environment() -> void:
+	for family: StringName in [Audio.RIFT_FAMILY, Audio.GAUNTLET_FAMILY, Audio.CONSTELLATION_FAMILY]:
+		var tracks := Audio.catalog.tracks_for(family)
+		check_eq(tracks.size(), 1, "%s has a track" % family)
+		check(FileAccess.file_exists(tracks[0].stream_path), "%s's file is there" % family)
+	var before := Audio.mode_family()
+	Audio.set_mode_family(Audio.RIFT_FAMILY)
+	check_eq(Audio.call("_base_family"), Audio.RIFT_FAMILY, "inside a rift the rift's family is what plays between bosses")
+	Audio.set_mode_family(&"no_such_family")
+	check(Audio.call("_base_family") != &"no_such_family", "a family without a track falls back to the environment's")
+	Audio.set_mode_family(before)

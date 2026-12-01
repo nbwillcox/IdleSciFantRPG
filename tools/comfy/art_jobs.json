@@ -297,5 +297,147 @@
       "negative": "planet, moon, sun, mountains, landscape, horizon, ground, bright, saturated, galaxy spiral, lens flare, people, text",
       "pick": 0
     }
+  ],
+  "icons": [
+    {
+      "id": "void_core",
+      "seed": 9500,
+      "desc": "a small sphere of pure black void wrapped in a cracked violet crystal shell, purple glow"
+    },
+    {
+      "id": "star_fragment",
+      "seed": 9501,
+      "desc": "a jagged shard of a fallen star, white hot core with teal and gold light"
+    },
+    {
+      "id": "mythic_echo",
+      "seed": 9602,
+      "desc": "one single glass orb with a glowing amber ring of sound inside, ember sparks"
+    },
+    {
+      "id": "scrap_plating",
+      "seed": 9610,
+      "desc": "a small stack of three flat rectangular grey metal ingot bars, scratched steel, cyan rim light"
+    },
+    {
+      "id": "aether_coil",
+      "seed": 9504,
+      "desc": "a copper tesla coil wound around a glowing teal glass tube"
+    },
+    {
+      "id": "riftglass_shard",
+      "seed": 9505,
+      "desc": "a sharp shard of magenta and violet glass with a tear of light inside"
+    },
+    {
+      "id": "item_medkit",
+      "seed": 9506,
+      "desc": "a compact sci-fi medical kit with a glowing green cross"
+    },
+    {
+      "id": "item_nano_revive",
+      "seed": 9607,
+      "desc": "one single syringe injector filled with glowing golden fluid"
+    },
+    {
+      "id": "item_overclock",
+      "seed": 9608,
+      "desc": "one single glass vial of crackling orange lightning with brass caps"
+    },
+    {
+      "id": "item_shield_cell",
+      "seed": 9509,
+      "desc": "a hexagonal blue energy shield battery cell"
+    },
+    {
+      "id": "item_purge",
+      "seed": 9510,
+      "desc": "a white spray canister with a teal cleansing flame"
+    },
+    {
+      "id": "item_rift_bomb",
+      "seed": 9511,
+      "desc": "a round grenade with a swirling magenta rift vortex inside"
+    },
+    {
+      "id": "item_focus_scope",
+      "seed": 9512,
+      "desc": "a brass rifle scope with a glowing red crosshair lens"
+    },
+    {
+      "id": "closing_door",
+      "seed": 9513,
+      "desc": "a heavy stone door half closed over a bright gap with an hourglass carved on it"
+    },
+    {
+      "id": "dead_air",
+      "seed": 9514,
+      "desc": "a cracked gas mask with a crossed-out heart, grey smoke"
+    },
+    {
+      "id": "dull_edge",
+      "seed": 9515,
+      "desc": "a chipped blunt sword blade, dull grey with a faint red glow"
+    },
+    {
+      "id": "gilded_maw",
+      "seed": 9516,
+      "desc": "a golden monster jaw full of coins"
+    },
+    {
+      "id": "glass_trove",
+      "seed": 9517,
+      "desc": "an open treasure chest made of glass, full of glowing gems"
+    },
+    {
+      "id": "last_fury",
+      "seed": 9518,
+      "desc": "a horned red demon mask with burning eyes"
+    },
+    {
+      "id": "lone_signal",
+      "seed": 9519,
+      "desc": "a single radio beacon antenna emitting one teal signal ring"
+    },
+    {
+      "id": "mirror_hide",
+      "seed": 9520,
+      "desc": "a round mirror shield reflecting a bolt of light back"
+    },
+    {
+      "id": "open_wounds",
+      "seed": 9621,
+      "desc": "one single emblem of three parallel crimson claw marks, glowing red"
+    },
+    {
+      "id": "volatile_cores",
+      "seed": 9622,
+      "desc": "one single round cracked reactor core glowing orange, sparks"
+    },
+    {
+      "id": "realm_vanguard",
+      "seed": 9523,
+      "desc": "a heavy tower shield emblem with a teal glowing star in the center"
+    },
+    {
+      "id": "realm_tempest",
+      "seed": 9524,
+      "desc": "a lightning bolt emblem inside a swirling wind ring, cyan"
+    },
+    {
+      "id": "realm_fang",
+      "seed": 9525,
+      "desc": "a crossed pair of sharp fangs emblem with a gold star"
+    },
+    {
+      "id": "realm_hemlock",
+      "seed": 9526,
+      "desc": "a drop of crimson blood emblem with a thorn vine and a star"
+    },
+    {
+      "id": "realm_oracle",
+      "seed": 9527,
+      "desc": "an open eye emblem with a star for a pupil, violet and gold"
+    }
   ]
 }

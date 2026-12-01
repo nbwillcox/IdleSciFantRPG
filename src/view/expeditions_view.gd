@@ -93,6 +93,7 @@ func build() -> void:
 	_purse = RiftStyle.para("", 19, RiftStyle.color(Palette.RIFT_TEXT))
 	_purse.name = "Purse"
 	_purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(PaintedIcons.strip(PaintedIcons.MATERIALS, 32.0))
 	top.add_child(_purse)
 	_report = RiftStyle.para("", 19, RiftStyle.color(Palette.RIFT_TEXT))
 	_report.name = "Report"

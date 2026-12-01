@@ -425,6 +425,11 @@ func _open_constellation(event: InputEvent) -> void:
 	panel.open()
 
 
+## Whether the Constellation screen is up (its ambient track plays then).
+func _stars_open() -> bool:
+	return Audio.mode_family() == Audio.CONSTELLATION_FAMILY
+
+
 ## The key of a panel another screen owns (Expeditions under Upgrades, the Forge under Gear): it
 ## opens from the battle screen or from its owner; pressed again, it closes.
 func _open_owned(event: InputEvent, owner_panel: OverlayPanel, getter: String) -> void:
@@ -1051,6 +1056,8 @@ func _refresh_rift() -> void:
 	if state == null or _rift_tear == null:
 		return
 	var inside := Game.rift != null
+	if not _stars_open():
+		Audio.set_mode_family(Audio.RIFT_FAMILY if inside else (Audio.GAUNTLET_FAMILY if Game.gauntlet != null else &""))
 	($Backdrop as EnvBackdrop).show_override(RIFT_PLATES[state.rift_count % RIFT_PLATES.size()] if inside else null)
 	var open := RiftRules.is_open(state)
 	_rift_tear.visible = open and not inside

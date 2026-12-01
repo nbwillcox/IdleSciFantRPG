@@ -67,6 +67,10 @@ func _row(def: ConsumableDef) -> PanelContainer:
 	card.add_theme_stylebox_override(&"panel", RiftStyle.box(RiftStyle.color(Palette.RIFT_PANEL, 0.9), RiftStyle.color(Palette.RIFT_BORDER)))
 	var line := flow_box(Flow.STACK_NARROW, 12)
 	card.add_child(line)
+	var art := PaintedIcons.rect(def.id, 56.0)
+	if art != null:
+		art.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		line.add_child(art)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override(&"separation", 2)

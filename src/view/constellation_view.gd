@@ -128,6 +128,9 @@ func build() -> void:
 	_fragments = RiftStyle.text("", RiftStyle.HEADING, 30, RiftStyle.color(Palette.RIFT_AMBER))
 	_fragments.name = "Fragments"
 	_fragments.mouse_filter = Control.MOUSE_FILTER_PASS
+	var shard := PaintedIcons.rect(PaintedIcons.STAR_FRAGMENT, 44.0)
+	if shard != null:
+		purse.add_child(shard)
 	purse.add_child(_fragments)
 	_count = RiftStyle.para("", 18, RiftStyle.color(Palette.RIFT_TEXT_2))
 	purse.add_child(_count)
@@ -154,6 +157,8 @@ func build() -> void:
 	for realm: int in StarNodeDef.Realm.size():
 		var button := RiftKit.tab_button(Constellation.realm_name(realm).to_upper(), _group, 18)
 		button.name = "Tab%d" % realm
+		button.icon = PaintedIcons.texture(PaintedIcons.REALMS[realm])
+		button.add_theme_constant_override(&"icon_max_width", 28) # Not expand_icon: a tab is as wide as its content, so an expanding icon gets no room.
 		button.clip_text = false # A tab is as wide as its words: five of them wrap onto more lines instead of trimming.
 		button.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		button.set_meta(UiNav.KEY_META, "realm:%d" % realm)
@@ -219,6 +224,13 @@ func apply_layout() -> void:
 func open() -> void:
 	_selected = &""
 	super.open()
+	Audio.set_mode_family(Audio.CONSTELLATION_FAMILY) # Its own quiet track while the map is up.
+	if not closed.is_connected(_on_closed_music):
+		closed.connect(_on_closed_music)
+
+
+func _on_closed_music() -> void:
+	Audio.set_mode_family(&"")
 
 
 func content_key() -> String:

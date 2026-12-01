@@ -70,6 +70,8 @@ const CLAIMED_TEXT: String = "CLAIMED"
 const READY_TEXT: String = "READY"
 const SECONDS_PER_MINUTE: int = 60
 
+var _rule_icons: HBoxContainer
+var _rule_icons_key: String = ""
 var _cores: Label
 var _record: Label
 var _status: Label
@@ -132,6 +134,9 @@ func build() -> void:
 	_status = RiftStyle.para("", 21, RiftStyle.color(Palette.RIFT_TEXT))
 	_status.name = "Status"
 	body.add_child(_status)
+	_rule_icons = PaintedIcons.strip([], 44.0)
+	_rule_icons.name = "RuleIcons"
+	body.add_child(_rule_icons)
 	_rule = RiftStyle.para("", 18, RiftStyle.color(Palette.RIFT_TEXT_2))
 	_rule.name = "Rule"
 	body.add_child(_rule)
@@ -304,6 +309,7 @@ func refresh_light() -> void:
 	if inside:
 		_status.text = INSIDE_TEXT % [Game.rift.tier, _names(Game.rift.modifiers), Game.rift.wave, Game.rift.waves + 1]
 		_rule.text = _rules(Game.rift.modifiers)
+		_show_rule_icons(Game.rift.modifiers)
 	elif open:
 		var sets := RiftRules.choices(state)
 		_choice = clampi(_choice, 0, sets - 1)
@@ -311,6 +317,7 @@ func refresh_light() -> void:
 		var rules := RiftRules.offered(state, Data.catalog, b, _tier, _choice)
 		_status.text = OPEN_TEXT % _names(rules)
 		_rule.text = "%s\n%s" % [_rules(rules), WINDOW_TEXT % clock_text(RiftRules.seconds_left(state))]
+		_show_rule_icons(rules)
 		if sets > 1:
 			_rule.text = "%s\n%s" % [FORK_LINE % [_choice + 1, sets], _rule.text]
 		_tier_label.text = TIER_TEXT % _tier
@@ -491,6 +498,20 @@ func _refresh_track(state: GameState) -> void:
 	else:
 		var next := steps[state.rift_track_claimed]
 		_claim.text = CLAIM_NEXT % [step_text(next), UiFormat.short_text(next.cores)]
+
+
+## The painted icon of each rule in play, in order (rebuilt only when the rules change).
+func _show_rule_icons(rules: Array[RiftModifierDef]) -> void:
+	var ids: Array[StringName] = []
+	for rule: RiftModifierDef in rules:
+		ids.append(rule.id)
+	if str(ids) != _rule_icons_key:
+		_rule_icons_key = str(ids)
+		PaintedIcons.fill(_rule_icons, ids, 44.0)
+
+
+func rule_icons() -> HBoxContainer:
+	return _rule_icons
 
 
 func _names(rules: Array[RiftModifierDef]) -> String:

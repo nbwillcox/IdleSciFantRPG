@@ -75,6 +75,7 @@ func build() -> void:
 	_purse.name = "Purse"
 	_purse.tooltip_text = PURSE_TIP
 	_purse.mouse_filter = Control.MOUSE_FILTER_PASS
+	top.add_child(PaintedIcons.strip([PaintedIcons.MYTHIC_ECHO, PaintedIcons.VOID_CORE], 32.0))
 	top.add_child(_purse)
 	_list = VBoxContainer.new()
 	_list.name = "Mythics"
