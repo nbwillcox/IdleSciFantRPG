@@ -229,3 +229,14 @@ gear item level = level; 3 seeds per cell
 | 3 transcends, all stars | 25 | 3000 | 3 | 2986 | 5.0 (11) [1/3 lost] | 12.0 (24) [2/3 lost] 27.0 | lost  | 7.0 (14) [2/3 lost] |
 
 Reading: a save fresh from its first transcendence (0 ascensions, level 1000) stands about 400 stages short of where it stood (1708 against 2115), and is back past it once it has ascended again (2656 at 25). After three transcendences with the whole Constellation the wall is within 3% of a save that never transcended (2182 and 2986 against 2115 and 2930): the stars and the pressure cancel, waves still take 4 to 7 rounds and a boss at the wall 12 or more. Nothing one-shots.
+
+## After E8 (relic awakening)
+
+`mythic_sim.gd -- --level=300 --runs=100 --relics=N --awaken=T` (wins of 100, Varkhul / Pyrathrax). Vengeance counts the first 6 relics, and every awakening tier among them adds 8% HP and 1% damage to a mythic.
+
+| relics | tier 0 | tier 1 | tier 2 | tier 3 | tier 4 | tier 5 |
+|---|---|---|---|---|---|---|
+| 6 | 83 / 43 | 84 / 51 | 87 / 62 | 96 / 81 | 98 / 87 | 96 / 99 |
+| 1 | 40 / 33 | | | | | 38 / 28 |
+
+`power_curve.gd -- --walls --asc=25 --levels=1000,3000 --relics=6 --runs=3 --awaken=T`: the wall is stage 2656 / 3010 at tier 0 and 2656 / 3440 at tier 5 (level 1000 / 3000). A full set at tier 5 costs 2,400 Void Cores and 42 Mythic Echoes.

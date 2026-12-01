@@ -87,6 +87,16 @@ var star_fragments_earned: int = 0
 var transcend_best_stage: int = 0
 var constellation: Array[StringName] = []
 var doctrine_respec_used: bool = false ## The Second Thought star's one change, this transcendence.
+## Relic awakening (MythicRules): RelicDef id -> tier (0: not awakened), and Mythic Echoes, the
+## balance and every one ever earned. Both move only by the player's hand or in active play.
+var relic_tiers: Dictionary[StringName, int] = {}
+var echoes: int = 0
+var echoes_earned: int = 0
+## The Mythic Codex: kills per mythic (MythicDef id) and the fastest kill of each, in battle
+## ticks. Part of the stage run: they count while away as the fights happen.
+var mythic_kills: Dictionary[StringName, int] = {}
+var mythic_fastest: Dictionary[StringName, int] = {}
+var mythic_seen: Array[StringName] = [] ## Mythics that have broken into a battle, beaten or not.
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
 var achievements: Dictionary[StringName, int] = {}
@@ -147,6 +157,9 @@ func to_dict() -> Dictionary:
 		"transcend": {"count": transcends, "banked": ascensions_banked, "fragments": star_fragments, "earned": star_fragments_earned,
 			"stars": _names_list(constellation), "respec_used": doctrine_respec_used},
 		"transcend_best_stage": transcend_best_stage, # Beside it, not in it: stage fighting moves this one, also while away.
+		"awakening": {"tiers": _counts(relic_tiers), "echoes": echoes, "earned": echoes_earned},
+		"mythic_kills": _counts(mythic_kills), "mythic_fastest": _counts(mythic_fastest), # The stage run's: they move while away.
+		"mythic_seen": _names_list(mythic_seen),
 		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
 			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
 	}
@@ -276,6 +289,13 @@ static func from_dict(d: Dictionary) -> GameState:
 	state.transcend_best_stage = maxi(0, int(d.get("transcend_best_stage", 0)))
 	state.constellation = _to_names(transcend.get("stars"))
 	state.doctrine_respec_used = bool(transcend.get("respec_used", false))
+	var awakening: Dictionary = d.get("awakening", {}) if d.get("awakening") is Dictionary else {}
+	_read_counts(state.relic_tiers, awakening.get("tiers"))
+	state.echoes = maxi(0, int(awakening.get("echoes", 0)))
+	state.echoes_earned = maxi(state.echoes, int(awakening.get("earned", 0)))
+	_read_counts(state.mythic_kills, d.get("mythic_kills"))
+	_read_counts(state.mythic_fastest, d.get("mythic_fastest"))
+	state.mythic_seen = _to_names(d.get("mythic_seen"))
 	return state
 
 
@@ -289,6 +309,16 @@ static func _names(flags: Dictionary) -> Array:
 
 
 ## A count dictionary with plain string keys, for the save.
+## Reads a saved id -> count dictionary into into, dropping anything that is not a positive count.
+static func _read_counts(into: Dictionary[StringName, int], saved: Variant) -> void:
+	if not saved is Dictionary:
+		return
+	for id: Variant in saved:
+		var count := int(saved[id])
+		if count > 0:
+			into[StringName(str(id))] = count
+
+
 static func _counts(counts: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for id: Variant in counts:

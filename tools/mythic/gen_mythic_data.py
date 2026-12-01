@@ -1,29 +1,65 @@
 """Writes the mythic boss data: data/mythic/*.tres (roster, mythics, relics, skills) and
 data/enemies/mythic/*.tres. All numbers live in this file; rerun after changing them:
     python tools/mythic/gen_mythic_data.py
+    python tools/mythic/gen_mythic_data.py --check   (writes nothing; exit 1 if a file differs)
+
+Relic powers and their awakening tiers are POWERS: tier 0 is the power as it drops, every
+tier adds AWAKEN_STEP_PCT % to each number in SCALED, and the tiers listed under "awaken"
+change how it works (an added effect, another cadence, more hits).
 """
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "data/mythic")
 ENEMY_OUT = os.path.join(ROOT, "data/enemies/mythic")
 
 # SkillEffect.Kind
-DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON, SHIELD, ATB_DRAIN, SHRED = range(11)
+DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON, SHIELD, ATB_DRAIN, SHRED, HEAL_ALL, ATB_GAIN = range(13)
 ACTIVE, PASSIVE = 0, 1
 MELEE, RANGED, CASTER = 0, 1, 2
 
+# Awakening (MythicRules.awaken). Costs are per tier, tier 1 first.
+AWAKEN_STEP_PCT = 6          # each tier: + this % of the base number, on every SCALED effect
+AWAKEN_STAT_PCT = 10         # each tier: + this % of the relic's own HP, damage, and speed bonuses
+AWAKEN_CORES = [20, 40, 70, 110, 160]
+AWAKEN_ECHOES = [1, 1, 1, 2, 2]
+ECHOES_PER_KILL = 1          # a repeat kill, in active play
+ECHOES_FULL_SET = 2          # the same, once every relic of that mythic is owned
+VENGEANCE_RELICS_MAX = 6     # relics past this many anger the mythics no further
+VENGEANCE_TIER_HP_PCT = 8    # every awakening tier among those relics: + this % HP
+VENGEANCE_TIER_DAMAGE_PCT = 1  # and + this % damage
+SCALED = (DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, HEAL_ALL)
+
+# The powers the relics grant the party. "text" is the description: {every} is the cadence,
+# {0} {1} ... the pct of each base effect, {h0} ... its hits. "awaken" maps a tier to
+# (change, sentence): ("add", effect) appends an effect ({pct} in its sentence is its number at
+# that tier), ("every", n) sets the cadence, ("hits", index, n) sets an effect's hits.
+POWERS = {
+    "hurricane_quake": {
+        "name": "Hurricane Quake", "channel": MELEE, "every": 4,
+        "effects": [(DAMAGE_ALL, 170, 1), (DAMAGE_ALL, 130, 1), (ATB_DRAIN, 50, 1)],
+        "text": "{every}: a torrential hurricane tears through every foe ({0}%), the ground splits "
+                "beneath them ({1}%), and the quake knocks half of every foe's gauge away.",
+        "awaken": {
+            3: (("add", (SHRED, 15, 1)), "The ground stays broken: every foe loses 15% of its armor for the rest of the fight."),
+            5: (("add", (ATB_GAIN, 15, 1)), "The squad rides the wind: every other ally's gauge fills by 15%."),
+        },
+    },
+    "skyfire_cataclysm": {
+        "name": "Skyfire Cataclysm", "channel": CASTER, "every": 4,
+        "effects": [(MULTI_HIT, 90, 5), (DAMAGE_ALL, 150, 1), (SHRED, 35, 1)],
+        "text": "{every}: {h0} lightning strikes ({0}% each), a firestorm over every foe ({1}%), and "
+                "the volcano's heat melts 35% of their armor for the rest of the fight.",
+        "awaken": {
+            3: (("add", (SELF_DAMAGE_PCT, 10, 1)), "The wielder burns hotter with every casting: +10% damage for the rest of the fight."),
+            5: (("add", (ATB_DRAIN, 20, 1)), "Thunder staggers every foe: each loses 20% of its gauge."),
+        },
+    },
+}
+
 # id: (name, kind, channel, every_turns, hp_below, [(effect kind, pct, hits)], description)
 SKILLS = {
-    # Powers the relics grant the party.
-    "hurricane_quake": ("Hurricane Quake", ACTIVE, MELEE, 4, 0,
-        [(DAMAGE_ALL, 170, 1), (DAMAGE_ALL, 130, 1), (ATB_DRAIN, 50, 1)],
-        "Every 4th turn: a torrential hurricane tears through every foe (170%), the ground splits "
-        "beneath them (130%), and the quake knocks half of every foe's gauge away."),
-    "skyfire_cataclysm": ("Skyfire Cataclysm", ACTIVE, CASTER, 4, 0,
-        [(MULTI_HIT, 90, 5), (DAMAGE_ALL, 150, 1), (SHRED, 35, 1)],
-        "Every 4th turn: five lightning strikes (90% each), a firestorm over every foe (150%), and "
-        "the volcano's heat melts 35% of their armor for the rest of the fight."),
     # The mythics' own.
     "tempest_roar": ("Tempest Roar", ACTIVE, MELEE, 3, 0,
         [(DAMAGE_ALL, 75, 1), (ATB_DRAIN, 35, 1)],
@@ -87,14 +123,67 @@ MYTHICS = [
 ]
 
 
+FILES: dict = {}  # path -> text, filled by write() and flushed (or compared) by main()
+
+NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 12: "twelve"}
+ORDINALS = {2: "2nd", 3: "3rd"}
+
+
 def write(path: str, text: str) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    FILES[path] = text
 
 
-def skill_tres(skill_id: str) -> str:
-    name, kind, channel, every, below, effects, desc = SKILLS[skill_id]
+def max_tier() -> int:
+    return len(AWAKEN_CORES)
+
+
+def power_at(power_id: str, tier: int) -> tuple:
+    """The SKILLS-shaped row of a relic power at an awakening tier."""
+    p = POWERS[power_id]
+    scale = 100 + AWAKEN_STEP_PCT * tier
+    effects = [(k, (pct * scale + 50) // 100 if k in SCALED else pct, hits) for (k, pct, hits) in p["effects"]]
+    every = p["every"]
+    notes = []
+    for at in sorted(p["awaken"]):
+        if at > tier:
+            continue
+        change, sentence = p["awaken"][at]
+        if change[0] == "add":
+            k, pct, hits = change[1]
+            effects.append((k, (pct * scale + 50) // 100 if k in SCALED else pct, hits))
+            sentence = sentence.replace("{pct}", str(effects[-1][1]))
+        elif change[0] == "every":
+            every = change[1]
+        elif change[0] == "hits":
+            k, pct, _ = effects[change[1]]
+            effects[change[1]] = (k, pct, change[2])
+        notes.append(sentence)
+    fields = {"every": "Every %s turn" % ORDINALS.get(every, "%dth" % every)}
+    for i, (_, pct, hits) in enumerate(effects):
+        fields[str(i)] = pct
+        fields["h%d" % i] = NUMBER_WORDS.get(hits, str(hits))
+    text = p["text"]
+    for key, value in fields.items():
+        text = text.replace("{%s}" % key, str(value))
+    return (p["name"], ACTIVE, p["channel"], every, 0, effects, " ".join([text] + notes))
+
+
+def power_file(power_id: str, tier: int) -> str:
+    return power_id if tier == 0 else "%s_t%d" % (power_id, tier)
+
+
+def awaken_texts(power_id: str) -> list:
+    out = []
+    for t in range(1, max_tier() + 1):
+        change, sentence = POWERS[power_id]["awaken"].get(t, ((None,), ""))
+        if change[0] == "add" and change[1][0] in SCALED:
+            sentence = sentence.replace("{pct}", str((change[1][1] * (100 + AWAKEN_STEP_PCT * t) + 50) // 100))
+        out.append(sentence)
+    return out
+
+
+def skill_tres(skill_id: str, row: tuple = None) -> str:
+    name, kind, channel, every, below, effects, desc = row if row else SKILLS[skill_id]
     out = ['[gd_resource type="Resource" script_class="SkillDef" format=3]', "",
            '[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]',
            '[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]', ""]
@@ -150,12 +239,17 @@ def mythic_tres(m: dict) -> str:
            f'[ext_resource type="Resource" path="res://data/enemies/mythic/{m["id"]}.tres" id="enemy"]']
     for r in m["relics"]:
         out.append(f'[ext_resource type="Resource" path="res://data/mythic/relics/{r[0]}.tres" id="r_{r[0]}"]')
+    out.append('[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]')
+    for t in range(max_tier() + 1):
+        out.append(f'[ext_resource type="Resource" path="res://data/mythic/skills/{power_file(m["power"], t)}.tres" id="p_{t}"]')
     out += ["", "[resource]", 'script = ExtResource("1_mythic")', f'id = &"{m["id"]}"', 'enemy = ExtResource("enemy")',
             f'title = "{m["title"]}"',
             'relics = Array[ExtResource("2_relic")]([' + ", ".join(f'ExtResource("r_{r[0]}")' for r in m["relics"]) + "])"]
     for key in ("fight_turns", "hit_hp_pct", "speed_pct", "armor_pct", "dodge_pct", "shards"):
         out.append(f"{key} = {m[key]}")
-    out += [f'lore = "{m["lore"]}"', ""]
+    out += [f'lore = "{m["lore"]}"',
+            'powers = Array[ExtResource("3_skill")]([' + ", ".join(f'ExtResource("p_{t}")' for t in range(max_tier() + 1)) + "])",
+            "awaken_text = PackedStringArray(" + ", ".join('"%s"' % t for t in awaken_texts(m["power"])) + ")", ""]
     return "\n".join(out)
 
 
@@ -166,21 +260,50 @@ def roster_tres() -> str:
     for m in MYTHICS:
         out.append(f'[ext_resource type="Resource" path="res://data/mythic/{m["id"]}.tres" id="m_{m["id"]}"]')
     out += ["", "[resource]", 'script = ExtResource("1_roster")', "min_ascensions = 10", "odds_per_mille = 1", "vengeance_hp_pct = 80", "vengeance_damage_pct = 12",
+            f"vengeance_relics_max = {VENGEANCE_RELICS_MAX}",
+            f"vengeance_tier_hp_pct = {VENGEANCE_TIER_HP_PCT}", f"vengeance_tier_damage_pct = {VENGEANCE_TIER_DAMAGE_PCT}",
+            "awaken_cores = PackedInt32Array(" + ", ".join(str(n) for n in AWAKEN_CORES) + ")",
+            "awaken_echoes = PackedInt32Array(" + ", ".join(str(n) for n in AWAKEN_ECHOES) + ")",
+            f"awaken_stat_pct = {AWAKEN_STAT_PCT}", f"echoes_per_kill = {ECHOES_PER_KILL}", f"echoes_full_set = {ECHOES_FULL_SET}",
             'mythics = Array[ExtResource("2_mythic")]([' + ", ".join(f'ExtResource("m_{m["id"]}")' for m in MYTHICS) + "])", ""]
     return "\n".join(out)
 
 
-def main() -> None:
+def main() -> int:
+    assert len(AWAKEN_CORES) == len(AWAKEN_ECHOES)
     for sid in SKILLS:
         write(os.path.join(OUT, "skills", sid + ".tres"), skill_tres(sid))
+    for pid in POWERS:
+        assert all(1 <= t <= max_tier() for t in POWERS[pid]["awaken"]), pid
+        for t in range(max_tier() + 1):
+            write(os.path.join(OUT, "skills", power_file(pid, t) + ".tres"), skill_tres(pid, power_at(pid, t)))
     for m in MYTHICS:
         write(os.path.join(ENEMY_OUT, m["id"] + ".tres"), enemy_tres(m))
         for r in m["relics"]:
             write(os.path.join(OUT, "relics", r[0] + ".tres"), relic_tres(m, r))
         write(os.path.join(OUT, m["id"] + ".tres"), mythic_tres(m))
     write(os.path.join(OUT, "roster.tres"), roster_tres())
-    print("mythic data written")
+    if "--check" in sys.argv:
+        stale = []
+        for path, text in FILES.items():
+            try:
+                with open(path, encoding="utf-8", newline="") as f:
+                    same = f.read() == text
+            except OSError:
+                same = False
+            if not same:
+                stale.append(os.path.relpath(path, ROOT))
+        for path in stale:
+            print("differs: " + path.replace(os.sep, "/"))
+        print("mythic data: %d files checked, %d differ" % (len(FILES), len(stale)))
+        return 1 if stale else 0
+    for path, text in FILES.items():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    print("mythic data written: %d files" % len(FILES))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

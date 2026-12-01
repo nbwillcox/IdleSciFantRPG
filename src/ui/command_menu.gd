@@ -395,6 +395,10 @@ static func skill_text(skill: SkillDef) -> String:
 				lines.append("Cuts every enemy's defense by %d%%." % effect.pct)
 			SkillEffect.Kind.SELF_DAMAGE_PCT:
 				lines.append("+%d%% damage for the rest of the fight." % effect.pct)
+			SkillEffect.Kind.HEAL_ALL:
+				lines.append("Heals every ally for %d%% of this unit's attack." % effect.pct)
+			SkillEffect.Kind.ATB_GAIN:
+				lines.append("Fills %d%% of every other ally's turn gauge." % effect.pct)
 	return "\n".join(lines)
 
 

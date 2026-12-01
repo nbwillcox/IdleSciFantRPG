@@ -6,6 +6,13 @@
 [ext_resource type="Resource" path="res://data/mythic/relics/stormantler_glaive.tres" id="r_stormantler_glaive"]
 [ext_resource type="Resource" path="res://data/mythic/relics/tempest_mane_mantle.tres" id="r_tempest_mane_mantle"]
 [ext_resource type="Resource" path="res://data/mythic/relics/broken_fetter.tres" id="r_broken_fetter"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/mythic/skills/hurricane_quake.tres" id="p_0"]
+[ext_resource type="Resource" path="res://data/mythic/skills/hurricane_quake_t1.tres" id="p_1"]
+[ext_resource type="Resource" path="res://data/mythic/skills/hurricane_quake_t2.tres" id="p_2"]
+[ext_resource type="Resource" path="res://data/mythic/skills/hurricane_quake_t3.tres" id="p_3"]
+[ext_resource type="Resource" path="res://data/mythic/skills/hurricane_quake_t4.tres" id="p_4"]
+[ext_resource type="Resource" path="res://data/mythic/skills/hurricane_quake_t5.tres" id="p_5"]
 
 [resource]
 script = ExtResource("1_mythic")
@@ -20,3 +27,5 @@ armor_pct = 32
 dodge_pct = 20
 shards = 25
 lore = "It was chained beneath the world to keep the storms asleep. The chain is broken."
+powers = Array[ExtResource("3_skill")]([ExtResource("p_0"), ExtResource("p_1"), ExtResource("p_2"), ExtResource("p_3"), ExtResource("p_4"), ExtResource("p_5")])
+awaken_text = PackedStringArray("", "", "The ground stays broken: every foe loses 15% of its armor for the rest of the fight.", "", "The squad rides the wind: every other ally's gauge fills by 15%.")

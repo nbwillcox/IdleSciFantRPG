@@ -1,12 +1,13 @@
 class_name MythicRules
 extends RefCounted
-## Mythic bosses (MythicDef, two of them, ever). From roster.min_ascensions ascensions, every
+## Mythic bosses (MythicDef, a handful, ever). From roster.min_ascensions ascensions, every
 ## ordinary (non-boss) battle has an odds_per_mille in 1000 chance to be broken into by one of
 ## them. The roll comes from its own generator, seeded by the run seed and how many battles
 ## the save has fought, so it needs no save data, moves no other roll, and a reload or a
 ## party change meets the same answer.
 ##
-## Every relic the player owns makes both of them tougher still (roster vengeance_*_pct).
+## Every relic the player owns makes all of them tougher still (roster vengeance_*_pct, up to
+## vengeance_relics_max relics).
 ## A mythic stands alone and is sized against the party it meets (empower), before their relics
 ## (so relics are an edge against it, not a reason for it to grow). Turns, not ticks, are the
 ## measure, so the fight feels the same at level 20 and level 500: its HP lasts fight_turns
@@ -20,6 +21,15 @@ extends RefCounted
 ## A kill drops a relic (RelicDef) of that mythic the player does not own yet and pays Rift
 ## Shards. Relics are permanent: ascension keeps them wherever they are, nothing sells or
 ## discards them, and they re-level to the deepest stage ever reached (relevel).
+##
+## Awakening (ARCHITECTURE.md section 21, change 81). A relic has roster.max_tier() tiers, each
+## bought once with Void Cores and Mythic Echoes (awaken). A tier adds awaken_stat_pct % of the
+## relic's own bonuses, and its wearer wields the mythic's power at the highest tier among the
+## pieces of that mythic they wear (MythicDef.powers). An Echo comes from killing a mythic that
+## was killed before, in active play only (Game calls grant_echoes for live events; time away
+## never does). Kills and the fastest kill are written down for the Mythic Codex (note_kill).
+
+enum Awaken { OK, UNKNOWN, NOT_OWNED, MAXED, NOT_ENOUGH }
 
 ## Dev arg --mythic=<id>: the next ordinary battle meets this mythic. Never saved.
 static var forced: StringName = &""
@@ -68,9 +78,10 @@ static func find_relic(catalog: Catalog, id: StringName) -> RelicDef:
 
 ## The battle's one enemy: the mythic, built at `stage` and sized against `party` (call before
 ## apply_relics).
-## `relics` (the player's owned relic count) adds the roster's vengeance on top.
+## `relics` (the player's owned relic count) and `tiers` (their awakening tiers, summed) add the
+## roster's vengeance on top.
 static func spawn(mythic: MythicDef, party: Array[Combatant], stage: int, b: BalanceConfig, relics: int = 0,
-		roster: MythicRoster = null) -> Combatant:
+		roster: MythicRoster = null, tiers: int = 0) -> Combatant:
 	var c := CombatantFactory.from_enemy(0, mythic.enemy, stage, b)
 	c.is_mythic = true
 	# A mythic is sized against the party, not the stage: its HP floor is the stage formula as
@@ -79,9 +90,12 @@ static func spawn(mythic: MythicDef, party: Array[Combatant], stage: int, b: Bal
 	c.hit_cap_pct = b.mythic_hit_cap_pct
 	empower(c, mythic, party, b)
 	if roster != null and relics > 0:
-		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + roster.vengeance_hp_pct * relics)
+		if roster.vengeance_relics_max > 0:
+			relics = mini(relics, roster.vengeance_relics_max)
+			tiers = mini(tiers, roster.vengeance_relics_max * roster.max_tier())
+		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + roster.vengeance_hp_pct * relics + roster.vengeance_tier_hp_pct * tiers)
 		c.hp = c.max_hp
-		c.power = IntMath.apply_pct(c.power, IntMath.PERCENT + roster.vengeance_damage_pct * relics)
+		c.power = IntMath.apply_pct(c.power, IntMath.PERCENT + roster.vengeance_damage_pct * relics + roster.vengeance_tier_damage_pct * tiers)
 	return c
 
 
@@ -185,8 +199,12 @@ static func relevel(state: GameState, catalog: Catalog, b: BalanceConfig) -> int
 	return changed
 
 
-## Adds the bonuses and powers a unit's worn relics give to its battle combatant.
-static func apply_relics(c: Combatant, unit: Unit, catalog: Catalog) -> void:
+## Adds the bonuses and powers a unit's worn relics give to its battle combatant. 	iers is
+## GameState.relic_tiers: an awakened relic gives more, and the power comes at the highest tier
+## among the worn pieces of its mythic.
+static func apply_relics(c: Combatant, unit: Unit, catalog: Catalog, tiers: Dictionary = {}) -> void:
+	var roster := catalog.mythic_roster
+	var power_tiers: Dictionary[StringName, int] = {} # MythicDef id -> the best tier worn.
 	var hp_pct: int = 0
 	var damage_pct: int = 0
 	var speed_pct: int = 0
@@ -196,12 +214,19 @@ static func apply_relics(c: Combatant, unit: Unit, catalog: Catalog) -> void:
 		var relic := find_relic(catalog, item.def_id)
 		if relic == null:
 			continue
-		hp_pct += relic.hp_pct
-		damage_pct += relic.damage_pct
-		speed_pct += relic.speed_pct
+		var tier := clampi(int(tiers.get(item.def_id, 0)), 0, roster.max_tier())
+		var scale := IntMath.PERCENT + roster.awaken_stat_pct * tier
+		hp_pct += IntMath.apply_pct(relic.hp_pct, scale)
+		damage_pct += IntMath.apply_pct(relic.damage_pct, scale)
+		speed_pct += IntMath.apply_pct(relic.speed_pct, scale)
 		c.dodge_pct += relic.dodge_pct
-		if relic.power != null and not c.relic_powers.has(relic.power):
-			c.relic_powers.append(relic.power)
+		if relic.power != null:
+			power_tiers[relic.mythic_id] = maxi(tier, int(power_tiers.get(relic.mythic_id, 0)))
+	for mythic_id: StringName in power_tiers:
+		var mythic := roster_find(catalog, mythic_id)
+		var power := mythic.power_at(power_tiers[mythic_id]) if mythic != null else null
+		if power != null and not c.relic_powers.has(power):
+			c.relic_powers.append(power)
 	if hp_pct != 0:
 		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_pct)
 		c.hp = c.max_hp
@@ -214,3 +239,105 @@ static func _battle_rng(state: GameState) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("%d:mythic:%d" % [state.seed_value, battles]).hash()
 	return rng
+
+
+## A relic's awakening tier (0: as it dropped).
+static func tier(state: GameState, relic_id: StringName) -> int:
+	return maxi(0, int(state.relic_tiers.get(relic_id, 0)))
+
+
+## Every awakening tier among the relics the player owns, summed (the mythics' vengeance reads it).
+static func tiers_owned(state: GameState) -> int:
+	var total: int = 0
+	for item: GearItem in owned_relics(state):
+		total += tier(state, item.def_id)
+	return total
+
+
+## What the next tier of this relic costs: [Void Cores, Mythic Echoes], or [0, 0] at the top.
+static func awaken_cost(state: GameState, relic_id: StringName, catalog: Catalog) -> Array[int]:
+	var roster := catalog.mythic_roster
+	var now := tier(state, relic_id)
+	if roster == null or now >= roster.max_tier():
+		return [0, 0]
+	return [roster.awaken_cores[now], roster.awaken_echoes[now]]
+
+
+static func check_awaken(state: GameState, relic_id: StringName, catalog: Catalog) -> Awaken:
+	if find_relic(catalog, relic_id) == null:
+		return Awaken.UNKNOWN
+	if not owns(state, relic_id):
+		return Awaken.NOT_OWNED
+	if tier(state, relic_id) >= catalog.mythic_roster.max_tier():
+		return Awaken.MAXED
+	var cost := awaken_cost(state, relic_id, catalog)
+	if state.void_cores < cost[0] or state.echoes < cost[1]:
+		return Awaken.NOT_ENOUGH
+	return Awaken.OK
+
+
+## Raises a relic one tier and spends its price, once. Nothing changes unless it returns OK.
+static func awaken(state: GameState, relic_id: StringName, catalog: Catalog) -> Awaken:
+	var result := check_awaken(state, relic_id, catalog)
+	if result != Awaken.OK:
+		return result
+	var cost := awaken_cost(state, relic_id, catalog)
+	state.void_cores -= cost[0]
+	state.echoes -= cost[1]
+	state.relic_tiers[relic_id] = tier(state, relic_id) + 1
+	return Awaken.OK
+
+
+## The power a relic's wearer wields at this relic's tier, and at the next (null at the top).
+static func power_of(state: GameState, relic: RelicDef, catalog: Catalog, ahead: int = 0) -> SkillDef:
+	var mythic := roster_find(catalog, relic.mythic_id)
+	var at := tier(state, relic.id) + ahead
+	if mythic == null or at > catalog.mythic_roster.max_tier():
+		return null
+	return mythic.power_at(at)
+
+
+## How many of this mythic's relics the player owns.
+static func relics_owned(state: GameState, mythic: MythicDef) -> int:
+	var count: int = 0
+	for item: GearItem in owned_relics(state):
+		count += int(mythic.find_relic(item.def_id) != null)
+	return count
+
+
+## Kills of this mythic. A save from before kills were written down holds at least one for
+## every relic of it the player owns.
+static func kills(state: GameState, mythic: MythicDef) -> int:
+	return maxi(int(state.mythic_kills.get(mythic.id, 0)), relics_owned(state, mythic))
+
+
+## Whether this mythic has ever broken into a battle of this save (a kill counts, and so does a
+## relic held from before meetings were written down).
+static func met(state: GameState, mythic: MythicDef) -> bool:
+	return state.mythic_seen.has(mythic.id) or kills(state, mythic) > 0
+
+
+static func note_met(state: GameState, mythic: MythicDef) -> void:
+	if not state.mythic_seen.has(mythic.id):
+		state.mythic_seen.append(mythic.id)
+
+
+## Writes a kill down for the codex: the count, and the fastest kill in battle ticks. Returns
+## true when this mythic had been killed before (a repeat kill). Call before the relic drops.
+static func note_kill(state: GameState, mythic: MythicDef, ticks: int) -> bool:
+	var before := kills(state, mythic)
+	state.mythic_kills[mythic.id] = before + 1
+	var fastest := int(state.mythic_fastest.get(mythic.id, 0))
+	if ticks > 0 and (fastest <= 0 or ticks < fastest):
+		state.mythic_fastest[mythic.id] = ticks
+	return before > 0
+
+
+## Mythic Echoes for a repeat kill of `mythic` (active play only: the caller decides). Returns
+## how many were banked.
+static func grant_echoes(state: GameState, mythic: MythicDef, catalog: Catalog) -> int:
+	var roster := catalog.mythic_roster
+	var gain := roster.echoes_full_set if relics_owned(state, mythic) >= mythic.relics.size() else roster.echoes_per_kill
+	state.echoes += gain
+	state.echoes_earned += gain
+	return gain

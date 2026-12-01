@@ -6,6 +6,13 @@
 [ext_resource type="Resource" path="res://data/mythic/relics/cataclysm_talon.tres" id="r_cataclysm_talon"]
 [ext_resource type="Resource" path="res://data/mythic/relics/rubyheart_aegis.tres" id="r_rubyheart_aegis"]
 [ext_resource type="Resource" path="res://data/mythic/relics/emberwing_pinion.tres" id="r_emberwing_pinion"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/mythic/skills/skyfire_cataclysm.tres" id="p_0"]
+[ext_resource type="Resource" path="res://data/mythic/skills/skyfire_cataclysm_t1.tres" id="p_1"]
+[ext_resource type="Resource" path="res://data/mythic/skills/skyfire_cataclysm_t2.tres" id="p_2"]
+[ext_resource type="Resource" path="res://data/mythic/skills/skyfire_cataclysm_t3.tres" id="p_3"]
+[ext_resource type="Resource" path="res://data/mythic/skills/skyfire_cataclysm_t4.tres" id="p_4"]
+[ext_resource type="Resource" path="res://data/mythic/skills/skyfire_cataclysm_t5.tres" id="p_5"]
 
 [resource]
 script = ExtResource("1_mythic")
@@ -20,3 +27,5 @@ armor_pct = 30
 dodge_pct = 20
 shards = 25
 lore = "A machine built to hold a volcano's heart. The heart won."
+powers = Array[ExtResource("3_skill")]([ExtResource("p_0"), ExtResource("p_1"), ExtResource("p_2"), ExtResource("p_3"), ExtResource("p_4"), ExtResource("p_5")])
+awaken_text = PackedStringArray("", "", "The wielder burns hotter with every casting: +10% damage for the rest of the fight.", "", "Thunder staggers every foe: each loses 20% of its gauge.")

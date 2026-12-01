@@ -64,7 +64,11 @@ const MANUAL_AWAY_TEXT: String = "Manual command needs you here: press a key or 
 const REBALANCE_NOTE: String = "The rift grew stronger. Your squad regrouped at stage %d."
 const CLOCK_BACKWARD_NOTE: String = "This device's clock is earlier than your last save, so no time away was counted. The save now uses the current time."
 const CLOCK_INVALID_NOTE: String = "The save's time stamp could not be read, so no time away was counted. The save now uses the current time."
-const RELICS_ARG: String = "--relics=" ## Unit 0 wears the first relics of the mythic roster (1-6, by roster order).
+const RELICS_ARG: String = "--relics=" ## Unit 0 wears the first relics of the mythic roster (by roster order).
+const AWAKEN_ARG: String = "--awaken=" ## Dev: every relic the run holds is at this awakening tier.
+const ECHOES_ARG: String = "--echoes=" ## Dev: Mythic Echoes on hand.
+const CORES_ARG: String = "--cores=" ## Dev: Void Cores on hand.
+const MYTHIC_KILLS_ARG: String = "--mythic-kills=" ## Dev: the first N mythics of the roster have this many kills (N:kills, e.g. 1:3).
 ## A hold_through() wait ends once it is within this of the intermission still to run.
 const COVER_SLACK_S: float = 0.02
 const USEC_PER_MS: int = 1000
@@ -604,6 +608,28 @@ func _roll_supplies(victory: Dictionary) -> void:
 	for def: ConsumableDef in Supplies.roll_drop(state, Data.catalog, Data.balance, BattleEvent.has_flag(victory, BattleEvent.FLAG_SUPER)):
 		if Supplies.add(state, def) > 0:
 			Events.supply_found.emit(def.id)
+
+
+## A mythic killed again while the player is here leaves Mythic Echoes (MythicRules.grant_echoes).
+## Like supplies, only events of live play come through: time away and an untouched game earn none.
+func _grant_echoes(shards: Dictionary) -> void:
+	if state == null or is_catching_up() or not ActivePlay.is_active():
+		return
+	var mythic := MythicRules.roster_find(Data.catalog, shards.get(BattleEvent.KEY_DEF, &""))
+	if mythic != null:
+		Events.echoes_found.emit(mythic.id, MythicRules.grant_echoes(state, mythic, Data.catalog))
+
+
+## Awakens a relic one tier (MythicRules.awaken checks the price again and spends it once) and
+## saves at once. The wearer fights with it from the next battle.
+func awaken_relic(id: StringName) -> MythicRules.Awaken:
+	var result := MythicRules.awaken(state, id, Data.catalog)
+	if result != MythicRules.Awaken.OK:
+		return result
+	Events.relic_awakened.emit(id, MythicRules.tier(state, id))
+	Events.state_changed.emit()
+	SaveService.save_now()
+	return result
 
 
 func buy_upgrade(id: StringName) -> Upgrades.Result:
@@ -1271,6 +1297,8 @@ func _flush() -> void:
 		won = won or ev[BattleEvent.KEY_KIND] == BattleEvent.FIRST_TRY
 		if ev[BattleEvent.KEY_KIND] == BattleEvent.VICTORY and BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS):
 			_roll_supplies(ev)
+		elif ev[BattleEvent.KEY_KIND] == BattleEvent.MYTHIC_SHARDS and BattleEvent.has_flag(ev, BattleEvent.FLAG_REPEAT):
+			_grant_echoes(ev)
 	loop.outbox.clear()
 	if won:
 		_note_first_try_boss()
@@ -1328,6 +1356,7 @@ func _new_run() -> void:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))
 	_add_dev_artifacts(_arg_int(ARTIFACTS_ARG, 0))
 	_add_dev_relics(_arg_int(RELICS_ARG, 0))
+	_set_dev_mythics()
 	MythicRules.forced = StringName(dev_arg(MYTHIC_ARG))
 	loop = StageLoop.new(b, Data.catalog, state)
 
@@ -1370,6 +1399,27 @@ func _add_dev_relics(count: int) -> void:
 		state.inventory.items.append(item)
 		if state.roster[0].gear[item.slot] == null or not state.roster[0].gear[item.slot].relic:
 			EquipRules.equip(state, 0, item.uid)
+
+
+## Dev-only: awakening tiers, Echoes, Void Cores and codex kills (AWAKEN_ARG and the rest).
+func _set_dev_mythics() -> void:
+	var roster := Data.catalog.mythic_roster
+	if roster == null:
+		return
+	var tier := clampi(_arg_int(AWAKEN_ARG, 0), 0, roster.max_tier())
+	if tier > 0:
+		for item: GearItem in MythicRules.owned_relics(state):
+			state.relic_tiers[item.def_id] = tier
+	state.echoes = maxi(state.echoes, _arg_int(ECHOES_ARG, 0))
+	state.echoes_earned = maxi(state.echoes_earned, state.echoes)
+	if dev_arg(CORES_ARG) != "":
+		state.void_cores = maxi(0, _arg_int(CORES_ARG, 0))
+		state.void_cores_earned = maxi(state.void_cores_earned, state.void_cores)
+	var spec := dev_arg(MYTHIC_KILLS_ARG)
+	if spec.get_slice(":", 0).is_valid_int() and spec.get_slice(":", 1).is_valid_int():
+		for i: int in mini(spec.get_slice(":", 0).to_int(), roster.mythics.size()):
+			state.mythic_kills[roster.mythics[i].id] = maxi(1, spec.get_slice(":", 1).to_int())
+			state.mythic_fastest[roster.mythics[i].id] = 180 + 45 * i
 
 
 ## Dev-only: Rift Perk levels from "id:level,id:level" (unknown ids are skipped, levels capped).

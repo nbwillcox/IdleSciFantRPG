@@ -40,6 +40,8 @@ signal run_swapped() ## Another run is on screen now (a season's, or the main on
 signal achievement_unlocked(id: StringName)
 signal rift_changed() ## A rift opened, closed, was entered, or ended.
 signal supply_found(id: StringName) ## A boss beaten during active play left a consumable.
+signal echoes_found(mythic_id: StringName, count: int) ## A repeat mythic kill during active play left Mythic Echoes.
+signal relic_awakened(relic_id: StringName, tier: int)
 
 ## A keyboard or controller binding changed (Bindings); hotkey hints re-read their labels.
 signal bindings_changed()

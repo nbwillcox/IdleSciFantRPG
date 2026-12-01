@@ -487,6 +487,19 @@ func _use_skill(user: Combatant, skill: SkillDef) -> void:
 					var amount := mini(ally.max_hp - ally.hp, IntMath.apply_pct(HitResolver.raw_attack(user), effect.pct))
 					ally.hp += amount
 					_emit(BattleEvent.HEAL, user.id, ally.id, amount, 0)
+			SkillEffect.Kind.HEAL_ALL:
+				if mods == null or not mods.no_healing:
+					var heal := IntMath.apply_pct(HitResolver.raw_attack(user), effect.pct)
+					for ally: Combatant in combatants:
+						if ally.side != user.side or not ally.is_alive() or ally.hp >= ally.max_hp:
+							continue
+						var gain := mini(ally.max_hp - ally.hp, heal)
+						ally.hp += gain
+						_emit(BattleEvent.HEAL, user.id, ally.id, gain, 0)
+			SkillEffect.Kind.ATB_GAIN:
+				for ally: Combatant in combatants:
+					if ally.side == user.side and ally.is_alive() and ally != user:
+						ally.atb = mini(_b.atb_max, ally.atb + IntMath.apply_pct(_b.atb_max, effect.pct))
 
 
 ## Fires queued reactive skills (a reaction can queue more; each fires once per battle).

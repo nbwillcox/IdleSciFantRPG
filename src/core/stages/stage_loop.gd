@@ -106,7 +106,7 @@ func _swap(unit_id: int, roster_index: int) -> Battle.Refusal:
 	var fresh := CombatantFactory.from_unit(slot, unit, catalog.find_unit(unit.def_id), state.ascension.count, balance,
 		Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP), Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE),
 		catalog, Doctrines.chosen(state, catalog), Constellation.owned(state, catalog))
-	MythicRules.apply_relics(fresh, unit, catalog)
+	MythicRules.apply_relics(fresh, unit, catalog, state.relic_tiers)
 	var result := battle.swap(unit_id, fresh)
 	if result == Battle.Refusal.OK:
 		state.party[slot] = roster_index
@@ -184,12 +184,13 @@ func _start_battle() -> void:
 	_mythic = MythicRules.roll(state, catalog, balance)
 	var enemies: Array[Combatant] = []
 	if _mythic != null:
+		MythicRules.note_met(state, _mythic)
 		var relics := MythicRules.owned_relics(state).size()
-		enemies.append(MythicRules.spawn(_mythic, fighters, state.stage.stage, balance, relics, catalog.mythic_roster))
+		enemies.append(MythicRules.spawn(_mythic, fighters, state.stage.stage, balance, relics, catalog.mythic_roster, MythicRules.tiers_owned(state)))
 	else:
 		enemies = StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance, TranscendRules.pressure_ascensions(state, balance))
 	for slot: int in fighters.size():
-		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
+		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog, state.relic_tiers)
 	if _mutator_mods != null and _mythic == null:
 		for e: Combatant in enemies:
 			e.max_hp = clampi(IntMath.apply_pct(e.max_hp, _mutator_mods.enemy_hp_pct), EnemyScaling.MIN_SPAWN_HP, balance.enemy_stat_max)
@@ -327,10 +328,14 @@ func _roll_loot() -> void:
 		_take_item(item, 0)
 
 
-## A mythic kill: its Rift Shards, and a relic the player does not own yet (if any is left).
+## A mythic kill: written down for the codex, its Rift Shards, and a relic the player does not
+## own yet (if any is left). A repeat kill says so on its event (Game pays its Echoes, in active
+## play only).
 func _mythic_reward() -> void:
+	var repeat := MythicRules.note_kill(state, _mythic, battle.tick)
 	state.shards += _mythic.shards
-	var ev := BattleEvent.make(BattleEvent.MYTHIC_SHARDS, total_ticks, BattleEvent.NONE, BattleEvent.NONE, _mythic.shards, BattleEvent.FLAG_MYTHIC)
+	var ev := BattleEvent.make(BattleEvent.MYTHIC_SHARDS, total_ticks, BattleEvent.NONE, BattleEvent.NONE, _mythic.shards,
+			BattleEvent.FLAG_MYTHIC | (BattleEvent.FLAG_REPEAT if repeat else 0))
 	ev[BattleEvent.KEY_DEF] = _mythic.id
 	_out(ev)
 	var relic := MythicRules.drop(state, _mythic, catalog, balance)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Mythic boss win rates: a geared party of four meets each mythic many times.
-## godot --headless --path . -s res://tools/mythic/mythic_sim.gd -- [--level=300] [--asc=10] [--runs=200] [--relics=0|3|6] [--party=a,b,c,d]
+## godot --headless --path . -s res://tools/mythic/mythic_sim.gd -- [--level=300] [--asc=10] [--runs=200] [--relics=0|3|6|10] [--awaken=0..5] [--thp=N --tdmg=N] [--party=a,b,c,d]
 
 const STAGE_PER_LEVEL_PCT: int = 100
 
@@ -15,6 +15,7 @@ func _initialize() -> void:
 	var asc := int(args.get("asc", "10"))
 	var runs := int(args.get("runs", "200"))
 	var relic_count := int(args.get("relics", "0"))
+	var awaken := int(args.get("awaken", "0"))
 	var ids: Array[StringName] = []
 	if args.has("party"):
 		for id: String in String(args["party"]).split(","):
@@ -53,6 +54,8 @@ func _initialize() -> void:
 				all_relics.append_array(m.relics)
 			for i: int in mini(relic_count, all_relics.size()):
 				var relic := MythicRules.make_relic(all_relics[i], stage, state.next_item_uid, catalog, b)
+				if awaken > 0:
+					state.relic_tiers[all_relics[i].id] = awaken
 				state.next_item_uid += 1
 				for unit: Unit in state.roster: # Like auto-equip: the first unit without a relic in that slot.
 					if unit.gear[relic.slot] == null or not unit.gear[relic.slot].relic:
@@ -63,12 +66,15 @@ func _initialize() -> void:
 				var unit := state.roster[state.party[slot]]
 				var c := CombatantFactory.from_unit(slot, unit, catalog.find_unit(unit.def_id), asc, b)
 				party.append(c)
+			if args.has("thp"):
+				catalog.mythic_roster.vengeance_tier_hp_pct = int(args["thp"])
+				catalog.mythic_roster.vengeance_tier_damage_pct = int(args["tdmg"])
 			if args.has("vhp"):
 				catalog.mythic_roster.vengeance_hp_pct = int(args["vhp"])
 				catalog.mythic_roster.vengeance_damage_pct = int(args["vdmg"])
-			var foe := MythicRules.spawn(mythic, party, stage, b, mini(relic_count, 6), catalog.mythic_roster)
+			var foe := MythicRules.spawn(mythic, party, stage, b, mini(relic_count, all_relics.size()), catalog.mythic_roster, MythicRules.tiers_owned(state))
 			for slot: int in party.size():
-				MythicRules.apply_relics(party[slot], state.roster[state.party[slot]], catalog)
+				MythicRules.apply_relics(party[slot], state.roster[state.party[slot]], catalog, state.relic_tiers)
 			if run == 0 and args.has("verbose"):
 				for p: Combatant in party:
 					print("  party %s hp %d raw %d red %d fill %d dodge %d" % [p.def_id, p.max_hp, HitResolver.raw_attack(p), p.reduction, p.atb_fill, p.dodge_pct])

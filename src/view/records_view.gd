@@ -11,6 +11,8 @@ const SEASONS_TEXT: String = "SEASONS"
 const SEASONS_TIP: String = "The season board: your best score for each of the last weeks, kept on this device."
 const TROPHIES_TEXT: String = "TROPHIES"
 const TROPHIES_TIP: String = "The trophy shelf: every boss you have beaten, on a pedestal. Opens with the Gauntlet's first milestone."
+const MYTHICS_TEXT: String = "MYTHICS"
+const MYTHICS_TIP: String = "The Mythic Codex: every mythic boss you have met, its relics, and their awakening."
 const LOCKED_TEXT: String = "LOCKED"
 const LOCKED_PROGRESS_TEXT: String = "LOCKED  %s"
 const ACHIEVEMENT_COLUMNS: int = 2
@@ -44,6 +46,9 @@ var _trophies_button: Button
 var _trophy_shelf: TrophyShelf
 var _seasons_button: Button
 var _season_board: SeasonBoard
+var _mythics_button: Button
+var _links: HBoxContainer ## TROPHIES, SEASONS, MYTHICS: in the header, or a row of their own on a narrow screen.
+var _mythic_codex: MythicCodex
 var _achievements: GridContainer
 var _achievement_scroll: ScrollContainer
 var _achievement_rows: Dictionary[StringName, PanelContainer] = {}
@@ -82,16 +87,26 @@ func build() -> void:
 	_trophies_button.tooltip_text = TROPHIES_TIP
 	_trophies_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_trophies_button.pressed.connect(_open_trophies)
-	header().add_child(_trophies_button)
-	header().move_child(_trophies_button, close_button().get_index())
+	_links = HBoxContainer.new()
+	_links.name = "Links"
+	_links.add_theme_constant_override(&"separation", 8)
+	header().add_child(_links)
+	header().move_child(_links, close_button().get_index())
+	_links.add_child(_trophies_button)
 	_seasons_button = Button.new()
 	_seasons_button.name = "Seasons"
 	_seasons_button.text = SEASONS_TEXT
 	_seasons_button.tooltip_text = SEASONS_TIP
 	_seasons_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_seasons_button.pressed.connect(_open_seasons)
-	header().add_child(_seasons_button)
-	header().move_child(_seasons_button, close_button().get_index())
+	_links.add_child(_seasons_button)
+	_mythics_button = Button.new()
+	_mythics_button.name = "Mythics"
+	_mythics_button.text = MYTHICS_TEXT
+	_mythics_button.tooltip_text = MYTHICS_TIP
+	_mythics_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mythics_button.pressed.connect(_open_mythics)
+	_links.add_child(_mythics_button)
 	closed.connect(_close_trophies)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
@@ -133,6 +148,26 @@ func _close_trophies() -> void:
 		_trophy_shelf.close()
 	if _season_board != null and _season_board.visible:
 		_season_board.close()
+	if _mythic_codex != null and _mythic_codex.visible:
+		_mythic_codex.close()
+
+
+func _open_mythics() -> void:
+	Audio.play_sfx(&"click")
+	mythic_codex().open()
+
+
+## The Mythic Codex (made on first use, beside this panel in Overlays).
+func mythic_codex() -> MythicCodex:
+	if _mythic_codex == null:
+		_mythic_codex = MythicCodex.new()
+		_mythic_codex.name = "MythicCodex"
+		get_parent().add_child(_mythic_codex)
+	return _mythic_codex
+
+
+func mythics_button() -> Button:
+	return _mythics_button
 
 
 func _open_seasons() -> void:
@@ -170,6 +205,14 @@ func trophies_button() -> Button:
 ## The mobile layout lets the tiles share the width (two a row on a phone held upright).
 func apply_layout() -> void:
 	var mobile := Layout.mobile
+	# Three buttons leave the title no room on a phone held upright: there they get their own row.
+	var home: Node = body if Layout.narrow() else header()
+	if _links.get_parent() != home:
+		_links.get_parent().remove_child(_links)
+		home.add_child(_links)
+		home.move_child(_links, 0 if home == body else close_button().get_index())
+	for link: Button in [_trophies_button, _seasons_button, _mythics_button]:
+		link.size_flags_horizontal = Control.SIZE_EXPAND_FILL if Layout.narrow() else Control.SIZE_FILL
 	_grid.columns = NARROW_COLUMNS if Layout.narrow() else COLUMNS
 	_achievements.columns = 1 if Layout.narrow() else ACHIEVEMENT_COLUMNS
 	_achievement_scroll.custom_minimum_size = Vector2(0, 0.0 if mobile else ACHIEVEMENT_LIST_MIN)

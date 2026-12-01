@@ -1,6 +1,6 @@
 class_name MythicDef
 extends Resource
-## A mythic boss: one of the two that exist. It never guards a stage; it breaks into an
+## A mythic boss: one of the few that exist. It never guards a stage; it breaks into an
 ## ordinary battle (MythicRules.roll) and stands alone. Its numbers are not stage curves: they
 ## are sized against the party it meets (MythicRules.empower), so it is overwhelming at any
 ## point of any run. Killing it drops one of its relics the player does not own yet.
@@ -17,6 +17,16 @@ extends Resource
 @export var dodge_pct: int = 12
 @export var shards: int = 25 ## Rift Shards paid for each kill.
 @export_multiline var lore: String = ""
+## The relics' power at each awakening tier (index = tier; 0 is the power as it drops). Every
+## tier strengthens it; some change how it works (awaken_text says what, index 0 = tier 1).
+@export var powers: Array[SkillDef] = []
+@export var awaken_text: PackedStringArray = PackedStringArray()
+
+
+func power_at(tier: int) -> SkillDef:
+	if powers.is_empty():
+		return relics[0].power if not relics.is_empty() else null
+	return powers[clampi(tier, 0, powers.size() - 1)]
 
 
 func find_relic(relic_id: StringName) -> RelicDef:

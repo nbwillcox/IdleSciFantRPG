@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/power_curve.gd -- [--stages=1,50,100] [--asc=0,5,10]
 ##       [--relics=0,3,6] [--level_pct=100] [--upgrades=N] [--runs=5] [--set=field=value,...]
 ##       [--transcends=N] [--stars=all]   (the party has transcended N times; it owns every star)
+##       [--awaken=0..5]                  (every relic the party wears is at this awakening tier)
 ##
 ## The party it builds (the "strong save" model; every figure is printed beside its row):
 ##  - the first four catalog units at level = stage x level_pct / 100 (at least 1);
@@ -206,6 +207,7 @@ func _party(stage: int, asc: int, relics: int, level: int, seed_number: int) -> 
 		all_relics.append_array(mythic.relics)
 	for i: int in mini(relics, all_relics.size()):
 		var relic := MythicRules.make_relic(all_relics[i], stage, state.next_item_uid, _catalog, _b)
+		state.relic_tiers[all_relics[i].id] = int(_args.get("awaken", "0"))
 		state.next_item_uid += 1
 		for unit: Unit in state.roster:
 			if unit.gear[relic.slot] == null or not unit.gear[relic.slot].relic:
@@ -217,7 +219,7 @@ func _party(stage: int, asc: int, relics: int, level: int, seed_number: int) -> 
 	for slot: int in state.party.size():
 		var unit := state.roster[state.party[slot]]
 		var c := CombatantFactory.from_unit(slot, unit, _catalog.find_unit(unit.def_id), asc, _b, hp_pct, damage_pct, _catalog, doctrine, Constellation.owned(state, _catalog))
-		MythicRules.apply_relics(c, unit, _catalog)
+		MythicRules.apply_relics(c, unit, _catalog, state.relic_tiers)
 		out.fighters.append(c)
 	return out
 

@@ -981,6 +981,7 @@ func _setup_manual() -> void:
 		slot.gui_input.connect(_on_slot_input.bind(slot))
 	Events.state_changed.connect(_refresh_manual)
 	Events.supply_found.connect(_on_supply_found)
+	Events.echoes_found.connect(_on_echoes_found)
 	_refresh_manual()
 
 
@@ -1048,6 +1049,12 @@ func _on_supply_found(id: StringName) -> void:
 	var def := Data.catalog.find_consumable(id)
 	if def != null:
 		_log.push_line("The boss left a %s (%d held)." % [def.display_name, Supplies.count(Game.state, id)])
+
+
+func _on_echoes_found(mythic_id: StringName, count: int) -> void:
+	var mythic := MythicRules.roster_find(Data.catalog, mythic_id)
+	if mythic != null and count > 0:
+		_log.push_line("%s left %d Mythic Echo%s (%d held)." % [mythic.enemy.display_name, count, "" if count == 1 else "es", Game.state.echoes])
 
 
 func _on_manual_pressed() -> void:

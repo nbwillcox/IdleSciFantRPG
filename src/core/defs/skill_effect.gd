@@ -11,12 +11,14 @@ extends Resource
 ##   SHIELD       the user gains a shield of pct % of its max HP; hits drain it before HP
 ##   ATB_DRAIN    every living foe loses pct % of a full ATB gauge (never below empty)
 ##   SHRED        every living foe loses pct % of its damage reduction for the rest of the battle
+##   HEAL_ALL     heal every living ally by pct % of the user's raw attack
+##   ATB_GAIN     every living ally gains pct % of a full ATB gauge (never past full)
 ## Passive effects (applied when the combatant is built for a battle):
 ##   MAX_HP_PCT     + pct % max HP
 ##   ATB_START_PCT  start each battle with the ATB gauge pct % full
 ##   DAMAGE_PCT     + pct % damage
 
-enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON, SHIELD, ATB_DRAIN, SHRED }
+enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON, SHIELD, ATB_DRAIN, SHRED, HEAL_ALL, ATB_GAIN }
 
 @export var kind: Kind = Kind.DAMAGE_ALL
 @export var pct: int = 0
@@ -25,4 +27,4 @@ enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAG
 
 
 func is_active_effect() -> bool:
-	return kind in [Kind.DAMAGE_ALL, Kind.MULTI_HIT, Kind.HEAL_LOWEST, Kind.SELF_DAMAGE_PCT, Kind.SUMMON, Kind.SHIELD, Kind.ATB_DRAIN, Kind.SHRED]
+	return kind in [Kind.DAMAGE_ALL, Kind.MULTI_HIT, Kind.HEAL_LOWEST, Kind.SELF_DAMAGE_PCT, Kind.SUMMON, Kind.SHIELD, Kind.ATB_DRAIN, Kind.SHRED, Kind.HEAL_ALL, Kind.ATB_GAIN]

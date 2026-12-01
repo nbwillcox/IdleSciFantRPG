@@ -42,8 +42,11 @@ extends RefCounted
 ## 13 Transcendence: "transcend" (the count, the ascensions it has spent, Star Fragments, the
 ##    Constellation's stars) and "transcend_best_stage" (the deepest stage since the last one,
 ##    counted from here on). An older save has none.
+## 14 Relic awakening and the Mythic Codex: "awakening" (relic tiers, Mythic Echoes),
+##    "mythic_kills", "mythic_fastest" and "mythic_seen". An older save has none; the codex counts a mythic
+##    whose relic the save already holds as met (MythicRules.kills).
 
-const CURRENT: int = 13
+const CURRENT: int = 14
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -92,6 +95,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_12(out)
 			12:
 				_to_13(out)
+			13:
+				_to_14(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -138,6 +143,15 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 13 -> 14: no relic awakened, no Echoes, no kills written down yet.
+static func _to_14(data: Dictionary) -> void:
+	for key: String in ["awakening", "mythic_kills", "mythic_fastest"]:
+		if not data.has(key):
+			data[key] = {}
+	if not data.has("mythic_seen"):
+		data["mythic_seen"] = []
 
 
 ## 12 -> 13: never transcended, no Star Fragments, no stars.

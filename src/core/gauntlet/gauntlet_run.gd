@@ -94,7 +94,7 @@ func _start_battle() -> void:
 	var asc := TranscendRules.pressure_ascensions(state, balance)
 	var fighters := StageLoop.party_fighters(state, catalog, balance)
 	for slot: int in fighters.size():
-		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
+		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog, state.relic_tiers)
 		if slot < _hp.size() and _hp[slot] != FULL_HP:
 			fighters[slot].hp = clampi(_hp[slot], 0, fighters[slot].max_hp)
 	boss = boss_of(catalog, balance, _seed, wave)

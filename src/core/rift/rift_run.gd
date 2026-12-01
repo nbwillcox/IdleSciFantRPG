@@ -113,7 +113,7 @@ func _start_battle() -> void:
 		e.hp = e.max_hp
 		e.power = mini(IntMath.apply_pct(e.power, _mods.enemy_atk_pct), balance.enemy_stat_max)
 	for slot: int in fighters.size():
-		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
+		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog, state.relic_tiers)
 	battle = Battle.new(wave_stage, fighters, enemies, _rift_rng, balance, catalog)
 	battle.ascensions = asc
 	battle.free_commands = Constellation.amount(state, catalog, StarNodeDef.Kind.FREE_COMMAND)

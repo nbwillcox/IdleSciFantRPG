@@ -7,7 +7,8 @@ extends Control
 ## input and fades by itself; BattleView holds the next battle until it has (duration()).
 ## Reduce motion keeps the card and the rays still and skips the confetti and the fireworks.
 
-const TAG_TEXT: String = "MYTHIC SLAIN  //  ONE OF TWO"
+const TAG_TEXT: String = "MYTHIC SLAIN  //  ONE OF %s"
+const COUNT_WORDS: PackedStringArray = ["NONE", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"]
 const TITLE_TEXT: String = "%s FALLS"
 const RELIC_TAG_TEXT: String = "MYTHIC RELIC  //  %s  //  PERMANENT"
 const POWER_TEXT: String = "Power: %s"
@@ -136,7 +137,7 @@ func active_confetti() -> int:
 ## set) and the Rift Shards it paid.
 func show_mythic(mythic: MythicDef, relic: GearItem, shards: int) -> void:
 	_still = Settings.get_bool(Settings.REDUCE_MOTION)
-	_tag.text = TAG_TEXT
+	_tag.text = TAG_TEXT % count_word(Data.catalog.mythic_roster.mythics.size())
 	_title.text = TITLE_TEXT % mythic.enemy.display_name.to_upper()
 	_subtitle.text = mythic.title
 	_shards.text = SHARDS_TEXT % shards
@@ -345,3 +346,8 @@ static func _slot_name(slot: int) -> String:
 		DefEnums.GearSlot.ARMOR:
 			return "ARMOR"
 	return "ACCESSORY"
+
+
+## How many mythics exist, in a word for the banners ("SIX").
+static func count_word(count: int) -> String:
+	return COUNT_WORDS[count] if count >= 0 and count < COUNT_WORDS.size() else str(count)
