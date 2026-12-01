@@ -393,7 +393,10 @@ func _on_hotkey(action: StringName, event: InputEvent) -> void:
 		_open_constellation(event)
 		return
 	if action == Bindings.EXPEDITIONS:
-		_open_expeditions(event)
+		_open_owned(event, _recruit_panel, "expeditions_panel")
+		return
+	if action == Bindings.FORGE:
+		_open_owned(event, _gear_panel, "forge_panel")
 		return
 	# A gamepad player gets key focus in the panel, as if they had pressed through the top bar.
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
@@ -417,16 +420,15 @@ func _open_constellation(event: InputEvent) -> void:
 	panel.open()
 
 
-## The Expeditions key. The Upgrades screen owns that panel, so it opens through it: from the
-## battle screen or from Upgrades; pressed again, it closes.
-func _open_expeditions(event: InputEvent) -> void:
-	var upgrades: OverlayPanel = _recruit_panel
-	var panel: OverlayPanel = upgrades.call("expeditions_panel")
+## The key of a panel another screen owns (Expeditions under Upgrades, the Forge under Gear): it
+## opens from the battle screen or from its owner; pressed again, it closes.
+func _open_owned(event: InputEvent, owner_panel: OverlayPanel, getter: String) -> void:
+	var panel: OverlayPanel = owner_panel.call(getter)
 	var top := UiNav.top_scope()
 	if top == panel:
 		panel.close()
 		return
-	if top != _menu_bar and top != _command_menu and top != upgrades:
+	if top != _menu_bar and top != _command_menu and top != owner_panel:
 		return
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		UiNav.use_keys()

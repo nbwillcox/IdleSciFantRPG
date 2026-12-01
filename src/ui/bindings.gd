@@ -26,28 +26,29 @@ const MANUAL: StringName = &"toggle_manual"
 const MODES: StringName = &"open_modes"
 const CONSTELLATION: StringName = &"open_constellation"
 const EXPEDITIONS: StringName = &"open_expeditions"
+const FORGE: StringName = &"open_forge"
 
 const MENU: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"]
-const BATTLE: Array[StringName] = [GEAR, UPGRADES, ASCENSION, RECORDS, SETTINGS, SPEED_UP, SPEED_DOWN, BLITZ, AUTO_BLITZ, MANUAL, MODES, CONSTELLATION, EXPEDITIONS]
+const BATTLE: Array[StringName] = [GEAR, UPGRADES, ASCENSION, RECORDS, SETTINGS, SPEED_UP, SPEED_DOWN, BLITZ, AUTO_BLITZ, MANUAL, MODES, CONSTELLATION, EXPEDITIONS, FORGE]
 const NAMES: Dictionary[StringName, String] = {&"ui_up": "Up", &"ui_down": "Down",
 	&"ui_left": "Left", &"ui_right": "Right", &"ui_accept": "Confirm", &"ui_cancel": "Back / close",
 	GEAR: "Gear", UPGRADES: "Upgrades", ASCENSION: "Ascension", RECORDS: "Records",
 	SETTINGS: "Settings", SPEED_UP: "Speed up", SPEED_DOWN: "Speed down", BLITZ: "Blitz",
 	AUTO_BLITZ: "Auto blitz", MANUAL: "Manual command", MODES: "Modes", CONSTELLATION: "Constellation",
-	EXPEDITIONS: "Expeditions"}
+	EXPEDITIONS: "Expeditions", FORGE: "Forge"}
 ## Keys by layout (keycode), so letters match what is printed on the key.
 const DEFAULT_KEYS: Dictionary[StringName, Key] = {&"ui_up": KEY_UP, &"ui_down": KEY_DOWN,
 	&"ui_left": KEY_LEFT, &"ui_right": KEY_RIGHT, &"ui_accept": KEY_ENTER, &"ui_cancel": KEY_ESCAPE,
 	GEAR: KEY_I, UPGRADES: KEY_U, ASCENSION: KEY_A, RECORDS: KEY_R, SETTINGS: KEY_ESCAPE,
 	SPEED_UP: KEY_PAGEUP, SPEED_DOWN: KEY_PAGEDOWN, BLITZ: KEY_B, AUTO_BLITZ: KEY_N, MANUAL: KEY_M, MODES: KEY_O, CONSTELLATION: KEY_T,
-	EXPEDITIONS: KEY_X}
+	EXPEDITIONS: KEY_X, FORGE: KEY_F}
 const DEFAULT_BUTTONS: Dictionary[StringName, JoyButton] = {&"ui_up": JOY_BUTTON_DPAD_UP,
 	&"ui_down": JOY_BUTTON_DPAD_DOWN, &"ui_left": JOY_BUTTON_DPAD_LEFT,
 	&"ui_right": JOY_BUTTON_DPAD_RIGHT, &"ui_accept": JOY_BUTTON_A, &"ui_cancel": JOY_BUTTON_B,
 	GEAR: JOY_BUTTON_DPAD_LEFT, UPGRADES: JOY_BUTTON_DPAD_UP, ASCENSION: JOY_BUTTON_DPAD_RIGHT,
 	RECORDS: JOY_BUTTON_DPAD_DOWN, SETTINGS: JOY_BUTTON_START, BLITZ: JOY_BUTTON_Y,
 	AUTO_BLITZ: JOY_BUTTON_X, MANUAL: JOY_BUTTON_LEFT_SHOULDER, MODES: JOY_BUTTON_RIGHT_SHOULDER, CONSTELLATION: JOY_BUTTON_BACK,
-	EXPEDITIONS: JOY_BUTTON_LEFT_STICK}
+	EXPEDITIONS: JOY_BUTTON_LEFT_STICK, FORGE: JOY_BUTTON_RIGHT_STICK}
 ## Controller axes pushed in the positive direction (the triggers).
 const DEFAULT_AXES: Dictionary[StringName, JoyAxis] = {SPEED_UP: JOY_AXIS_TRIGGER_RIGHT,
 	SPEED_DOWN: JOY_AXIS_TRIGGER_LEFT}

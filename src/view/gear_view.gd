@@ -59,6 +59,8 @@ const NO_JUNK_SHORT: String = "NO JUNK"
 const NO_ARTIFACTS_SHORT: String = "NO ARTIFACTS"
 const SALES_NOTE: String = "Sales apply to bag items only. Equipped gear and protected pieces are never sold in bulk."
 const SUPPLIES_TEXT: String = "SUPPLIES"
+const FORGE_TEXT: String = "FORGE"
+const FORGE_TIP: String = "Salvage pieces into materials, reroll bonus stats, raise a tier, or reroll an artifact's effect. (%s)"
 const SUPPLIES_TIP: String = "Consumables for manual command: what you hold, and a shop that sells them for gold."
 const JOURNAL_TEXT: String = "JOURNAL"
 const JOURNAL_TIP: String = "The artifact journal: every gear base and effect your squad has found as an artifact."
@@ -87,6 +89,8 @@ var _journal_button: Button
 var _journal_panel: ArtifactJournal
 var _supplies_button: Button
 var _supplies_panel: SuppliesView
+var _forge_button: Button
+var _forge_panel: ForgeView
 var _full_notice: PanelContainer
 var _empty_notice: PanelContainer
 var _bag_scroll: ScrollContainer
@@ -220,6 +224,16 @@ func _build_inventory() -> void:
 	Layout.set_min(_supplies_button, Vector2(130, 46))
 	_supplies_button.pressed.connect(_open_supplies)
 	_filter_row.add_child(_supplies_button)
+	_forge_button = Button.new()
+	_forge_button.name = "Forge"
+	_forge_button.text = FORGE_TEXT
+	_forge_button.tooltip_text = FORGE_TIP % Bindings.label(Bindings.FORGE)
+	_forge_button.set_meta(UiNav.KEY_META, "forge")
+	RiftStyle.style_button(_forge_button, Palette.RIFT_AMBER, 17)
+	_forge_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Layout.set_min(_forge_button, Vector2(110, 46))
+	_forge_button.pressed.connect(_open_forge)
+	_filter_row.add_child(_forge_button)
 	_full_notice = RiftKit.notice("warning.svg", Palette.RIFT_AMBER)
 	_full_notice.name = "FullNotice"
 	RiftKit.set_notice(_full_notice, "warning.svg", Palette.RIFT_AMBER, FULL_TITLE, FULL_LINE)
@@ -601,6 +615,7 @@ func _link_focus() -> void:
 	filters.append(_sort_picker)
 	filters.append(_journal_button)
 	filters.append(_supplies_button)
+	filters.append(_forge_button)
 	UiNav.link_row(filters, false)
 	# Desktop: three columns (EQUIP, PROTECT, SELL), each row linked across. Mobile: EQUIP sits
 	# over its row's PROTECT and SELL, so up and down walk EQUIP, PROTECT, the next EQUIP.
@@ -714,6 +729,24 @@ func supplies_button() -> Button:
 	return _supplies_button
 
 
+func _open_forge() -> void:
+	Audio.play_sfx(&"click")
+	forge_panel().open()
+
+
+## The Forge (made on first use, beside this panel in Overlays).
+func forge_panel() -> ForgeView:
+	if _forge_panel == null:
+		_forge_panel = ForgeView.new()
+		_forge_panel.name = "ForgeView"
+		get_parent().add_child(_forge_panel)
+	return _forge_panel
+
+
+func forge_button() -> Button:
+	return _forge_button
+
+
 func _open_journal() -> void:
 	Audio.play_sfx(&"click")
 	journal_panel().open()
@@ -762,6 +795,8 @@ func _on_closed() -> void:
 		_journal_panel.close()
 	if _supplies_panel != null and _supplies_panel.visible:
 		_supplies_panel.close()
+	if _forge_panel != null and _forge_panel.visible:
+		_forge_panel.close()
 
 
 ## The confirmation dialog (made on first use, beside this panel in Overlays).
