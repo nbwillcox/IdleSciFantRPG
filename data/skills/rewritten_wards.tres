@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 3
+pct = 15
+hits = 1
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 5
+pct = 12
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"rewritten_wards"
+display_name = "Rewritten Wards"
+kind = 1
+channel = 2
+every_turns = 0
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+description = "+15% max HP and +12% damage."

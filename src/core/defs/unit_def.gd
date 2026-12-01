@@ -10,4 +10,6 @@ extends Resource
 @export var base_power: int = 0
 @export_multiline var flavor_text: String = ""
 @export var skills: Array[SkillDef] = [] ## Passives and at most one active; empty means basic attacks only.
+@export var mastery_skill: SkillDef ## A second active, unlocked by mastery (MasteryRules); tools/gen_mastery.py.
+@export var awakened_passive: SkillDef ## The passive an awakened unit gains (the top mastery level).
 @export var sprite: Texture2D ## Painted sprite (M9); views fall back to a placeholder shape.

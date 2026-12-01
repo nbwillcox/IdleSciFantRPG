@@ -272,7 +272,7 @@ func test_an_awakened_save_round_trips_and_an_old_one_migrates() -> void:
 	var data := SaveMigrations.migrate(old)
 	check_eq(JSON.stringify(old), text, "migrating leaves the old dictionary alone")
 	check_eq(int(data["version"]), SaveMigrations.CURRENT, "it is brought to the current version")
-	check_eq(SaveMigrations.CURRENT, 14, "version 14")
+	check(SaveMigrations.CURRENT >= 14, "awakening arrived with version 14")
 	var loaded := GameState.from_dict(data)
 	check_eq([loaded.echoes, loaded.relic_tiers.size(), loaded.mythic_kills.size()], [0, 0, 0], "an older save has no tiers, Echoes, or kills")
 	check_eq(MythicRules.owned_relics(loaded).size(), 1, "and keeps its relic")

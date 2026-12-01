@@ -18,6 +18,7 @@ vengeance_damage_pct = 12
 vengeance_relics_max = 7
 vengeance_tier_hp_pct = 8
 vengeance_tier_damage_pct = 1
+mastery_skill_hp_pct = 16
 awaken_cores = PackedInt32Array(20, 40, 70, 110, 160)
 awaken_echoes = PackedInt32Array(1, 1, 1, 2, 2)
 awaken_stat_pct = 10

@@ -115,6 +115,7 @@ const FLAG_ASCEND: int = 1 << 7 ## A SELL made by ascending (the bag's artifacts
 const FLAG_SUPER: int = 1 << 8 ## Rides with BOSS when the boss is a super boss (every super_boss_every stages).
 const FLAG_REFLECT: int = 1 << 17 ## A HIT (or ABSORB) thrown back by a rift's rule: a reflected blow or a dying enemy's blast.
 const FLAG_FREE: int = 1 << 18 ## A READY given back by the Free Hand star: the unit's command cost no turn.
+const FLAG_AWAKENED: int = 1 << 20 ## On SPAWN: a party unit at the top mastery level (MasteryRules).
 const FLAG_REPEAT: int = 1 << 19 ## On mythic_shards: this mythic had been killed before (a repeat kill leaves Echoes in active play).
 const FLAG_MYTHIC: int = 1 << 16 ## Rides with BOSS and SUPER when a mythic boss (MythicRules) leads the enemies.
 
@@ -138,6 +139,8 @@ static func combatant_flags(c: Combatant) -> int:
 		flags |= FLAG_BOSS
 	if c.is_super:
 		flags |= FLAG_SUPER
+	if c.awakened:
+		flags |= FLAG_AWAKENED
 	if c.is_mythic:
 		flags |= FLAG_MYTHIC
 	return flags

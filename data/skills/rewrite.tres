@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 11
+pct = 50
+hits = 1
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 10
+pct = 15
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"rewrite"
+display_name = "Rewrite"
+kind = 0
+channel = 2
+every_turns = 5
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+description = "Every 5th turn, mends every ally for 50% of attack and rewrites every foe's wards: 15% of their armor is gone for the rest of the fight."

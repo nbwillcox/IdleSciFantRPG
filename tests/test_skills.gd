@@ -34,11 +34,18 @@ func _kinds(events: Array[Dictionary]) -> Array[StringName]:
 
 
 func test_every_unit_has_its_channels_passive_and_active() -> void:
+	# The skills units start with: two a channel. (Each unit's mastery pair is in the catalog
+	# too; tests/test_mastery.gd covers those.)
+	var mastery: Array[SkillDef] = []
+	for def: UnitDef in catalog.units:
+		mastery.append(def.mastery_skill)
+		mastery.append(def.awakened_passive)
 	var by_channel: Dictionary[int, int] = {}
 	for skill: SkillDef in catalog.skills:
-		by_channel[skill.channel] = by_channel.get(skill.channel, 0) + 1
+		if not mastery.has(skill):
+			by_channel[skill.channel] = by_channel.get(skill.channel, 0) + 1
 	for channel: int in DefEnums.Channel.values():
-		check_eq(by_channel.get(channel, 0), 2, "two skills for channel %d" % channel)
+		check_eq(by_channel.get(channel, 0), 2, "two starting skills for channel %d" % channel)
 	for def: UnitDef in catalog.units:
 		var actives: int = 0
 		var passives: int = 0

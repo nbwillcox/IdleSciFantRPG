@@ -6,6 +6,10 @@ const MS_PER_SECOND: float = 1000.0
 const TITLE_SCENE: String = "res://src/scenes/title.tscn"
 const BOSS_TAG: String = "BOSS"
 const DODGE_TEXT: String = "DODGE"
+const MASTERY_LINE: String = "%s reaches mastery %d."
+const MASTERY_SKILL_LINE: String = "%s reaches mastery %d and learns %s."
+const MASTERY_AWAKEN_LINE: String = "%s awakens: %s."
+const MASTERY_SFX: StringName = &"level_up"
 const CALLOUT_FONT_SIZE: int = 26
 const DODGE_FONT_SIZE: int = 28
 ## The top bar's nav buttons drop their words when the menu would come closer than this to the
@@ -798,6 +802,7 @@ func _spawn(ev: Dictionary, id: int, slot_index: int, max_hp: int) -> void:
 	slot.sprite.is_super = super_boss
 	slot.sprite.super_scale = UnitSprite.SUPER_UPRIGHT_SCALE if Layout.upright() else UnitSprite.SUPER_SCALE
 	slot.occupy(id, name_text, tag, enemy, boss, max_hp, art)
+	slot.sprite.set_awakened(not enemy and BattleEvent.has_flag(ev, BattleEvent.FLAG_AWAKENED))
 	slot.tooltip_text = _slot_tooltip(def_id, enemy, boss, slot_index)
 	_slots_by_id[id] = slot
 	if enemy:
@@ -865,7 +870,7 @@ func _slot_tooltip(def_id: StringName, enemy: bool, boss: bool, slot_index: int)
 	var unit_def := Data.catalog.find_unit(def_id)
 	if unit_def == null or Game.state == null or slot_index >= Game.state.party.size():
 		return ""
-	return UnitText.unit_tooltip(unit_def, Game.state.roster[Game.state.party[slot_index]].level, Data.balance)
+	return UnitText.unit_tooltip(unit_def, Game.state.roster[Game.state.party[slot_index]].level, Data.balance, MasteryRules.level(Game.state, def_id, Data.balance))
 
 
 ## An achievement earned in play: its title and what earned it, in the log.
@@ -982,6 +987,7 @@ func _setup_manual() -> void:
 	Events.state_changed.connect(_refresh_manual)
 	Events.supply_found.connect(_on_supply_found)
 	Events.echoes_found.connect(_on_echoes_found)
+	Events.mastery_reached.connect(_on_mastery_reached)
 	_refresh_manual()
 
 
@@ -1049,6 +1055,26 @@ func _on_supply_found(id: StringName) -> void:
 	var def := Data.catalog.find_consumable(id)
 	if def != null:
 		_log.push_line("The boss left a %s (%d held)." % [def.display_name, Supplies.count(Game.state, id)])
+
+
+## A fielded unit reached a new mastery level: a line in the log that names what it unlocked,
+## and a callout over the unit if it is on the field.
+func _on_mastery_reached(unit_id: StringName, level: int) -> void:
+	var def := Data.catalog.find_unit(unit_id)
+	if def == null:
+		return
+	var b := Data.balance
+	var line := MASTERY_LINE % [def.display_name, level]
+	if level == b.mastery_skill_level and def.mastery_skill != null:
+		line = MASTERY_SKILL_LINE % [def.display_name, level, def.mastery_skill.display_name]
+	elif MasteryRules.is_awakened(level, b):
+		line = MASTERY_AWAKEN_LINE % [def.display_name, def.awakened_passive.display_name if def.awakened_passive != null else ""]
+	_log.push_line(line)
+	Audio.play_sfx(MASTERY_SFX)
+	for slot: UnitSlotView in _party_slots:
+		if slot.combatant_id != BattleEvent.NONE and slot.display_name == def.display_name:
+			_float_text(slot, UnitText.mastery_title(level, b), Palette.AMBER)
+			_skill_effect(SkillFxPool.Kind.LEVEL_UP, slot)
 
 
 func _on_echoes_found(mythic_id: StringName, count: int) -> void:

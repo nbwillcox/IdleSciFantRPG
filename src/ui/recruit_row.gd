@@ -4,7 +4,8 @@ extends PanelContainer
 ## a DETAILS toggle that opens its flavor text and skills in place (so they stay reachable by
 ## keys and touch where the row has no room for them), and HIRE with the next hire's price
 ## (Recruiting.next_cost). The hire button reads ROSTER FULL when no roster space is left, and
-## is disabled while gold is short (the tooltip says by how much).
+## is disabled while gold is short (the tooltip says by how much). Under the row, the mastery
+## the unit already has (MasteryRules: it is kept from run to run) and its next unlock by name.
 
 signal hire_pressed(id: StringName)
 signal details_toggled(id: StringName, open: bool)
@@ -18,6 +19,9 @@ var def: UnitDef
 var _hire: RiftPriceButton
 var _details_button: Button
 var _details: VBoxContainer
+var _mastery: Label
+var _mastery_lines: VBoxContainer
+var _mastery_key: String = ""
 
 
 func _init(unit: UnitDef) -> void:
@@ -72,6 +76,9 @@ func _init(unit: UnitDef) -> void:
 		if not _hire.busy and not _hire.disabled:
 			hire_pressed.emit(def.id))
 	row.add_child(_hire)
+	_mastery = RiftStyle.para("", 17, RiftStyle.color(Palette.RIFT_TEAL))
+	_mastery.name = "Mastery"
+	column.add_child(_mastery)
 	_details = VBoxContainer.new()
 	_details.name = "DetailText"
 	_details.add_theme_constant_override(&"separation", 4)
@@ -81,6 +88,22 @@ func _init(unit: UnitDef) -> void:
 		_details.add_child(RiftStyle.para(unit.flavor_text, 19, RiftStyle.color(Palette.RIFT_TEXT)))
 	for skill: SkillDef in unit.skills:
 		_details.add_child(RiftStyle.para("%s: %s" % [skill.display_name, skill.description], 18, RiftStyle.color(Palette.RIFT_TEXT_2)))
+	_mastery_lines = VBoxContainer.new()
+	_mastery_lines.name = "MasteryLines"
+	_mastery_lines.add_theme_constant_override(&"separation", 4)
+	_details.add_child(_mastery_lines)
+
+
+func mastery_label() -> Label:
+	return _mastery
+
+
+## The mastery lines the open details show.
+func mastery_detail_lines() -> PackedStringArray:
+	var out := PackedStringArray()
+	for child: Node in _mastery_lines.get_children():
+		out.append((child as Label).text)
+	return out
 
 
 func hire_button() -> RiftPriceButton:
@@ -121,7 +144,20 @@ func refresh(state: GameState, catalog: Catalog, b: BalanceConfig, busy: bool) -
 	_hire.accessibility_name = "Hire %s" % def.display_name
 	_hire.accessibility_description = _hire.tooltip_text
 	_hire.queue_redraw()
-	tooltip_text = UnitText.unit_tooltip(def, b.start_level, b)
+	var mastery := MasteryRules.level(Game.main_state(), def.id, b)
+	tooltip_text = UnitText.unit_tooltip(def, b.start_level, b, mastery)
+	_mastery.text = "%s%s%s" % [UnitText.mastery_title(mastery, b), UnitText.SEPARATOR, UnitText.mastery_next(def, mastery, b)]
+	_mastery.add_theme_color_override(&"font_color", RiftStyle.color(Palette.RIFT_AMBER if MasteryRules.is_awakened(mastery, b) else Palette.RIFT_TEAL))
+	var key := "%d:%s" % [mastery, Game.in_season]
+	if key != _mastery_key:
+		_mastery_key = key
+		for child: Node in _mastery_lines.get_children():
+			_mastery_lines.remove_child(child)
+			child.queue_free()
+		for line: String in UnitText.mastery_lines(def, mastery, b):
+			_mastery_lines.add_child(RiftStyle.para(line, 18, RiftStyle.color(Palette.RIFT_TEXT_2)))
+		if Game.in_season:
+			_mastery_lines.add_child(RiftStyle.para(UnitText.SEASON_REST, 18, RiftStyle.color(Palette.RIFT_AMBER)))
 
 
 func refit() -> void:

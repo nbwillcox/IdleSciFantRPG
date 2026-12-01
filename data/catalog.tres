@@ -228,13 +228,53 @@
 [ext_resource type="Resource" path="res://data/consumables/item_purge.tres" id="con_item_purge"]
 [ext_resource type="Resource" path="res://data/consumables/item_rift_bomb.tres" id="con_item_rift_bomb"]
 [ext_resource type="Resource" path="res://data/consumables/item_focus_scope.tres" id="con_item_focus_scope"]
+[ext_resource type="Resource" path="res://data/skills/double_piston.tres" id="msk_double_piston"]
+[ext_resource type="Resource" path="res://data/skills/pressure_valves.tres" id="msk_pressure_valves"]
+[ext_resource type="Resource" path="res://data/skills/steam_lance.tres" id="msk_steam_lance"]
+[ext_resource type="Resource" path="res://data/skills/old_iron.tres" id="msk_old_iron"]
+[ext_resource type="Resource" path="res://data/skills/boiler_vent.tres" id="msk_boiler_vent"]
+[ext_resource type="Resource" path="res://data/skills/redline.tres" id="msk_redline"]
+[ext_resource type="Resource" path="res://data/skills/null_field.tres" id="msk_null_field"]
+[ext_resource type="Resource" path="res://data/skills/waking_frame.tres" id="msk_waking_frame"]
+[ext_resource type="Resource" path="res://data/skills/volt_wall.tres" id="msk_volt_wall"]
+[ext_resource type="Resource" path="res://data/skills/standing_wave.tres" id="msk_standing_wave"]
+[ext_resource type="Resource" path="res://data/skills/nine_gauge.tres" id="msk_nine_gauge"]
+[ext_resource type="Resource" path="res://data/skills/point_blank.tres" id="msk_point_blank"]
+[ext_resource type="Resource" path="res://data/skills/coil_discharge.tres" id="msk_coil_discharge"]
+[ext_resource type="Resource" path="res://data/skills/bottled_lightning.tres" id="msk_bottled_lightning"]
+[ext_resource type="Resource" path="res://data/skills/ward_anvil.tres" id="msk_ward_anvil"]
+[ext_resource type="Resource" path="res://data/skills/hammered_wards.tres" id="msk_hammered_wards"]
+[ext_resource type="Resource" path="res://data/skills/starfall.tres" id="msk_starfall"]
+[ext_resource type="Resource" path="res://data/skills/starlit_chamber.tres" id="msk_starlit_chamber"]
+[ext_resource type="Resource" path="res://data/skills/strafing_run.tres" id="msk_strafing_run"]
+[ext_resource type="Resource" path="res://data/skills/afterburner.tres" id="msk_afterburner"]
+[ext_resource type="Resource" path="res://data/skills/quick_hex.tres" id="msk_quick_hex"]
+[ext_resource type="Resource" path="res://data/skills/before_the_echo.tres" id="msk_before_the_echo"]
+[ext_resource type="Resource" path="res://data/skills/gauss_lance.tres" id="msk_gauss_lance"]
+[ext_resource type="Resource" path="res://data/skills/true_calibration.tres" id="msk_true_calibration"]
+[ext_resource type="Resource" path="res://data/skills/sigil_round.tres" id="msk_sigil_round"]
+[ext_resource type="Resource" path="res://data/skills/carved_rounds.tres" id="msk_carved_rounds"]
+[ext_resource type="Resource" path="res://data/skills/forty_bolts.tres" id="msk_forty_bolts"]
+[ext_resource type="Resource" path="res://data/skills/zero_patience.tres" id="msk_zero_patience"]
+[ext_resource type="Resource" path="res://data/skills/runeshot_volley.tres" id="msk_runeshot_volley"]
+[ext_resource type="Resource" path="res://data/skills/spell_recoil.tres" id="msk_spell_recoil"]
+[ext_resource type="Resource" path="res://data/skills/uncorked_storm.tres" id="msk_uncorked_storm"]
+[ext_resource type="Resource" path="res://data/skills/storm_cellar.tres" id="msk_storm_cellar"]
+[ext_resource type="Resource" path="res://data/skills/prism_chorus.tres" id="msk_prism_chorus"]
+[ext_resource type="Resource" path="res://data/skills/seventh_color.tres" id="msk_seventh_color"]
+[ext_resource type="Resource" path="res://data/skills/proof_by_fire.tres" id="msk_proof_by_fire"]
+[ext_resource type="Resource" path="res://data/skills/proof_complete.tres" id="msk_proof_complete"]
+[ext_resource type="Resource" path="res://data/skills/lattice_snare.tres" id="msk_lattice_snare"]
+[ext_resource type="Resource" path="res://data/skills/force_lattice.tres" id="msk_force_lattice"]
+[ext_resource type="Resource" path="res://data/skills/rewrite.tres" id="msk_rewrite"]
+[ext_resource type="Resource" path="res://data/skills/rewritten_wards.tres" id="msk_rewritten_wards"]
 
 [resource]
 script = ExtResource("1_catalog")
 units = Array[ExtResource("2_unit")]([ExtResource("u_orin"), ExtResource("u_vex"), ExtResource("u_tamsin"), ExtResource("u_brask"), ExtResource("u_sable_quickhex"), ExtResource("u_dace_runeslinger"), ExtResource("u_mara_ninegauge"), ExtResource("u_juno_starshot"), ExtResource("u_kael_voltguard"), ExtResource("u_lyra_prismcore"), ExtResource("u_ryn_arcjet"), ExtResource("u_iso_nullframe"), ExtResource("u_pell_wardsmith"), ExtResource("u_quill_lattice"), ExtResource("u_temperance_gauss"), ExtResource("u_ozric_formula"), ExtResource("u_hester_boilerheart"), ExtResource("u_wick_cogspark"), ExtResource("u_imogen_aether"), ExtResource("u_barnaby_pistonfist")])
 enemies = Array[ExtResource("3_enemy")]([ExtResource("e_drone"), ExtResource("e_hound"), ExtResource("e_turret"), ExtResource("e_golem"), ExtResource("e_warden"), ExtResource("e_spark_wisp"), ExtResource("e_glass_wraith"), ExtResource("e_cog_knight"), ExtResource("e_rift_leech"), ExtResource("e_clockwork_colossus"), ExtResource("eb_furnace_juggernaut"), ExtResource("eb_borejaw_crocodile"), ExtResource("eb_gearscythe_reaper"), ExtResource("eb_drillwheel_brute"), ExtResource("eb_cogspinner_matriarch"), ExtResource("eb_kiln_crab"), ExtResource("eb_brassback_ape"), ExtResource("eb_gearhalo_matron"), ExtResource("eb_shardmane_wolf"), ExtResource("eb_glassblade_mantis"), ExtResource("eb_riftsting_scorpion"), ExtResource("eb_trifang_hydra"), ExtResource("eb_crystal_stag"), ExtResource("eb_tuskgrinder_boar"), ExtResource("eb_hoodlight_cobra"), ExtResource("eb_clawcoil_centipede"), ExtResource("eb_bastion_paladin"), ExtResource("eb_duskblade_duelist"), ExtResource("eb_siege_cannoneer"), ExtResource("eb_prism_oracle"), ExtResource("eb_brigand_captain"), ExtResource("eb_coil_witch"), ExtResource("eb_lanternwarden"), ExtResource("eb_chronoforge_golem"), ExtResource("eb_geode_titan"), ExtResource("eb_amethyst_broodmother"), ExtResource("eb_magmaheart_mammoth"), ExtResource("eb_prism_moth"), ExtResource("eb_quartzhorn_ram"), ExtResource("eb_crystalback_tortoise"), ExtResource("eb_spiral_nautilus"), ExtResource("eb_shardstrider"), ExtResource("eb_hollow_shardwraith"), ExtResource("eb_astrolabe_sage"), ExtResource("eb_marionette_frame"), ExtResource("eb_crescent_shade"), ExtResource("eb_gyre_sentinel"), ExtResource("eb_cinder_abbot"), ExtResource("eb_splinter_specter"), ExtResource("eb_trinity_warden"), ExtResource("eb_vatfist_brute"), ExtResource("eb_sporecap_walker"), ExtResource("eb_coilwing_mantid"), ExtResource("eb_chromefang_stalker"), ExtResource("eb_brasshorn_beetle"), ExtResource("eb_gnashbloom"), ExtResource("eb_mycelium_colossus"), ExtResource("eb_plumed_raptor"), ExtResource("eb_abyssal_diver"), ExtResource("eb_corsair_queen"), ExtResource("eb_dread_manta"), ExtResource("eb_brass_harrier"), ExtResource("eb_anchorfist_hulk"), ExtResource("eb_brass_kraken"), ExtResource("eb_ironwing_griffin"), ExtResource("eb_lighthouse_battery"), ExtResource("eb_coiled_wyrm"), ExtResource("eb_eclipse_orb"), ExtResource("eb_emberheart_behemoth"), ExtResource("eb_crystalwing_empress"), ExtResource("eb_rift_chimera"), ExtResource("eb_hexcore_colossus"), ExtResource("eb_abyssal_squid"), ExtResource("eb_shardlance_centaur"), ExtResource("eb_riftforged_tyrant"), ExtResource("eb_crucible_dreadnought"), ExtResource("eb_amethyst_wyrmlord"), ExtResource("eb_ouroboros_engine"), ExtResource("eb_prismatic_sovereign"), ExtResource("eb_dreadwing_harbinger"), ExtResource("eb_abyssal_ammonarch"), ExtResource("eb_riftsea_leviathan"), ExtResource("eb_triarch_chimera")])
 basic_attack = ExtResource("s_basic")
-skills = Array[ExtResource("8_skill")]([ExtResource("sk_cleave"), ExtResource("sk_bulwark"), ExtResource("sk_twin_shot"), ExtResource("sk_quickdraw"), ExtResource("sk_mending_pulse"), ExtResource("sk_attunement")])
+skills = Array[ExtResource("8_skill")]([ExtResource("sk_cleave"), ExtResource("sk_bulwark"), ExtResource("sk_twin_shot"), ExtResource("sk_quickdraw"), ExtResource("sk_mending_pulse"), ExtResource("sk_attunement"), ExtResource("msk_double_piston"), ExtResource("msk_pressure_valves"), ExtResource("msk_steam_lance"), ExtResource("msk_old_iron"), ExtResource("msk_boiler_vent"), ExtResource("msk_redline"), ExtResource("msk_null_field"), ExtResource("msk_waking_frame"), ExtResource("msk_volt_wall"), ExtResource("msk_standing_wave"), ExtResource("msk_nine_gauge"), ExtResource("msk_point_blank"), ExtResource("msk_coil_discharge"), ExtResource("msk_bottled_lightning"), ExtResource("msk_ward_anvil"), ExtResource("msk_hammered_wards"), ExtResource("msk_starfall"), ExtResource("msk_starlit_chamber"), ExtResource("msk_strafing_run"), ExtResource("msk_afterburner"), ExtResource("msk_quick_hex"), ExtResource("msk_before_the_echo"), ExtResource("msk_gauss_lance"), ExtResource("msk_true_calibration"), ExtResource("msk_sigil_round"), ExtResource("msk_carved_rounds"), ExtResource("msk_forty_bolts"), ExtResource("msk_zero_patience"), ExtResource("msk_runeshot_volley"), ExtResource("msk_spell_recoil"), ExtResource("msk_uncorked_storm"), ExtResource("msk_storm_cellar"), ExtResource("msk_prism_chorus"), ExtResource("msk_seventh_color"), ExtResource("msk_proof_by_fire"), ExtResource("msk_proof_complete"), ExtResource("msk_lattice_snare"), ExtResource("msk_force_lattice"), ExtResource("msk_rewrite"), ExtResource("msk_rewritten_wards")])
 gear = Array[ExtResource("4_gear")]([ExtResource("g_arc_blade"), ExtResource("g_sigil_revolver"), ExtResource("g_ward_staff"), ExtResource("g_rivet_maul"), ExtResource("g_plated_coat"), ExtResource("g_rune_harness"), ExtResource("g_brass_cuirass"), ExtResource("g_ion_weave"), ExtResource("g_ember_sigil"), ExtResource("g_mind_prism"), ExtResource("g_focus_lens"), ExtResource("g_ion_band"), ExtResource("g_clockwork_charm"), ExtResource("g_ward_ring")])
 rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource("r_good"), ExtResource("r_rare"), ExtResource("r_majestic"), ExtResource("r_legendary"), ExtResource("r_glowing")])
 mythic_roster = ExtResource("mythic_roster")

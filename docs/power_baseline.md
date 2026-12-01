@@ -249,3 +249,26 @@ With the four later mythics (roster order Varkhul / Pyrathrax / Thalassor / Horo
 | 10 | 81 / 52 / 66 / 22 / 57 / 69 | 76 / 56 / 65 / 23 / 55 / 69 | 91 / 100 / 98 / 65 / 100 / 94 |
 
 At level 1000 with no relics: 33 / 47 / 40 / 57 / 32 / 47.
+
+## After E9 (unit mastery)
+
+`power_curve.gd -- --walls --asc=25 --levels=300,1000,3000 --relics=0 --runs=3 --mastery=N` (wall stage at level 300 / 1000 / 3000; the search is coarse):
+
+| mastery | wall |
+|---|---|
+| 0 | 933 / 1621 / 2308 |
+| 5 | 936 / 1708 / 2587 |
+| 9 | 936 / 1715 / 2587 |
+| 10 | 1135 / 1708 / 2587 |
+
+`mythic_sim.gd -- --level=300 --runs=100 --relics=R --mastery=N` (wins of 100, Varkhul / Pyrathrax / Thalassor / Horolyth / Myxara / Syzygy). A mythic counts what each second skill deals and gains 16% HP per squad member who fights with one; before that rule mastery 5 won 99 to 100 of 100.
+
+| relics | mastery 0 | mastery 5 | mastery 10 |
+|---|---|---|---|
+| 0 | 35 / 48 / 42 / 58 / 38 / 47 | 53 / 48 / 64 / 66 / 95 / 72 | 58 / 74 / 85 / 71 / 97 / 74 |
+| 0, Kael / Juno / Lyra / Mara | | 59 / 45 / 45 / 71 / 98 / 47 | 57 / 64 / 63 / 75 / 97 / 57 |
+| 0, Iso / Pell / Quill / Wick | 41 / 46 / 47 / 54 / 40 / 58 | 45 / 33 / 63 / 50 / 85 / 57 | 62 / 45 / 72 / 63 / 84 / 65 |
+| 10 | 81 / 52 / 66 / 22 / 57 / 69 | 83 / 61 / 75 / 23 / 86 / 64 | 80 / 61 / 69 / 15 / 71 / 52 |
+| 10 at tier 5 | 91 / 100 / 98 / 65 / 100 / 94 | | 90 / 100 / 100 / 64 / 100 / 92 |
+
+At level 1000, mastery 10, no relics: 60 / 70 / 86 / 72 / 97 / 75.

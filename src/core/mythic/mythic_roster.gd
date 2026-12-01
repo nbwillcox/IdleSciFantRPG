@@ -13,6 +13,9 @@ extends Resource
 ## what was woken.
 @export var vengeance_tier_hp_pct: int = 0
 @export var vengeance_tier_damage_pct: int = 0
+## A mythic is sized from what the squad's attacks deal, and a second skill (MasteryRules) is
+## worth more than its damage: per squad member who fights with one, this much more HP.
+@export var mastery_skill_hp_pct: int = 0
 ## Awakening (MythicRules.awaken): what each tier costs, index 0 = tier 1.
 @export var awaken_cores: PackedInt32Array = PackedInt32Array() ## Void Cores.
 @export var awaken_echoes: PackedInt32Array = PackedInt32Array() ## Mythic Echoes.

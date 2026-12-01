@@ -47,6 +47,7 @@ static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: B
 	_apply_scores(c, scores, def.channel, b)
 	_apply_skills(c, def.skills, b, false)
 	_apply_artifacts(c, gear, b)
+	_apply_late_passives(c, def.skills, b)
 	return c
 
 
@@ -80,6 +81,39 @@ static func _apply_skills(c: Combatant, skills: Array[SkillDef], b: BalanceConfi
 			c.active_skill = skill
 		elif skill.is_reactive():
 			c.reactions.append(skill)
+
+
+## Passives that build on the finished fighter: critical chance, turn speed, and a shield that
+## is up when the battle starts (a share of the final max HP).
+static func _apply_late_passives(c: Combatant, skills: Array[SkillDef], b: BalanceConfig) -> void:
+	var crit := _passive_pct(skills, SkillEffect.Kind.CRIT_PCT)
+	if crit != 0:
+		c.crit_pct = clampi(c.crit_pct + crit, 0, IntMath.PERCENT)
+		c.crit_damage_pct = maxi(c.crit_damage_pct, b.crit_damage_pct)
+	var speed := _passive_pct(skills, SkillEffect.Kind.SPEED_PCT)
+	if speed != 0:
+		c.atb_fill = maxi(b.atb_min_fill, IntMath.apply_pct(c.atb_fill, IntMath.PERCENT + speed))
+	var shield := _passive_pct(skills, SkillEffect.Kind.START_SHIELD_PCT)
+	if shield > 0:
+		c.shield += IntMath.apply_pct(c.max_hp, shield)
+
+
+## Adds one more passive to a fighter that is already built (an awakened unit's): every
+## passive kind, each as it would have counted had the unit been built with it, except that
+## its max HP share multiplies what is there.
+static func add_passive(c: Combatant, skill: SkillDef, b: BalanceConfig) -> void:
+	if skill == null or skill.kind != DefEnums.SkillKind.PASSIVE:
+		return
+	var one: Array[SkillDef] = [skill]
+	var hp := _passive_pct(one, SkillEffect.Kind.MAX_HP_PCT)
+	if hp != 0:
+		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp)
+		c.hp = c.max_hp
+	c.damage_pct += _passive_pct(one, SkillEffect.Kind.DAMAGE_PCT)
+	var head_start := _passive_pct(one, SkillEffect.Kind.ATB_START_PCT)
+	if head_start > 0:
+		c.atb = mini(b.atb_max, c.atb + IntMath.apply_pct(b.atb_max, head_start))
+	_apply_late_passives(c, one, b)
 
 
 ## `max_hp` raised by a skill list's max HP passives, as an enemy's is when it is built.
@@ -118,6 +152,7 @@ static func from_enemy(slot: int, def: EnemyDef, stage: int, b: BalanceConfig, a
 	_apply_scores(c, Progression.grown(def.abilities, b.enemy_growth_per_stage, stage, b), def.channel, b)
 	c.reduction += EnemyScaling.defense(stage, def, b)
 	_apply_skills(c, def.skills, b, true)
+	_apply_late_passives(c, def.skills, b)
 	return c
 
 

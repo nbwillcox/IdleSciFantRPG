@@ -45,8 +45,10 @@ extends RefCounted
 ## 14 Relic awakening and the Mythic Codex: "awakening" (relic tiers, Mythic Echoes),
 ##    "mythic_kills", "mythic_fastest" and "mythic_seen". An older save has none; the codex counts a mythic
 ##    whose relic the save already holds as met (MythicRules.kills).
+## 15 Unit mastery: "mastery" (seconds of active play in the squad, per unit). An older save
+##    starts every unit at mastery 0.
 
-const CURRENT: int = 14
+const CURRENT: int = 15
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -97,6 +99,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_13(out)
 			13:
 				_to_14(out)
+			14:
+				_to_15(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -143,6 +147,12 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 14 -> 15: no unit has any mastery yet.
+static func _to_15(data: Dictionary) -> void:
+	if not data.has("mastery"):
+		data["mastery"] = {}
 
 
 ## 13 -> 14: no relic awakened, no Echoes, no kills written down yet.

@@ -68,6 +68,7 @@ const RELICS_ARG: String = "--relics=" ## Unit 0 wears the first relics of the m
 const AWAKEN_ARG: String = "--awaken=" ## Dev: every relic the run holds is at this awakening tier.
 const ECHOES_ARG: String = "--echoes=" ## Dev: Mythic Echoes on hand.
 const CORES_ARG: String = "--cores=" ## Dev: Void Cores on hand.
+const MASTERY_ARG: String = "--mastery=" ## Dev: every unit is at this mastery level.
 const MYTHIC_KILLS_ARG: String = "--mythic-kills=" ## Dev: the first N mythics of the roster have this many kills (N:kills, e.g. 1:3).
 ## A hold_through() wait ends once it is within this of the intermission still to run.
 const COVER_SLACK_S: float = 0.02
@@ -618,6 +619,21 @@ func _grant_echoes(shards: Dictionary) -> void:
 	var mythic := MythicRules.roster_find(Data.catalog, shards.get(BattleEvent.KEY_DEF, &""))
 	if mythic != null:
 		Events.echoes_found.emit(mythic.id, MythicRules.grant_echoes(state, mythic, Data.catalog))
+
+
+## The squad's mastery for `seconds` of active play (MasteryRules.grant; ActivePlay calls this
+## with the whole seconds its clock handed out, so nothing arrives while the player is away).
+## A season run's squad earns for the main save: mastery is the unit's, not the run's.
+func gain_mastery(seconds: int) -> void:
+	if state == null or loop == null or seconds <= 0:
+		return
+	var main := main_state()
+	var rose := MasteryRules.grant(main, MasteryRules.fielded(state), seconds, Data.balance)
+	for id: StringName in rose:
+		Events.mastery_reached.emit(id, MasteryRules.level(main, id, Data.balance))
+	if not rose.is_empty():
+		Events.state_changed.emit()
+		SaveService.save_now()
 
 
 ## Awakens a relic one tier (MythicRules.awaken checks the price again and spends it once) and
@@ -1401,8 +1417,13 @@ func _add_dev_relics(count: int) -> void:
 			EquipRules.equip(state, 0, item.uid)
 
 
-## Dev-only: awakening tiers, Echoes, Void Cores and codex kills (AWAKEN_ARG and the rest).
+## Dev-only: awakening tiers, Echoes, Void Cores and codex kills (AWAKEN_ARG and the rest),
+## and every unit's mastery (MASTERY_ARG).
 func _set_dev_mythics() -> void:
+	var mastery := _arg_int(MASTERY_ARG, 0)
+	if mastery > 0:
+		for def: UnitDef in Data.catalog.units:
+			state.mastery[def.id] = MasteryRules.xp_for(mastery, Data.balance)
 	var roster := Data.catalog.mythic_roster
 	if roster == null:
 		return

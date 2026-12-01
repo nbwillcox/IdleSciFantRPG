@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/power_curve.gd -- [--stages=1,50,100] [--asc=0,5,10]
 ##       [--relics=0,3,6] [--level_pct=100] [--upgrades=N] [--runs=5] [--set=field=value,...]
 ##       [--transcends=N] [--stars=all]   (the party has transcended N times; it owns every star)
+##       [--mastery=0..10]                (every unit in the party is at this mastery level)
 ##       [--awaken=0..5]                  (every relic the party wears is at this awakening tier)
 ##
 ## The party it builds (the "strong save" model; every figure is printed beside its row):
@@ -213,12 +214,15 @@ func _party(stage: int, asc: int, relics: int, level: int, seed_number: int) -> 
 			if unit.gear[relic.slot] == null or not unit.gear[relic.slot].relic:
 				unit.gear[relic.slot] = relic
 				break
+	for def: UnitDef in _catalog.units:
+		state.mastery[def.id] = MasteryRules.xp_for(int(_args.get("mastery", "0")), _b)
 	var hp_pct := Upgrades.bonus_pct(state, _catalog, DefEnums.UpgradeEffect.HP)
 	var damage_pct := Upgrades.bonus_pct(state, _catalog, DefEnums.UpgradeEffect.DAMAGE)
 	var doctrine := Doctrines.chosen(state, _catalog)
 	for slot: int in state.party.size():
 		var unit := state.roster[state.party[slot]]
 		var c := CombatantFactory.from_unit(slot, unit, _catalog.find_unit(unit.def_id), asc, _b, hp_pct, damage_pct, _catalog, doctrine, Constellation.owned(state, _catalog))
+		MasteryRules.apply(c, _catalog.find_unit(unit.def_id), MasteryRules.level(state, unit.def_id, _b), _b)
 		MythicRules.apply_relics(c, unit, _catalog, state.relic_tiers)
 		out.fighters.append(c)
 	return out

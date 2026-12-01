@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 1
+pct = 120
+hits = 2
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 10
+pct = 15
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"quick_hex"
+display_name = "Quick Hex"
+kind = 0
+channel = 1
+every_turns = 4
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+description = "Every 4th turn, two hexed shots at random foes for 120% each, and every foe loses 15% of its armor for the rest of the fight."

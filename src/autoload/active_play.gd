@@ -68,6 +68,7 @@ func advance(delta: float) -> void:
 	var gained := clock.advance(delta, playing)
 	if gained > 0:
 		Game.state.active_seconds += gained
+		Game.gain_mastery(gained)
 	_refresh()
 
 

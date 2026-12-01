@@ -79,7 +79,7 @@ static func find_relic(catalog: Catalog, id: StringName) -> RelicDef:
 ## The battle's one enemy: the mythic, built at `stage` and sized against `party` (call before
 ## apply_relics).
 ## `relics` (the player's owned relic count) and `tiers` (their awakening tiers, summed) add the
-## roster's vengeance on top.
+## roster's vengeance on top, and every squad member with a second skill its mastery_skill_hp_pct.
 static func spawn(mythic: MythicDef, party: Array[Combatant], stage: int, b: BalanceConfig, relics: int = 0,
 		roster: MythicRoster = null, tiers: int = 0) -> Combatant:
 	var c := CombatantFactory.from_enemy(0, mythic.enemy, stage, b)
@@ -89,13 +89,38 @@ static func spawn(mythic: MythicDef, party: Array[Combatant], stage: int, b: Bal
 	c.max_hp = CombatantFactory.with_hp_passives(EnemyScaling.linear_hp_of(stage, mythic.enemy, b), mythic.enemy.skills)
 	c.hit_cap_pct = b.mythic_hit_cap_pct
 	empower(c, mythic, party, b)
-	if roster != null and relics > 0:
+	if roster == null:
+		return c
+	var hp_pct: int = 0
+	var damage_pct: int = 0
+	if relics > 0:
 		if roster.vengeance_relics_max > 0:
 			relics = mini(relics, roster.vengeance_relics_max)
-		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + roster.vengeance_hp_pct * relics + roster.vengeance_tier_hp_pct * tiers)
+		hp_pct += roster.vengeance_hp_pct * relics + roster.vengeance_tier_hp_pct * tiers
+		damage_pct += roster.vengeance_damage_pct * relics + roster.vengeance_tier_damage_pct * tiers
+	# empower() counted what each second skill deals; its shields, heals, drains and armor
+	# breaks are answered here.
+	for p: Combatant in party:
+		if p.mastery_skill != null:
+			hp_pct += roster.mastery_skill_hp_pct
+	if hp_pct != 0:
+		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + hp_pct)
 		c.hp = c.max_hp
-		c.power = IntMath.apply_pct(c.power, IntMath.PERCENT + roster.vengeance_damage_pct * relics + roster.vengeance_tier_damage_pct * tiers)
+	if damage_pct != 0:
+		c.power = IntMath.apply_pct(c.power, IntMath.PERCENT + damage_pct)
 	return c
+
+
+## What one use of `skill` deals to a lone foe, as a percent of a basic attack: its hits and
+## sweeps added up (0 for a skill that only shields, heals, drains or breaks armor).
+static func skill_damage_pct(skill: SkillDef) -> int:
+	var total: int = 0
+	for effect: SkillEffect in skill.effects:
+		if effect.kind == SkillEffect.Kind.DAMAGE_ALL:
+			total += effect.pct
+		elif effect.kind == SkillEffect.Kind.MULTI_HIT:
+			total += effect.pct * effect.hits
+	return total
 
 
 ## Sizes a mythic against the party it meets (see the class notes). Integer math only.
@@ -113,9 +138,14 @@ static func empower(c: Combatant, mythic: MythicDef, party: Array[Combatant], b:
 		red_sum += p.reduction
 		fill_sum += mini(p.atb_fill, b.atb_max)
 	c.reduction = IntMath.apply_pct(raw_sum / n, mythic.armor_pct)
-	var per_round: int = 0 # One basic attack from every member, through its armor.
+	# One basic attack from every member, through its armor; a second skill (MasteryRules)
+	# counts for what it deals beyond the basic attack it replaces, spread over its cadence.
+	var per_round: int = 0
 	for p: Combatant in party:
-		per_round += maxi(b.min_damage, HitResolver.raw_attack(p) - c.reduction)
+		var hit := maxi(b.min_damage, HitResolver.raw_attack(p) - c.reduction)
+		per_round += hit
+		if p.mastery_skill != null:
+			per_round += hit * (skill_damage_pct(p.mastery_skill) - IntMath.PERCENT) / (IntMath.PERCENT * p.mastery_skill.every_turns)
 	c.max_hp = maxi(c.max_hp, per_round * mythic.fight_turns)
 	c.hp = c.max_hp
 	c.shield = 0

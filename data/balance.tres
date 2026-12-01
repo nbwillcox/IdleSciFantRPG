@@ -241,3 +241,7 @@ mythic_hit_cap_pct = 5
 atb_fill_ceiling = 500
 rebalance_wall_turns = 30
 rebalance_max_probes = 64
+mastery_xp = PackedInt32Array(300, 900, 1800, 3600, 7200, 10800, 16200, 23400, 32400, 43200)
+mastery_hp_pct = 2
+mastery_damage_pct = 2
+mastery_skill_level = 5

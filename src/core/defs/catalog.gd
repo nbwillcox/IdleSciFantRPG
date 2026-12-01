@@ -181,6 +181,12 @@ func validate() -> PackedStringArray:
 		for skill: SkillDef in def.skills:
 			if skill.channel != def.channel:
 				problems.append("unit %s has skill %s from another channel" % [def.id, skill.id])
+		if def.mastery_skill == null or not def.mastery_skill.is_active() or def.mastery_skill.channel != def.channel:
+			problems.append("unit %s needs a mastery skill: an active on a cadence, from its own channel" % def.id)
+		elif not skills.has(def.mastery_skill):
+			problems.append("unit %s's mastery skill is not in the catalog's skills" % def.id)
+		if def.awakened_passive == null or def.awakened_passive.kind != DefEnums.SkillKind.PASSIVE:
+			problems.append("unit %s needs an awakened passive" % def.id)
 	for skill: SkillDef in skills + enemy_skills:
 		for effect: SkillEffect in skill.effects:
 			if effect.is_active_effect() != (skill.kind == DefEnums.SkillKind.ACTIVE):

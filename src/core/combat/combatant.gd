@@ -44,6 +44,8 @@ var crit_next: bool = false ## The next hit that lands is critical (a consumable
 var defending: bool = false ## Defend command: damage taken is cut until this fighter's next turn.
 var skill_used_turn: int = 0 ## The turn the active skill last fired (its cooldown in manual command).
 var relic_used_turns: PackedInt32Array = PackedInt32Array() ## The same per relic power, by skills_of index; sized when first used by hand.
+var mastery_skill: SkillDef ## A party unit's second active (MasteryRules): fires on its own every_turns cadence, before the active.
+var awakened: bool = false ## A party unit at the top mastery level (views draw it so).
 var relic_powers: Array[SkillDef] = [] ## Mythic relic powers (party); each fires on its own every_turns cadence, before the active.
 
 

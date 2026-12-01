@@ -39,6 +39,12 @@ const DEATH_BAND_PX: float = 36.0 ## The shader's scanline band under the cut (f
 const DEATH_EDGE: Color = Color(1.0, 0.78, 0.45) ## The band's color as a boss burns away.
 const REVEAL_EDGE_WHITE: float = 0.45 ## A warp-in band mixes the side color this far to white.
 const KO_ALPHA: float = 0.25
+const AWAKENED_AURA_ALPHA: float = 0.34
+const AWAKENED_AURA_SIZE: Vector2 = Vector2(1.7, 1.25) ## Of the art's size.
+const AWAKENED_COLOR: Color = Color(1.0, 0.82, 0.38)
+const MOTES: int = 7
+const MOTE_PERIOD_S: float = 2.6 ## One mote's rise from the feet to the head.
+const MOTE_PX: float = 2.5
 const KO_FADE_S: float = 0.45 ## A fallen unit fades to KO_ALPHA over this long...
 const KO_FLASH_S: float = 0.12 ## ...after a white flash this long.
 const LUNGE_OUT_SHARE: float = 0.3 ## Of a lunge spent stepping out; the rest steps back.
@@ -63,6 +69,7 @@ var is_boss: bool = false
 var is_super: bool = false ## Set by BattleView: drawn at super_scale with a darker, wider aura.
 var super_scale: float = SUPER_SCALE ## BattleView lowers it on an upright phone.
 var knocked_out: bool = false
+var awakened: bool = false ## A party unit at the top mastery level: a gold aura, a gold ring, rising motes.
 ## A defeated boss mid-sequence: drawn at full alpha (not the KO fade) until dissolved.
 var dying: bool = false
 
@@ -97,6 +104,7 @@ func setup(token: StringName, tag_text: String, enemy: bool, boss: bool, art: Te
 	texture = art
 	is_enemy = enemy
 	is_boss = boss
+	awakened = false
 	knocked_out = false
 	dying = false
 	_flash_left = 0.0
@@ -107,6 +115,15 @@ func setup(token: StringName, tag_text: String, enemy: bool, boss: bool, art: Te
 	_time = 0.0
 	_set_flash(0.0)
 	set_death(0.0, 0.0)
+	_update_processing()
+	queue_redraw()
+
+
+## Marks a party unit as awakened (or not): BattleView sets it from the spawn's flag.
+func set_awakened(value: bool) -> void:
+	if awakened == value:
+		return
+	awakened = value
 	_update_processing()
 	queue_redraw()
 
@@ -280,10 +297,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Bosses keep processing for the aura and breath; others only while a flash, fall, or
+## Bosses keep processing for the aura and breath, and awakened units for their motes (not
+## under reduce motion, where the aura stands still); others only while a flash, fall, or
 ## warp-in runs.
 func _update_processing() -> void:
-	set_process(_flash_left > 0.0 or _ko_left > 0.0 or _reveal_left > 0.0 or _lunge_left > 0.0 or (is_boss and (not knocked_out or dying)))
+	var glowing := awakened and not knocked_out and not Settings.get_bool(Settings.REDUCE_MOTION)
+	set_process(_flash_left > 0.0 or _ko_left > 0.0 or _reveal_left > 0.0 or _lunge_left > 0.0 or glowing or (is_boss and (not knocked_out or dying)))
 
 
 func _draw() -> void:
@@ -304,6 +323,8 @@ func _draw() -> void:
 		return
 	if is_boss and texture != null:
 		_draw_aura(tint.a)
+	if awakened and not knocked_out:
+		_draw_awakened_aura(tint.a)
 	if texture != null:
 		var rect := _breathe(_art_rect())
 		rect.position += offset
@@ -311,8 +332,35 @@ func _draw() -> void:
 			draw_set_transform(Vector2(rect.position.x * 2.0 + rect.size.x, 0.0), 0.0, Vector2(-1, 1))
 		draw_texture_rect(texture, rect, false, tint)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		_draw_placeholder(offset, tint.a)
+	if awakened and not knocked_out:
+		_draw_motes(tint.a)
+
+
+## An awakened unit's glow: soft gold behind the art, breathing slowly (steady under reduce motion).
+func _draw_awakened_aura(alpha: float) -> void:
+	var art := _art_rect()
+	var pulse := 0.5 if Settings.get_bool(Settings.REDUCE_MOTION) else 0.5 + 0.5 * sin(TAU * _time / AURA_PERIOD_S)
+	var color := AWAKENED_COLOR
+	color.a = AWAKENED_AURA_ALPHA * lerpf(0.7, 1.0, pulse) * alpha
+	var aura_size := art.size * AWAKENED_AURA_SIZE
+	draw_texture_rect(_aura(), Rect2(art.get_center() - aura_size * 0.5, aura_size), false, color)
+
+
+## Gold motes rising past an awakened unit. Where each one is depends only on the clock and
+## its index, so nothing is stored and nothing is random. None under reduce motion.
+func _draw_motes(alpha: float) -> void:
+	if Settings.get_bool(Settings.REDUCE_MOTION):
 		return
-	_draw_placeholder(offset, tint.a)
+	var art := _art_rect()
+	for i: int in MOTES:
+		var phase := fposmod(_time / MOTE_PERIOD_S + float(i) / float(MOTES) * 1.618, 1.0)
+		var x := art.position.x + art.size.x * (0.12 + 0.76 * fposmod(float(i) * 0.381966, 1.0)) + sin(TAU * (phase + float(i) * 0.25)) * art.size.x * 0.04
+		var y := art.end.y - art.size.y * phase
+		var color := AWAKENED_COLOR
+		color.a = alpha * sin(PI * phase) * 0.9
+		draw_circle(Vector2(x, y), MOTE_PX * (1.0 + 0.5 * sin(PI * phase)), color)
 
 
 ## Fits the texture inside the control, bottom-centered; bosses overflow upward.
@@ -387,6 +435,8 @@ func _draw_ring(alpha: float) -> void:
 	if shadow.a > 0.0:
 		draw_colored_polygon(points, shadow)
 	var ring := Palette.color(Palette.MAGENTA if is_enemy else Palette.CYAN)
+	if awakened and not is_enemy:
+		ring = AWAKENED_COLOR
 	var glow := ring
 	glow.a = GLOW_ALPHA * alpha
 	ring.a = (EMPTY_RING_ALPHA if empty else RING_ALPHA) * alpha

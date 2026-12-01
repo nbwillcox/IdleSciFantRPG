@@ -189,11 +189,14 @@ func can_flee() -> bool:
 	return flee_allowed and not is_boss and not is_super and not is_mythic
 
 
-## The skills `c` could pick from a command menu: its active skill, then its relic powers.
+## The skills `c` could pick from a command menu: its active skill, its mastery skill, then
+## its relic powers.
 func skills_of(c: Combatant) -> Array[SkillDef]:
 	var out: Array[SkillDef] = []
 	if c.active_skill != null:
 		out.append(c.active_skill)
+	if c.mastery_skill != null:
+		out.append(c.mastery_skill)
 	out.append_array(c.relic_powers)
 	return out
 
@@ -432,6 +435,11 @@ func _take_turn(c: Combatant) -> void:
 		if c.turns % power.every_turns == 0:
 			_use_skill(c, power)
 			return
+	var second := c.mastery_skill
+	if second != null and c.turns % second.every_turns == 0 and (not second.heals() or _most_hurt_ally(c) != null):
+		_stamp_skill(c, second, skills_of(c).find(second))
+		_use_skill(c, second)
+		return
 	var skill := c.active_skill
 	if skill != null and c.turns % skill.every_turns == 0 and (not skill.heals() or _most_hurt_ally(c) != null):
 		c.skill_used_turn = c.turns

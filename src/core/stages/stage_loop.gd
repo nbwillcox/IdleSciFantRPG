@@ -106,6 +106,7 @@ func _swap(unit_id: int, roster_index: int) -> Battle.Refusal:
 	var fresh := CombatantFactory.from_unit(slot, unit, catalog.find_unit(unit.def_id), state.ascension.count, balance,
 		Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP), Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE),
 		catalog, Doctrines.chosen(state, catalog), Constellation.owned(state, catalog))
+	MasteryRules.apply(fresh, catalog.find_unit(unit.def_id), MasteryRules.level(state, unit.def_id, balance), balance)
 	MythicRules.apply_relics(fresh, unit, catalog, state.relic_tiers)
 	var result := battle.swap(unit_id, fresh)
 	if result == Battle.Refusal.OK:
@@ -162,8 +163,8 @@ func stop_blitz(reason: Blitz.End = Blitz.End.STOPPED) -> void:
 	_out(ev)
 
 
-## The active squad as battle fighters: levels, gear, the ascension bonus, upgrades, and the
-## doctrine. Relic powers are added after the enemies are sized (MythicRules.apply_relics).
+## The active squad as battle fighters: levels, gear, the ascension bonus, upgrades, the
+## doctrine, and each unit's mastery. Relic powers are added after the enemies are sized (MythicRules.apply_relics).
 static func party_fighters(run: GameState, defs: Catalog, b: BalanceConfig) -> Array[Combatant]:
 	var fighters: Array[Combatant] = []
 	var hp_pct := Upgrades.bonus_pct(run, defs, DefEnums.UpgradeEffect.HP)
@@ -173,7 +174,9 @@ static func party_fighters(run: GameState, defs: Catalog, b: BalanceConfig) -> A
 	for slot: int in run.party.size():
 		var unit := run.roster[run.party[slot]]
 		var def := defs.find_unit(unit.def_id)
-		fighters.append(CombatantFactory.from_unit(slot, unit, def, run.ascension.count, b, hp_pct, damage_pct, defs, doctrine, stars))
+		var fighter := CombatantFactory.from_unit(slot, unit, def, run.ascension.count, b, hp_pct, damage_pct, defs, doctrine, stars)
+		MasteryRules.apply(fighter, def, MasteryRules.level(run, unit.def_id, b), b)
+		fighters.append(fighter)
 	return fighters
 
 

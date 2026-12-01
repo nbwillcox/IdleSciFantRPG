@@ -306,6 +306,12 @@ extends Resource
 ## many party rounds, found in at most rebalance_max_probes battles (Rebalance).
 @export var rebalance_wall_turns: int = 1
 @export var rebalance_max_probes: int = 1
+## Unit mastery (MasteryRules). mastery_xp[n] is the seconds of active play in the squad that
+## reach level n + 1 (rising); its length is the top level, where a unit awakens.
+@export var mastery_xp: PackedInt32Array = PackedInt32Array()
+@export var mastery_hp_pct: int = 0 ## Max HP per mastery level, in percent.
+@export var mastery_damage_pct: int = 0 ## Damage per mastery level, in percent.
+@export var mastery_skill_level: int = 0 ## The level the second skill unlocks at.
 
 ## Returns a list of problems; empty means the config is usable.
 func validate() -> PackedStringArray:
@@ -447,6 +453,14 @@ func validate() -> PackedStringArray:
 		problems.append("active_idle_grace_s must be >= 1 and active_hint_after_s >= 0")
 	if rebalance_wall_turns < 1 or rebalance_max_probes < 1:
 		problems.append("rebalance_wall_turns and rebalance_max_probes must be >= 1")
+	for i: int in mastery_xp.size():
+		if mastery_xp[i] <= (mastery_xp[i - 1] if i > 0 else 0):
+			problems.append("mastery_xp must rise from above 0")
+			break
+	if mastery_hp_pct < 0 or mastery_damage_pct < 0:
+		problems.append("mastery_hp_pct and mastery_damage_pct must be >= 0")
+	if mastery_skill_level < 1 or mastery_skill_level > maxi(1, mastery_xp.size()):
+		problems.append("mastery_skill_level must be a mastery level")
 	if growth_per_level == null or enemy_growth_per_stage == null:
 		problems.append("growth_per_level or enemy_growth_per_stage missing")
 	return problems

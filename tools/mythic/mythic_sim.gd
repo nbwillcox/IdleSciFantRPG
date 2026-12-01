@@ -1,6 +1,6 @@
 extends SceneTree
 ## Mythic boss win rates: a geared party of four meets each mythic many times.
-## godot --headless --path . -s res://tools/mythic/mythic_sim.gd -- [--level=300] [--asc=10] [--runs=200] [--relics=0|3|6|10] [--awaken=0..5] [--thp=N --tdmg=N] [--vmax=N] [--party=a,b,c,d]
+## godot --headless --path . -s res://tools/mythic/mythic_sim.gd -- [--level=300] [--asc=10] [--runs=200] [--relics=0|3|6|10] [--awaken=0..5] [--mastery=0..10] [--thp=N --tdmg=N] [--mshp=N] [--vmax=N] [--party=a,b,c,d]
 
 const STAGE_PER_LEVEL_PCT: int = 100
 
@@ -65,12 +65,15 @@ func _initialize() -> void:
 			for slot: int in state.party.size():
 				var unit := state.roster[state.party[slot]]
 				var c := CombatantFactory.from_unit(slot, unit, catalog.find_unit(unit.def_id), asc, b)
+				MasteryRules.apply(c, catalog.find_unit(unit.def_id), int(args.get("mastery", "0")), b)
 				party.append(c)
 			if args.has("vmax"):
 				catalog.mythic_roster.vengeance_relics_max = int(args["vmax"])
 			if args.has("thp"):
 				catalog.mythic_roster.vengeance_tier_hp_pct = int(args["thp"])
 				catalog.mythic_roster.vengeance_tier_damage_pct = int(args["tdmg"])
+			if args.has("mshp"):
+				catalog.mythic_roster.mastery_skill_hp_pct = int(args["mshp"])
 			if args.has("vhp"):
 				catalog.mythic_roster.vengeance_hp_pct = int(args["vhp"])
 				catalog.mythic_roster.vengeance_damage_pct = int(args["vdmg"])

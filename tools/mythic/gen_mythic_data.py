@@ -29,6 +29,7 @@ ECHOES_FULL_SET = 2          # the same, once every relic of that mythic is owne
 VENGEANCE_RELICS_MAX = 7     # relics past this many anger the mythics no further (every awakening tier still does)
 VENGEANCE_TIER_HP_PCT = 8    # every awakening tier among those relics: + this % HP
 VENGEANCE_TIER_DAMAGE_PCT = 1  # and + this % damage
+MASTERY_SKILL_HP_PCT = 16    # every squad member fighting with a second skill (unit mastery): + this % HP
 SCALED = (DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, HEAL_ALL)
 
 # The powers the relics grant the party. "text" is the description: {every} is the cadence,
@@ -381,6 +382,7 @@ def roster_tres() -> str:
     out += ["", "[resource]", 'script = ExtResource("1_roster")', "min_ascensions = 10", "odds_per_mille = 1", "vengeance_hp_pct = 80", "vengeance_damage_pct = 12",
             f"vengeance_relics_max = {VENGEANCE_RELICS_MAX}",
             f"vengeance_tier_hp_pct = {VENGEANCE_TIER_HP_PCT}", f"vengeance_tier_damage_pct = {VENGEANCE_TIER_DAMAGE_PCT}",
+            f"mastery_skill_hp_pct = {MASTERY_SKILL_HP_PCT}",
             "awaken_cores = PackedInt32Array(" + ", ".join(str(n) for n in AWAKEN_CORES) + ")",
             "awaken_echoes = PackedInt32Array(" + ", ".join(str(n) for n in AWAKEN_ECHOES) + ")",
             f"awaken_stat_pct = {AWAKEN_STAT_PCT}", f"echoes_per_kill = {ECHOES_PER_KILL}", f"echoes_full_set = {ECHOES_FULL_SET}",

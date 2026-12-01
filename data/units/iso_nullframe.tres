@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://data/skills/cleave.tres" id="sk_active"]
 [ext_resource type="Resource" path="res://data/skills/bulwark.tres" id="sk_passive"]
 [ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/skills/null_field.tres" id="sk_mastery"]
+[ext_resource type="Resource" path="res://data/skills/waking_frame.tres" id="sk_awakened"]
 
 [sub_resource type="Resource" id="Resource_scores"]
 script = ExtResource("2_ability")
@@ -27,3 +29,5 @@ base_power = 6
 flavor_text = "A suit of armor that woke up curious."
 sprite = ExtResource("tex_sprite")
 skills = Array[ExtResource("3_skill")]([ExtResource("sk_active"), ExtResource("sk_passive")])
+mastery_skill = ExtResource("sk_mastery")
+awakened_passive = ExtResource("sk_awakened")

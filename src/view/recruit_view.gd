@@ -215,6 +215,8 @@ func refresh_light() -> void:
 		card.refresh(state, catalog)
 	for row: RecruitRow in _recruit_rows.values():
 		row.refresh(state, catalog, b, _hire_busy)
+	for tile: Node in _roster_list.get_children():
+		(tile as RosterTile).show_mastery(b)
 
 
 func refresh() -> void:

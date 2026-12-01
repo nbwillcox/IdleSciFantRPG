@@ -17,8 +17,11 @@ extends Resource
 ##   MAX_HP_PCT     + pct % max HP
 ##   ATB_START_PCT  start each battle with the ATB gauge pct % full
 ##   DAMAGE_PCT     + pct % damage
+##   CRIT_PCT       + pct critical chance (points, capped at 100)
+##   SPEED_PCT      the turn gauge fills pct % faster
+##   START_SHIELD_PCT  start each battle behind a shield of pct % of max HP
 
-enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON, SHIELD, ATB_DRAIN, SHRED, HEAL_ALL, ATB_GAIN }
+enum Kind { DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, MAX_HP_PCT, ATB_START_PCT, DAMAGE_PCT, SELF_DAMAGE_PCT, SUMMON, SHIELD, ATB_DRAIN, SHRED, HEAL_ALL, ATB_GAIN, CRIT_PCT, SPEED_PCT, START_SHIELD_PCT }
 
 @export var kind: Kind = Kind.DAMAGE_ALL
 @export var pct: int = 0

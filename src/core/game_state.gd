@@ -99,6 +99,9 @@ var mythic_fastest: Dictionary[StringName, int] = {}
 var mythic_seen: Array[StringName] = [] ## Mythics that have broken into a battle, beaten or not.
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
+## Unit mastery (MasteryRules): seconds of active play in the squad, by unit id. The unit's, not
+## the run's: an ascension and a transcendence leave it alone.
+var mastery: Dictionary[StringName, int] = {}
 var achievements: Dictionary[StringName, int] = {}
 var journal_effects: Dictionary[StringName, int] = {}
 
@@ -160,6 +163,7 @@ func to_dict() -> Dictionary:
 		"awakening": {"tiers": _counts(relic_tiers), "echoes": echoes, "earned": echoes_earned},
 		"mythic_kills": _counts(mythic_kills), "mythic_fastest": _counts(mythic_fastest), # The stage run's: they move while away.
 		"mythic_seen": _names_list(mythic_seen),
+		"mastery": {"xp": _counts(mastery)},
 		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
 			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
 	}
@@ -296,6 +300,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	_read_counts(state.mythic_kills, d.get("mythic_kills"))
 	_read_counts(state.mythic_fastest, d.get("mythic_fastest"))
 	state.mythic_seen = _to_names(d.get("mythic_seen"))
+	var mastery_saved: Dictionary = d.get("mastery", {}) if d.get("mastery") is Dictionary else {}
+	_read_counts(state.mastery, mastery_saved.get("xp"))
 	return state
 
 
