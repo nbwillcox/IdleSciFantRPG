@@ -63,9 +63,9 @@ static func _wins_wave(state: GameState, catalog: Catalog, b: BalanceConfig, wav
 	var fighters := StageLoop.party_fighters(state, catalog, b)
 	for slot: int in fighters.size():
 		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
-	var enemies := StageSpawner.spawn(wave_stage, catalog, rng, b, state.ascension.count)
+	var enemies := StageSpawner.spawn(wave_stage, catalog, rng, b, TranscendRules.pressure_ascensions(state, b))
 	var battle := Battle.new(wave_stage, fighters, enemies, rng, b, catalog)
-	battle.ascensions = state.ascension.count
+	battle.ascensions = TranscendRules.pressure_ascensions(state, b)
 	while not battle.is_over():
 		battle.step()
 		for c: Combatant in fighters:

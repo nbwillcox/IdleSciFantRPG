@@ -59,7 +59,7 @@ static func objective(state: GameState, catalog: Catalog, b: BalanceConfig) -> D
 
 ## Whether an objective is behind the run (or does not apply to it).
 static func is_done(id: StringName, state: GameState, catalog: Catalog, b: BalanceConfig) -> bool:
-	var ascended := state.ascension.count > 0
+	var ascended := state.lifetime_ascensions() > 0
 	match id:
 		FIRST_WIN:
 			return ascended or state.best_stage > b.start_stage or int(state.records.get(Records.VICTORIES, 0)) > 0
@@ -124,9 +124,9 @@ static func _describe(id: StringName, state: GameState, catalog: Catalog, b: Bal
 			text = "Spend Rift Shards on a Rift Perk (ASCEND)"
 		NEXT_ASCENSION:
 			var unlock := next_unlock(state, catalog, b)
-			var target := int(unlock.get(KEY_ASCENSION, state.ascension.count + 1))
+			var target := int(unlock.get(KEY_ASCENSION, state.lifetime_ascensions() + 1))
 			text = "Reach Ascension %d%s" % [target, _unlock_tail(target, catalog, b)]
-			have = state.ascension.count
+			have = state.lifetime_ascensions()
 			need = target
 		FIRST_ARTIFACT:
 			text = "Find your first artifact"
@@ -192,7 +192,7 @@ static func cheapest_perk_cost(state: GameState, catalog: Catalog) -> int:
 ## The next ascension that unlocks something: {ascension, names}; empty once nothing is left.
 static func next_unlock(state: GameState, catalog: Catalog, b: BalanceConfig) -> Dictionary:
 	var last := last_unlock_ascension(catalog, b)
-	for n: int in range(state.ascension.count + 1, last + 1):
+	for n: int in range(state.lifetime_ascensions() + 1, last + 1):
 		var names := unlocks_at(n, catalog, b)
 		if not names.is_empty():
 			return {KEY_ASCENSION: n, KEY_NAMES: names}
@@ -264,11 +264,11 @@ static func hint_applies(id: StringName, state: GameState, catalog: Catalog, b: 
 		HINT_BOSS:
 			return StageState.is_boss_stage(state.stage.stage, b)
 		HINT_ASCEND:
-			return state.ascension.count == 0 and AscensionRules.can_ascend(state, b)
+			return state.lifetime_ascensions() == 0 and AscensionRules.can_ascend(state, b)
 		HINT_ACTIVE:
 			return b.active_hint_after_s > 0 and state.active_seconds >= b.active_hint_after_s
 		HINT_SHARDS:
-			return state.ascension.count > 0 and not _has_levels(state.perks) and state.shards >= cheapest_perk_cost(state, catalog)
+			return state.lifetime_ascensions() > 0 and not _has_levels(state.perks) and state.shards >= cheapest_perk_cost(state, catalog)
 	return false
 
 
@@ -276,7 +276,7 @@ static func hint_applies(id: StringName, state: GameState, catalog: Catalog, b: 
 static func hint_text(id: StringName, state: GameState, catalog: Catalog, b: BalanceConfig) -> String:
 	match id:
 		HINT_SPEED:
-			var fastest := SpeedRules.fastest(state.ascension.count, b)
+			var fastest := SpeedRules.fastest(state.lifetime_ascensions(), b)
 			if fastest > 0:
 				return "Battles now start at 1x, the pace they are meant to be watched at. You have unlocked up to %dx: pick it on the speed bar." % b.speed_options[fastest]
 			var gates := PackedStringArray()
@@ -328,6 +328,6 @@ static func _has_levels(levels: Dictionary) -> bool:
 
 static func _artifacts_can_drop(state: GameState, catalog: Catalog) -> bool:
 	for rarity: RarityDef in catalog.rarities:
-		if rarity.has_special_effect and rarity.weight > 0 and rarity.min_ascensions <= state.ascension.count:
+		if rarity.has_special_effect and rarity.weight > 0 and rarity.min_ascensions <= state.lifetime_ascensions():
 			return true
 	return false

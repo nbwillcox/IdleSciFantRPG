@@ -104,7 +104,7 @@ func _swap(unit_id: int, roster_index: int) -> Battle.Refusal:
 	var unit := state.roster[roster_index]
 	var fresh := CombatantFactory.from_unit(unit_id, unit, catalog.find_unit(unit.def_id), state.ascension.count, balance,
 		Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP), Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE),
-		catalog, Doctrines.chosen(state, catalog))
+		catalog, Doctrines.chosen(state, catalog), Constellation.owned(state, catalog))
 	MythicRules.apply_relics(fresh, unit, catalog)
 	var result := battle.swap(unit_id, fresh)
 	if result == Battle.Refusal.OK:
@@ -168,10 +168,11 @@ static func party_fighters(run: GameState, defs: Catalog, b: BalanceConfig) -> A
 	var hp_pct := Upgrades.bonus_pct(run, defs, DefEnums.UpgradeEffect.HP)
 	var damage_pct := Upgrades.bonus_pct(run, defs, DefEnums.UpgradeEffect.DAMAGE)
 	var doctrine := Doctrines.chosen(run, defs)
+	var stars := Constellation.owned(run, defs)
 	for slot: int in run.party.size():
 		var unit := run.roster[run.party[slot]]
 		var def := defs.find_unit(unit.def_id)
-		fighters.append(CombatantFactory.from_unit(slot, unit, def, run.ascension.count, b, hp_pct, damage_pct, defs, doctrine))
+		fighters.append(CombatantFactory.from_unit(slot, unit, def, run.ascension.count, b, hp_pct, damage_pct, defs, doctrine, stars))
 	return fighters
 
 
@@ -185,7 +186,7 @@ func _start_battle() -> void:
 		var relics := MythicRules.owned_relics(state).size()
 		enemies.append(MythicRules.spawn(_mythic, fighters, state.stage.stage, balance, relics, catalog.mythic_roster))
 	else:
-		enemies = StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance, state.ascension.count)
+		enemies = StageSpawner.spawn(state.stage.stage, catalog, state.rng, balance, TranscendRules.pressure_ascensions(state, balance))
 	for slot: int in fighters.size():
 		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
 	if _mutator_mods != null and _mythic == null:
@@ -194,7 +195,7 @@ func _start_battle() -> void:
 			e.hp = e.max_hp
 			e.power = mini(IntMath.apply_pct(e.power, _mutator_mods.enemy_atk_pct), balance.enemy_stat_max)
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
-	battle.ascensions = state.ascension.count
+	battle.ascensions = TranscendRules.pressure_ascensions(state, balance)
 	battle.mods = _mutator_mods
 	battle.set_manual(manual, manual_active)
 	_mark_regroup(battle.events[0])
@@ -234,7 +235,7 @@ func _pay_kill(ko: Dictionary) -> void:
 	gold_bonus += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.GOLD_PCT)
 	if manual:
 		gold_bonus += balance.manual_gold_pct
-	gold_bonus += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.GOLD_PCT)
+	gold_bonus += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.GOLD_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.GOLD_PCT)
 	gold = IntMath.apply_pct(gold, IntMath.PERCENT + gold_bonus)
 	for rule: RiftModifierDef in _mutator_defs:
 		gold = IntMath.apply_pct(gold, rule.gold_pct)
@@ -254,7 +255,7 @@ func _resolve() -> void:
 		var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance, battle.is_super)
 		var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) + RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT)
 		xp_pct += Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.XP_PCT)
-		xp_pct += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.XP_PCT)
+		xp_pct += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.XP_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.XP_PCT)
 		if manual:
 			xp_pct += balance.manual_xp_pct
 			if battle.is_boss:
@@ -279,6 +280,7 @@ func _resolve() -> void:
 		state.best_stage = maxi(state.best_stage, state.stage.stage)
 		MythicRules.relevel(state, catalog, balance)
 		state.run_best_stage = maxi(state.run_best_stage, state.stage.stage)
+		state.transcend_best_stage = maxi(state.transcend_best_stage, state.stage.stage)
 		_unlock_environments()
 	elif battle.outcome == Battle.Outcome.FLED:
 		state.stage.on_flee(balance) # Neither a win nor a wipe: nothing is counted or owed.

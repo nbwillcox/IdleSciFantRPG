@@ -22,6 +22,7 @@ class Totals:
 	var crit_pct: int = 0
 	var crit_damage_pct: int = 0
 	var triggers: Array[TriggerDef] = []
+	var bleed_pct: int = 0 ## Percent added to the Bleed this unit applies (the Constellation).
 
 
 ## A unit's worn gear, summed. With a catalog every artifact adds its own effect; without one

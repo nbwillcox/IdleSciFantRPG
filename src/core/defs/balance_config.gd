@@ -263,6 +263,16 @@ extends Resource
 @export var season_threshold_cores: int = 0 ## Void Cores for the first threshold; the nth pays n times this.
 @export var season_board_weeks: int = 1 ## Weeks the local board keeps.
 
+## Transcendence (TranscendRules): open from transcend_min_ascensions ascensions. It pays
+## transcend_fragments_per_ascension Star Fragments for each ascension spent and one for every
+## transcend_fragments_stage_step stages of the deepest stage since the last one. Each
+## transcendence counts as transcend_pressure_ascensions ascensions of Rift Pressure, for good.
+@export var transcend_min_ascensions: int = 1
+@export var transcend_fragments_per_ascension: int = 0
+@export var transcend_fragments_stage_step: int = 1
+@export var transcend_pressure_ascensions: int = 0
+@export var transcend_pressure_cap: int = 0 ## Transcendences that count toward pressure, at most: past it another adds none.
+
 @export_group("Active play")
 ## The player counts as here for this long after their last input (ActivePlay); the endgame's
 ## systems move only while they are.
@@ -423,6 +433,8 @@ func validate() -> PackedStringArray:
 			problems.append("gauntlet_milestones must rise and stay inside gauntlet_waves")
 			break
 		last_milestone = milestone
+	if transcend_min_ascensions < 1 or transcend_fragments_per_ascension < 0 or transcend_fragments_stage_step < 1 or transcend_pressure_ascensions < 0 or transcend_pressure_cap < 0:
+		problems.append("transcend_min_ascensions and the stage step must be >= 1, fragments and pressure >= 0")
 	if season_active_hours < 1 or season_banned_units < 0 or season_threshold_cores < 0 or season_board_weeks < 1:
 		problems.append("season hours and board weeks must be >= 1, bans and cores >= 0")
 	var last_threshold := 0

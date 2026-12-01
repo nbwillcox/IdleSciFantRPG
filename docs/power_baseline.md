@@ -212,3 +212,20 @@ gear item level = level; 3 seeds per cell
 | 50 | 1000 | 6 | 2656 | 5.5 (10) [1/3 lost] | 10.0 (19) [1/3 lost] 20.0 | lost  | 4.0 (7) [2/3 lost] |
 | 50 | 3000 | 0 | 2587 | 4.5 (9) [1/3 lost] | 11.0 (21) [1/3 lost] 24.0 | lost  | 3.0 (5) [2/3 lost] |
 | 50 | 3000 | 6 | 3440 | 5.0 (9) [1/3 lost] | lost  | lost  | lost |
+
+## After E7: transcendence and the Constellation
+
+`--walls --levels=1000,3000 --relics=3 --runs=3`, with `--transcends=N --stars=all` (every star but the Fifth Seat: four fight, as in every other row). Each transcendence counts as 10 ascensions of Rift Pressure (the first 5 of them).
+
+| case | asc | level | relics | wall stage | wave rounds (ticks) | boss rounds (ticks) hits | super rounds (ticks) hits | wave 300 past |
+|---|---|---|---|---|---|---|---|---|
+| never transcended | 25 | 1000 | 3 | 2115 | 6.7 (13) | lost  | lost  | 7.0 (14) [2/3 lost] |
+| never transcended | 25 | 3000 | 3 | 2930 | 4.0 (8) [2/3 lost] | lost  | lost  | lost |
+| 1 transcend, all stars | 0 | 1000 | 3 | 1708 | 6.0 (12) [1/3 lost] | 14.0 (28) [2/3 lost] 25.0 | lost  | 4.0 (8) [2/3 lost] |
+| 1 transcend, all stars | 0 | 3000 | 3 | 2656 | 4.0 (8) [2/3 lost] | lost  | lost  | 8.0 (16) [2/3 lost] |
+| 1 transcend, all stars | 25 | 1000 | 3 | 2656 | 7.0 (14) [2/3 lost] | lost  | lost  | lost |
+| 1 transcend, all stars | 25 | 3000 | 3 | 3056 | 5.0 (10) [1/3 lost] | lost  | lost  | 7.0 (14) [2/3 lost] |
+| 3 transcends, all stars | 25 | 1000 | 3 | 2182 | 5.5 (11) [1/3 lost] | 12.0 (24) [1/3 lost] 25.0 | lost  | 7.0 (14) [2/3 lost] |
+| 3 transcends, all stars | 25 | 3000 | 3 | 2986 | 5.0 (11) [1/3 lost] | 12.0 (24) [2/3 lost] 27.0 | lost  | 7.0 (14) [2/3 lost] |
+
+Reading: a save fresh from its first transcendence (0 ascensions, level 1000) stands about 400 stages short of where it stood (1708 against 2115), and is back past it once it has ascended again (2656 at 25). After three transcendences with the whole Constellation the wall is within 3% of a save that never transcended (2182 and 2986 against 2115 and 2930): the stars and the pressure cancel, waves still take 4 to 7 rounds and a boss at the wall 12 or more. Nothing one-shots.

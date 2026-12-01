@@ -136,7 +136,7 @@ static func record(state: GameState, catalog: Catalog, b: BalanceConfig, reached
 	while claimed < b.season_thresholds.size() and best >= b.season_thresholds[claimed]:
 		claimed += 1
 		paid += 1
-		var cores := IntMath.apply_pct(b.season_threshold_cores * claimed, IntMath.PERCENT + RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.CORES_PCT))
+		var cores := IntMath.apply_pct(b.season_threshold_cores * claimed, IntMath.PERCENT + RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.CORES_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.VOID_CORE_PCT))
 		state.void_cores += cores
 		state.void_cores_earned += cores
 		if claimed == b.season_thresholds.size():

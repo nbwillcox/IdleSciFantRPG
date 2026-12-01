@@ -210,6 +210,7 @@
 [ext_resource type="Script" path="res://src/core/defs/consumable_def.gd" id="13_consumable"]
 [ext_resource type="Script" path="res://src/core/defs/rift_modifier_def.gd" id="14_rift_modifier"]
 [ext_resource type="Resource" path="res://data/rift_track.tres" id="rift_track"]
+[ext_resource type="Resource" path="res://data/constellation.tres" id="constellation"]
 [ext_resource type="Resource" path="res://data/rift_modifiers/mirror_hide.tres" id="rm_mirror_hide"]
 [ext_resource type="Resource" path="res://data/rift_modifiers/dead_air.tres" id="rm_dead_air"]
 [ext_resource type="Resource" path="res://data/rift_modifiers/glass_trove.tres" id="rm_glass_trove"]
@@ -239,6 +240,7 @@ rarities = Array[ExtResource("5_rarity")]([ExtResource("r_common"), ExtResource(
 mythic_roster = ExtResource("mythic_roster")
 rift_modifiers = Array[ExtResource("14_rift_modifier")]([ExtResource("rm_mirror_hide"), ExtResource("rm_dead_air"), ExtResource("rm_glass_trove"), ExtResource("rm_open_wounds"), ExtResource("rm_lone_signal"), ExtResource("rm_closing_door"), ExtResource("rm_volatile_cores"), ExtResource("rm_dull_edge"), ExtResource("rm_last_fury"), ExtResource("rm_gilded_maw")])
 rift_track = ExtResource("rift_track")
+constellation = ExtResource("constellation")
 consumables = Array[ExtResource("13_consumable")]([ExtResource("con_item_medkit"), ExtResource("con_item_nano_revive"), ExtResource("con_item_overclock"), ExtResource("con_item_shield_cell"), ExtResource("con_item_purge"), ExtResource("con_item_rift_bomb"), ExtResource("con_item_focus_scope")])
 achievements = Array[ExtResource("12_achievement")]([ExtResource("ach_first_boss"), ExtResource("ach_first_ascension"), ExtResource("ach_first_artifact"), ExtResource("ach_blitz_unlocked"), ExtResource("ach_steady_hand"), ExtResource("ach_full_squad"), ExtResource("ach_stage_50"), ExtResource("ach_ten_bosses"), ExtResource("ach_sworn"), ExtResource("ach_curator"), ExtResource("ach_manual_boss"), ExtResource("ach_manual_super")])
 doctrines = Array[ExtResource("11_doctrine")]([ExtResource("doc_precision"), ExtResource("doc_attrition"), ExtResource("doc_bastion")])

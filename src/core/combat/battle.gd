@@ -731,7 +731,7 @@ func _apply_bleed(attacker: Combatant, target: Combatant, damage: int, trigger: 
 		_bleeding += 1
 		target.bleed_clock = _b.bleed_interval_ticks
 	target.bleed_stacks = mini(_b.bleed_max_stacks, target.bleed_stacks + trigger.count)
-	target.bleed_damage = maxi(target.bleed_damage, maxi(_b.min_damage, IntMath.apply_pct(damage, trigger.pct)))
+	target.bleed_damage = maxi(target.bleed_damage, maxi(_b.min_damage, IntMath.apply_pct(IntMath.apply_pct(damage, trigger.pct), IntMath.PERCENT + attacker.bleed_pct)))
 	target.bleed_left = _b.bleed_duration_ticks
 	target.bleed_src = attacker.id
 	_emit(BattleEvent.BLEED, attacker.id, target.id, target.bleed_stacks, 0)

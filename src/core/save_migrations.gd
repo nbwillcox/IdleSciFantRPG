@@ -39,8 +39,11 @@ extends RefCounted
 ##    Gauntlet's gate credits it the bosses its best stage must have passed.
 ## 12 Weekly seasons: "season" (the week, its run, scores, what was paid, badges) on the main
 ##    save, and "mutators" and "banned" (a season run's own rules; empty on a main run).
+## 13 Transcendence: "transcend" (the count, the ascensions it has spent, Star Fragments, the
+##    Constellation's stars) and "transcend_best_stage" (the deepest stage since the last one,
+##    counted from here on). An older save has none.
 
-const CURRENT: int = 12
+const CURRENT: int = 13
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -87,6 +90,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_11(out)
 			11:
 				_to_12(out)
+			12:
+				_to_13(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -133,6 +138,14 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 12 -> 13: never transcended, no Star Fragments, no stars.
+static func _to_13(data: Dictionary) -> void:
+	if not data.has("transcend"):
+		data["transcend"] = {}
+	if not data.has("transcend_best_stage"):
+		data["transcend_best_stage"] = 0
 
 
 ## 11 -> 12: no season played; a main run has no mutators and bans nobody.

@@ -38,11 +38,11 @@ func _init(from_stage: int, boss_stage: int) -> void:
 
 
 static func is_unlocked(state: GameState, b: BalanceConfig) -> bool:
-	return state.ascension.count >= b.blitz_unlock_ascensions
+	return state.lifetime_ascensions() >= b.blitz_unlock_ascensions
 
 
 static func is_auto_unlocked(state: GameState, b: BalanceConfig) -> bool:
-	return state.ascension.count >= b.blitz_auto_ascensions
+	return state.lifetime_ascensions() >= b.blitz_auto_ascensions
 
 
 ## The first boss stage at or after `stage`.

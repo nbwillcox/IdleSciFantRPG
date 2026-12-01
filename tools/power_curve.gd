@@ -3,6 +3,7 @@ extends SceneTree
 ## count, measured with the real factories and the real Battle.
 ##   godot --headless --path . -s res://tools/power_curve.gd -- [--stages=1,50,100] [--asc=0,5,10]
 ##       [--relics=0,3,6] [--level_pct=100] [--upgrades=N] [--runs=5] [--set=field=value,...]
+##       [--transcends=N] [--stars=all]   (the party has transcended N times; it owns every star)
 ##
 ## The party it builds (the "strong save" model; every figure is printed beside its row):
 ##  - the first four catalog units at level = stage x level_pct / 100 (at least 1);
@@ -113,9 +114,10 @@ func _row(stage: int, asc: int, relics: int, level_pct: int, runs: int) -> Strin
 		reduction += c.reduction
 		fill = maxi(fill, c.atb_fill)
 	reduction /= maxi(1, probe.fighters.size())
-	var foe := CombatantFactory.from_enemy(0, regular, wave_stage, _b, asc)
-	var boss := CombatantFactory.from_enemy(0, boss_def, stage, _b, asc)
-	var super_boss := CombatantFactory.from_enemy(0, super_def, stage, _b, asc)
+	var pressure := TranscendRules.pressure_ascensions(probe.state, _b)
+	var foe := CombatantFactory.from_enemy(0, regular, wave_stage, _b, pressure)
+	var boss := CombatantFactory.from_enemy(0, boss_def, stage, _b, pressure)
+	var super_boss := CombatantFactory.from_enemy(0, super_def, stage, _b, pressure)
 	var wave := Tally.new()
 	var boss_fight := Tally.new()
 	var super_fight := Tally.new()
@@ -141,14 +143,14 @@ func _row(stage: int, asc: int, relics: int, level_pct: int, runs: int) -> Strin
 func _fight(tally: Tally, party: Party, stage: int, lone: EnemyDef, helpless: bool) -> void:
 	var enemies: Array[Combatant] = []
 	if lone != null:
-		enemies.append(CombatantFactory.from_enemy(0, lone, stage, _b, party.state.ascension.count))
+		enemies.append(CombatantFactory.from_enemy(0, lone, stage, _b, TranscendRules.pressure_ascensions(party.state, _b)))
 	else:
-		enemies = StageSpawner.spawn(stage, _catalog, party.state.rng, _b, party.state.ascension.count)
+		enemies = StageSpawner.spawn(stage, _catalog, party.state.rng, _b, TranscendRules.pressure_ascensions(party.state, _b))
 	if helpless:
 		for e: Combatant in enemies:
 			e.dodge_pct = IntMath.PERCENT
 	var battle := Battle.new(stage, party.fighters, enemies, party.state.rng, _b, _catalog)
-	battle.ascensions = party.state.ascension.count
+	battle.ascensions = TranscendRules.pressure_ascensions(party.state, _b)
 	battle.run(_b.battle_max_ticks)
 	var side := DefEnums.Side.ENEMY if helpless else DefEnums.Side.PARTY
 	var rounds := 0
@@ -171,16 +173,22 @@ func _party(stage: int, asc: int, relics: int, level: int, seed_number: int) -> 
 		ids.append(_catalog.units[i].id)
 	var state := GameState.create(_b, seed_number, ids)
 	state.ascension.count = asc
+	state.transcends = int(_args.get("transcends", "0"))
+	state.ascensions_banked = state.transcends * _b.transcend_min_ascensions
+	if _args.get("stars", "") == "all":
+		for star: StarNodeDef in _catalog.constellation.nodes:
+			if star.kind != StarNodeDef.Kind.FIFTH_SLOT: # Four fight here, as in every other row.
+				state.constellation.append(star.id)
 	state.stage.stage = stage
 	state.best_stage = stage
-	if asc >= _b.doctrine_unlock_ascensions:
+	if state.lifetime_ascensions() >= _b.doctrine_unlock_ascensions:
 		state.doctrine = DOCTRINE
 	var out := Party.new()
 	out.state = state
 	out.upgrades = _upgrade_levels(stage, asc)
 	for def: UpgradeDef in _catalog.upgrades:
 		state.upgrades[def.id] = out.upgrades
-	var artifacts := asc >= ARTIFACT_ASCENSIONS
+	var artifacts := state.lifetime_ascensions() >= ARTIFACT_ASCENSIONS
 	var rarity := _catalog.rarity(ARTIFACT_TIER if artifacts else LEGENDARY_TIER)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_number
@@ -208,7 +216,7 @@ func _party(stage: int, asc: int, relics: int, level: int, seed_number: int) -> 
 	var doctrine := Doctrines.chosen(state, _catalog)
 	for slot: int in state.party.size():
 		var unit := state.roster[state.party[slot]]
-		var c := CombatantFactory.from_unit(slot, unit, _catalog.find_unit(unit.def_id), asc, _b, hp_pct, damage_pct, _catalog, doctrine)
+		var c := CombatantFactory.from_unit(slot, unit, _catalog.find_unit(unit.def_id), asc, _b, hp_pct, damage_pct, _catalog, doctrine, Constellation.owned(state, _catalog))
 		MythicRules.apply_relics(c, unit, _catalog)
 		out.fighters.append(c)
 	return out

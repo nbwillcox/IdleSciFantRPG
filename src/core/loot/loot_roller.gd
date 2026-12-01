@@ -72,9 +72,10 @@ static func roll_drop(state: GameState, stage: int, is_boss: bool, catalog: Cata
 	var rng := state.rng.stream(RngStreams.LOOT)
 	var tier: int
 	if is_super:
-		tier = roll_super_tier(state.ascension.count, catalog, rng, b)
+		tier = roll_super_tier(state.lifetime_ascensions(), catalog, rng, b)
 	else:
-		tier = roll_tier(stage, is_boss, state.ascension.count, catalog, rng, b, RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.RARITY_PCT))
+		tier = roll_tier(stage, is_boss, state.lifetime_ascensions(), catalog, rng, b,
+			RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.RARITY_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.RARITY_PCT))
 	if tier == NO_DROP:
 		return null
 	var bases := Opening.drop_bases(state, stage, catalog, b) # Every base; in the opening, a run's first piece is a weapon.

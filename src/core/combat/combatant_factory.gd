@@ -6,9 +6,11 @@ extends RefCounted
 ## Level scores plus gear bonuses, then the ascension bonus on every stat, then permanent
 ## upgrade bonuses on max HP and damage.
 static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: BalanceConfig,
-		hp_bonus_pct: int = 0, damage_bonus_pct: int = 0, catalog: Catalog = null, doctrine: DoctrineDef = null) -> Combatant:
+		hp_bonus_pct: int = 0, damage_bonus_pct: int = 0, catalog: Catalog = null, doctrine: DoctrineDef = null,
+		stars: Array[StarNodeDef] = []) -> Combatant:
 	var gear := GearMath.totals(unit, b, catalog)
 	Doctrines.add_to(gear, doctrine) # The save's permanent choice reaches every active unit.
+	Constellation.add_to(gear, stars) # And so do its stars.
 	var bonus_pct := AscensionRules.stat_pct(ascensions, b)
 	var scores := Progression.abilities_at_level(def.abilities, unit.level, b)
 	for ability: AbilityBlock.Ability in AbilityBlock.ALL:
@@ -38,6 +40,7 @@ static func _apply_artifacts(c: Combatant, gear: GearMath.Totals, b: BalanceConf
 	c.crit_pct = clampi(gear.crit_pct, 0, IntMath.PERCENT)
 	c.crit_damage_pct = b.crit_damage_pct + gear.crit_damage_pct
 	c.triggers = gear.triggers
+	c.bleed_pct = gear.bleed_pct
 	if gear.speed_pct != 0:
 		c.atb_fill = maxi(b.atb_min_fill, IntMath.apply_pct(c.atb_fill, IntMath.PERCENT + gear.speed_pct))
 	c.dodge_pct += gear.dodge

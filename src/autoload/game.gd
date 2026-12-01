@@ -55,6 +55,9 @@ const SHARDS_ARG: String = "--shards="
 const PERKS_ARG: String = "--perks="
 const MYTHIC_ARG: String = "--mythic=" ## The first battle meets this mythic boss (varkhul, pyrathrax).
 const RIFT_ARG: String = "--rift" ## Dev: open a Rift Incursion at once.
+const TRANSCENDS_ARG: String = "--transcends=" ## Dev: the run has transcended this many times.
+const FRAGMENTS_ARG: String = "--fragments=" ## Dev: Star Fragments on hand.
+const STARS_ARG: String = "--stars=" ## Dev: stars owned, by id with commas, or "all".
 const MANUAL_SPEED: int = 1 ## Manual command plays at 1x.
 const MANUAL_SPEED_TEXT: String = "Manual mode plays at 1x."
 const MANUAL_AWAY_TEXT: String = "Manual command needs you here: press a key or tap first."
@@ -121,6 +124,7 @@ var _beats: BeatQueue = BeatQueue.new()
 var _wait_for_show: bool = false
 ## True while an ascension is being applied: a second call in that time does nothing.
 var _ascending: bool = false
+var _transcending: bool = false
 
 
 func _ready() -> void:
@@ -454,7 +458,7 @@ func next_speed_lock_text() -> String:
 
 
 func _ascensions() -> int:
-	return state.ascension.count if state != null else 0
+	return state.lifetime_ascensions() if state != null else 0
 
 
 # --- Commands from views -------------------------------------------------------------
@@ -672,9 +676,10 @@ func reset_run() -> void:
 	SaveService.save_now()
 
 
-## Offline catch-up cap: offline_cap_s plus the Long Watch perk.
+## Offline catch-up cap: offline_cap_s plus the Long Watch perk and the Long Watch stars.
 func offline_cap_seconds() -> int:
-	var hours := 0 if state == null else RiftPerks.bonus(state, Data.catalog, DefEnums.PerkEffect.OFFLINE_HOURS)
+	var hours := 0 if state == null else RiftPerks.bonus(state, Data.catalog, DefEnums.PerkEffect.OFFLINE_HOURS) \
+		+ Constellation.amount(main_state(), Data.catalog, StarNodeDef.Kind.OFFLINE_HOURS)
 	return offline_cap_for(hours)
 
 
@@ -732,6 +737,56 @@ func ascend(expected: String = "") -> bool:
 	SaveService.save_now()
 	_ascending = false
 	return true
+
+
+## What transcending now would do, in plain numbers (TranscendRules.plan): what its
+## confirmation shows, and what transcend() then applies.
+func transcend_plan() -> TranscendPlan:
+	return TranscendRules.plan(main_state(), Data.balance, Data.catalog)
+
+
+## Transcends once, as ascend() ascends: `expected` is the signature of the plan the player
+## confirmed, and a run that no longer matches it (a second press, loot that landed) is left
+## alone. One transaction: plan, apply, save.
+func transcend(expected: String = "") -> bool:
+	if in_season or rift != null or gauntlet != null: # Not from inside a mode.
+		return false
+	if _transcending or _ascending:
+		return false
+	var made := transcend_plan()
+	if not made.allowed or (not expected.is_empty() and made.signature() != expected):
+		return false
+	_transcending = true
+	stop_blitz() # A rush ends with its run.
+	TranscendRules.apply(state, made)
+	loop.outbox.clear()
+	release_hold()
+	_wait_for_show = false
+	_show_all(_beats.flush())
+	loop.restart_battle()
+	Events.sim_event.emit(BattleEvent.make(BattleEvent.TRANSCEND, loop.total_ticks, made.fragments, BattleEvent.NONE, state.transcends, 0))
+	if not made.sold.is_empty():
+		Events.sim_event.emit(BattleEvent.make(BattleEvent.SELL, loop.total_ticks, made.sold.size(), BattleEvent.NONE, made.sale_gold, BattleEvent.FLAG_ASCEND))
+	_flush()
+	Events.state_changed.emit()
+	check_achievements()
+	SaveService.save_now()
+	_transcending = false
+	return true
+
+
+## Buys a star of the Constellation (Constellation.buy checks the price again and spends it
+## once) and saves at once. A star that changes the squad's numbers takes effect from the next
+## battle. Stars belong to the main save: none is bought from inside a season run.
+func buy_star(id: StringName) -> Constellation.Result:
+	if in_season:
+		return Constellation.Result.LOCKED
+	var result := Constellation.buy(state, id, Data.catalog)
+	if result != Constellation.Result.OK:
+		return result
+	Events.state_changed.emit()
+	SaveService.save_now()
+	return result
 
 
 ## Chooses the save's doctrine, once and for good (Doctrines), and saves at once. It takes
@@ -1246,6 +1301,14 @@ func _new_run() -> void:
 	state.stage.regroup_left = _arg_int(REGROUP_ARG, 0)
 	state.ascension.count = maxi(0, _arg_int(ASCENSIONS_ARG, 0))
 	state.shards = maxi(0, _arg_int(SHARDS_ARG, 0))
+	state.transcends = maxi(0, _arg_int(TRANSCENDS_ARG, 0))
+	state.ascensions_banked = state.transcends * b.transcend_min_ascensions
+	state.star_fragments = maxi(0, _arg_int(FRAGMENTS_ARG, 0))
+	state.star_fragments_earned = state.star_fragments
+	state.transcend_best_stage = state.stage.stage
+	for def: StarNodeDef in Data.catalog.constellation.nodes:
+		if dev_arg(STARS_ARG) == "all" or dev_arg(STARS_ARG).split(",").has(String(def.id)):
+			state.constellation.append(def.id)
 	_set_dev_perks(dev_arg(PERKS_ARG))
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))

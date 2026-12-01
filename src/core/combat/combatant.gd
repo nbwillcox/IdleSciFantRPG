@@ -30,6 +30,7 @@ var crit_damage_pct: int = IntMath.PERCENT ## What a critical hit deals, as a pe
 var triggers: Array[TriggerDef] = [] ## What this fighter's hits set off (artifact effects).
 ## Bleed on this fighter (TriggerDef.Does.BLEED): stacks, damage per stack per bleed tick, ticks
 ## left, ticks to the next bleed tick, and who applied the newest stack (credited with a kill).
+var bleed_pct: int = 0 ## Percent added to the Bleed this fighter applies.
 var bleed_stacks: int = 0
 var bleed_damage: int = 0
 var bleed_left: int = 0

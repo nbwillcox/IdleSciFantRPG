@@ -91,7 +91,7 @@ func _start_battle() -> void:
 	if done:
 		return
 	wave += 1
-	var asc := state.ascension.count
+	var asc := TranscendRules.pressure_ascensions(state, balance)
 	var fighters := StageLoop.party_fighters(state, catalog, balance)
 	for slot: int in fighters.size():
 		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
@@ -135,7 +135,7 @@ func _resolve() -> void:
 	var xp := Progression.victory_xp(battle.stage, battle.is_boss, balance, battle.is_super)
 	var xp_pct := AscensionRules.xp_pct(state.ascension.count, balance) + Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.XP) \
 		+ RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT) + Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.XP_PCT) \
-		+ RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.XP_PCT)
+		+ RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.XP_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.XP_PCT)
 	if manual:
 		xp_pct += balance.manual_xp_pct
 	_award_xp(IntMath.apply_pct(xp, xp_pct))
@@ -163,7 +163,7 @@ func _resolve() -> void:
 
 
 func _bank(cores: int) -> void:
-	var gain := IntMath.apply_pct(cores, IntMath.PERCENT + RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.CORES_PCT))
+	var gain := IntMath.apply_pct(cores, IntMath.PERCENT + RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.CORES_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.VOID_CORE_PCT))
 	state.void_cores += gain
 	state.void_cores_earned += gain
 	cores_earned += gain

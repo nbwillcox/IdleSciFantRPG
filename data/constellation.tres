@@ -1,0 +1,548 @@
+[gd_resource type="Resource" script_class="ConstellationDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/constellation_def.gd" id="1_all"]
+[ext_resource type="Script" path="res://src/core/defs/star_node_def.gd" id="2_star"]
+
+[sub_resource type="Resource" id="v_bulwark_1"]
+script = ExtResource("2_star")
+id = &"v_bulwark_1"
+display_name = "Bulwark I"
+realm = 0
+kind = 1
+amount = 5
+cost = 1
+requires = &""
+keystone = false
+at = Vector2(0.5, 0.9)
+
+[sub_resource type="Resource" id="v_bulwark_2"]
+script = ExtResource("2_star")
+id = &"v_bulwark_2"
+display_name = "Bulwark II"
+realm = 0
+kind = 1
+amount = 5
+cost = 2
+requires = &"v_bulwark_1"
+keystone = false
+at = Vector2(0.3, 0.72)
+
+[sub_resource type="Resource" id="v_aegis_1"]
+script = ExtResource("2_star")
+id = &"v_aegis_1"
+display_name = "Aegis I"
+realm = 0
+kind = 4
+amount = 5
+cost = 2
+requires = &"v_bulwark_1"
+keystone = false
+at = Vector2(0.7, 0.72)
+
+[sub_resource type="Resource" id="v_bulwark_3"]
+script = ExtResource("2_star")
+id = &"v_bulwark_3"
+display_name = "Bulwark III"
+realm = 0
+kind = 1
+amount = 10
+cost = 3
+requires = &"v_bulwark_2"
+keystone = false
+at = Vector2(0.18, 0.5)
+
+[sub_resource type="Resource" id="v_sidestep"]
+script = ExtResource("2_star")
+id = &"v_sidestep"
+display_name = "Sidestep"
+realm = 0
+kind = 3
+amount = 3
+cost = 3
+requires = &"v_aegis_1"
+keystone = false
+at = Vector2(0.5, 0.54)
+
+[sub_resource type="Resource" id="v_aegis_2"]
+script = ExtResource("2_star")
+id = &"v_aegis_2"
+display_name = "Aegis II"
+realm = 0
+kind = 4
+amount = 5
+cost = 3
+requires = &"v_aegis_1"
+keystone = false
+at = Vector2(0.82, 0.5)
+
+[sub_resource type="Resource" id="v_bulwark_4"]
+script = ExtResource("2_star")
+id = &"v_bulwark_4"
+display_name = "Bulwark IV"
+realm = 0
+kind = 1
+amount = 10
+cost = 5
+requires = &"v_bulwark_3"
+keystone = false
+at = Vector2(0.3, 0.3)
+
+[sub_resource type="Resource" id="v_unbroken"]
+script = ExtResource("2_star")
+id = &"v_unbroken"
+display_name = "Unbroken"
+realm = 0
+kind = 1
+amount = 15
+cost = 8
+requires = &"v_aegis_2"
+keystone = false
+at = Vector2(0.72, 0.3)
+
+[sub_resource type="Resource" id="v_fifth_seat"]
+script = ExtResource("2_star")
+id = &"v_fifth_seat"
+display_name = "Fifth Seat"
+realm = 0
+kind = 14
+amount = 1
+cost = 15
+requires = &"v_bulwark_4"
+keystone = true
+at = Vector2(0.5, 0.1)
+
+[sub_resource type="Resource" id="t_quickening_1"]
+script = ExtResource("2_star")
+id = &"t_quickening_1"
+display_name = "Quickening I"
+realm = 1
+kind = 2
+amount = 3
+cost = 1
+requires = &""
+keystone = false
+at = Vector2(0.5, 0.9)
+
+[sub_resource type="Resource" id="t_quickening_2"]
+script = ExtResource("2_star")
+id = &"t_quickening_2"
+display_name = "Quickening II"
+realm = 1
+kind = 2
+amount = 3
+cost = 2
+requires = &"t_quickening_1"
+keystone = false
+at = Vector2(0.3, 0.72)
+
+[sub_resource type="Resource" id="t_running_start_1"]
+script = ExtResource("2_star")
+id = &"t_running_start_1"
+display_name = "Running Start I"
+realm = 1
+kind = 5
+amount = 10
+cost = 2
+requires = &"t_quickening_1"
+keystone = false
+at = Vector2(0.7, 0.72)
+
+[sub_resource type="Resource" id="t_quickening_3"]
+script = ExtResource("2_star")
+id = &"t_quickening_3"
+display_name = "Quickening III"
+realm = 1
+kind = 2
+amount = 4
+cost = 3
+requires = &"t_quickening_2"
+keystone = false
+at = Vector2(0.18, 0.5)
+
+[sub_resource type="Resource" id="t_slipstream"]
+script = ExtResource("2_star")
+id = &"t_slipstream"
+display_name = "Slipstream"
+realm = 1
+kind = 3
+amount = 4
+cost = 4
+requires = &"t_quickening_2"
+keystone = false
+at = Vector2(0.5, 0.54)
+
+[sub_resource type="Resource" id="t_running_start_2"]
+script = ExtResource("2_star")
+id = &"t_running_start_2"
+display_name = "Running Start II"
+realm = 1
+kind = 5
+amount = 10
+cost = 3
+requires = &"t_running_start_1"
+keystone = false
+at = Vector2(0.82, 0.5)
+
+[sub_resource type="Resource" id="t_quickening_4"]
+script = ExtResource("2_star")
+id = &"t_quickening_4"
+display_name = "Quickening IV"
+realm = 1
+kind = 2
+amount = 5
+cost = 5
+requires = &"t_quickening_3"
+keystone = false
+at = Vector2(0.3, 0.3)
+
+[sub_resource type="Resource" id="t_running_start_3"]
+script = ExtResource("2_star")
+id = &"t_running_start_3"
+display_name = "Running Start III"
+realm = 1
+kind = 5
+amount = 15
+cost = 5
+requires = &"t_running_start_2"
+keystone = false
+at = Vector2(0.72, 0.3)
+
+[sub_resource type="Resource" id="t_free_hand"]
+script = ExtResource("2_star")
+id = &"t_free_hand"
+display_name = "Free Hand"
+realm = 1
+kind = 17
+amount = 1
+cost = 12
+requires = &"t_quickening_4"
+keystone = true
+at = Vector2(0.5, 0.1)
+
+[sub_resource type="Resource" id="f_keen_edge_1"]
+script = ExtResource("2_star")
+id = &"f_keen_edge_1"
+display_name = "Keen Edge I"
+realm = 2
+kind = 6
+amount = 2
+cost = 1
+requires = &""
+keystone = false
+at = Vector2(0.5, 0.9)
+
+[sub_resource type="Resource" id="f_keen_edge_2"]
+script = ExtResource("2_star")
+id = &"f_keen_edge_2"
+display_name = "Keen Edge II"
+realm = 2
+kind = 6
+amount = 2
+cost = 2
+requires = &"f_keen_edge_1"
+keystone = false
+at = Vector2(0.3, 0.72)
+
+[sub_resource type="Resource" id="f_deep_cut_1"]
+script = ExtResource("2_star")
+id = &"f_deep_cut_1"
+display_name = "Deep Cut I"
+realm = 2
+kind = 7
+amount = 10
+cost = 2
+requires = &"f_keen_edge_1"
+keystone = false
+at = Vector2(0.7, 0.72)
+
+[sub_resource type="Resource" id="f_keen_edge_3"]
+script = ExtResource("2_star")
+id = &"f_keen_edge_3"
+display_name = "Keen Edge III"
+realm = 2
+kind = 6
+amount = 3
+cost = 3
+requires = &"f_keen_edge_2"
+keystone = false
+at = Vector2(0.18, 0.5)
+
+[sub_resource type="Resource" id="f_fork"]
+script = ExtResource("2_star")
+id = &"f_fork"
+display_name = "Fork in the Rift"
+realm = 2
+kind = 18
+amount = 1
+cost = 10
+requires = &"f_deep_cut_1"
+keystone = true
+at = Vector2(0.5, 0.54)
+
+[sub_resource type="Resource" id="f_deep_cut_2"]
+script = ExtResource("2_star")
+id = &"f_deep_cut_2"
+display_name = "Deep Cut II"
+realm = 2
+kind = 7
+amount = 15
+cost = 3
+requires = &"f_deep_cut_1"
+keystone = false
+at = Vector2(0.82, 0.5)
+
+[sub_resource type="Resource" id="f_keen_edge_4"]
+script = ExtResource("2_star")
+id = &"f_keen_edge_4"
+display_name = "Keen Edge IV"
+realm = 2
+kind = 6
+amount = 3
+cost = 5
+requires = &"f_keen_edge_3"
+keystone = false
+at = Vector2(0.3, 0.3)
+
+[sub_resource type="Resource" id="f_deep_cut_3"]
+script = ExtResource("2_star")
+id = &"f_deep_cut_3"
+display_name = "Deep Cut III"
+realm = 2
+kind = 7
+amount = 25
+cost = 5
+requires = &"f_deep_cut_2"
+keystone = false
+at = Vector2(0.72, 0.3)
+
+[sub_resource type="Resource" id="f_shatter"]
+script = ExtResource("2_star")
+id = &"f_shatter"
+display_name = "Shatter"
+realm = 2
+kind = 19
+amount = 35
+cost = 12
+requires = &"f_keen_edge_4"
+keystone = true
+at = Vector2(0.5, 0.1)
+
+[sub_resource type="Resource" id="h_serrated_1"]
+script = ExtResource("2_star")
+id = &"h_serrated_1"
+display_name = "Serrated I"
+realm = 3
+kind = 8
+amount = 10
+cost = 1
+requires = &""
+keystone = false
+at = Vector2(0.5, 0.9)
+
+[sub_resource type="Resource" id="h_serrated_2"]
+script = ExtResource("2_star")
+id = &"h_serrated_2"
+display_name = "Serrated II"
+realm = 3
+kind = 8
+amount = 10
+cost = 2
+requires = &"h_serrated_1"
+keystone = false
+at = Vector2(0.3, 0.72)
+
+[sub_resource type="Resource" id="h_bloodletting_1"]
+script = ExtResource("2_star")
+id = &"h_bloodletting_1"
+display_name = "Bloodletting I"
+realm = 3
+kind = 0
+amount = 3
+cost = 2
+requires = &"h_serrated_1"
+keystone = false
+at = Vector2(0.7, 0.72)
+
+[sub_resource type="Resource" id="h_serrated_3"]
+script = ExtResource("2_star")
+id = &"h_serrated_3"
+display_name = "Serrated III"
+realm = 3
+kind = 8
+amount = 15
+cost = 3
+requires = &"h_serrated_2"
+keystone = false
+at = Vector2(0.18, 0.5)
+
+[sub_resource type="Resource" id="h_serrated_5"]
+script = ExtResource("2_star")
+id = &"h_serrated_5"
+display_name = "Serrated V"
+realm = 3
+kind = 8
+amount = 30
+cost = 8
+requires = &"h_serrated_2"
+keystone = false
+at = Vector2(0.5, 0.54)
+
+[sub_resource type="Resource" id="h_bloodletting_2"]
+script = ExtResource("2_star")
+id = &"h_bloodletting_2"
+display_name = "Bloodletting II"
+realm = 3
+kind = 0
+amount = 4
+cost = 3
+requires = &"h_bloodletting_1"
+keystone = false
+at = Vector2(0.82, 0.5)
+
+[sub_resource type="Resource" id="h_serrated_4"]
+script = ExtResource("2_star")
+id = &"h_serrated_4"
+display_name = "Serrated IV"
+realm = 3
+kind = 8
+amount = 25
+cost = 5
+requires = &"h_serrated_3"
+keystone = false
+at = Vector2(0.3, 0.3)
+
+[sub_resource type="Resource" id="h_bloodletting_3"]
+script = ExtResource("2_star")
+id = &"h_bloodletting_3"
+display_name = "Bloodletting III"
+realm = 3
+kind = 0
+amount = 5
+cost = 5
+requires = &"h_bloodletting_2"
+keystone = false
+at = Vector2(0.72, 0.3)
+
+[sub_resource type="Resource" id="h_open_veins"]
+script = ExtResource("2_star")
+id = &"h_open_veins"
+display_name = "Open Veins"
+realm = 3
+kind = 20
+amount = 6
+cost = 12
+requires = &"h_serrated_4"
+keystone = true
+at = Vector2(0.5, 0.1)
+
+[sub_resource type="Resource" id="o_prospector"]
+script = ExtResource("2_star")
+id = &"o_prospector"
+display_name = "Prospector"
+realm = 4
+kind = 9
+amount = 5
+cost = 1
+requires = &""
+keystone = false
+at = Vector2(0.5, 0.9)
+
+[sub_resource type="Resource" id="o_scholar"]
+script = ExtResource("2_star")
+id = &"o_scholar"
+display_name = "Scholar"
+realm = 4
+kind = 10
+amount = 5
+cost = 2
+requires = &"o_prospector"
+keystone = false
+at = Vector2(0.3, 0.72)
+
+[sub_resource type="Resource" id="o_fortune"]
+script = ExtResource("2_star")
+id = &"o_fortune"
+display_name = "Fortune"
+realm = 4
+kind = 11
+amount = 5
+cost = 2
+requires = &"o_prospector"
+keystone = false
+at = Vector2(0.7, 0.72)
+
+[sub_resource type="Resource" id="o_void_tithe_1"]
+script = ExtResource("2_star")
+id = &"o_void_tithe_1"
+display_name = "Void Tithe I"
+realm = 4
+kind = 12
+amount = 10
+cost = 3
+requires = &"o_scholar"
+keystone = false
+at = Vector2(0.18, 0.5)
+
+[sub_resource type="Resource" id="o_second_thought"]
+script = ExtResource("2_star")
+id = &"o_second_thought"
+display_name = "Second Thought"
+realm = 4
+kind = 16
+amount = 1
+cost = 8
+requires = &"o_fortune"
+keystone = true
+at = Vector2(0.5, 0.54)
+
+[sub_resource type="Resource" id="o_long_watch_1"]
+script = ExtResource("2_star")
+id = &"o_long_watch_1"
+display_name = "Long Watch I"
+realm = 4
+kind = 13
+amount = 2
+cost = 3
+requires = &"o_fortune"
+keystone = false
+at = Vector2(0.82, 0.5)
+
+[sub_resource type="Resource" id="o_void_tithe_2"]
+script = ExtResource("2_star")
+id = &"o_void_tithe_2"
+display_name = "Void Tithe II"
+realm = 4
+kind = 12
+amount = 15
+cost = 5
+requires = &"o_void_tithe_1"
+keystone = false
+at = Vector2(0.3, 0.3)
+
+[sub_resource type="Resource" id="o_long_watch_2"]
+script = ExtResource("2_star")
+id = &"o_long_watch_2"
+display_name = "Long Watch II"
+realm = 4
+kind = 13
+amount = 4
+cost = 5
+requires = &"o_long_watch_1"
+keystone = false
+at = Vector2(0.72, 0.3)
+
+[sub_resource type="Resource" id="o_head_start"]
+script = ExtResource("2_star")
+id = &"o_head_start"
+display_name = "Head Start"
+realm = 4
+kind = 15
+amount = 49
+cost = 10
+requires = &"o_void_tithe_2"
+keystone = true
+at = Vector2(0.5, 0.1)
+
+[resource]
+script = ExtResource("1_all")
+nodes = Array[ExtResource("2_star")]([SubResource("v_bulwark_1"), SubResource("v_bulwark_2"), SubResource("v_aegis_1"), SubResource("v_bulwark_3"), SubResource("v_sidestep"), SubResource("v_aegis_2"), SubResource("v_bulwark_4"), SubResource("v_unbroken"), SubResource("v_fifth_seat"), SubResource("t_quickening_1"), SubResource("t_quickening_2"), SubResource("t_running_start_1"), SubResource("t_quickening_3"), SubResource("t_slipstream"), SubResource("t_running_start_2"), SubResource("t_quickening_4"), SubResource("t_running_start_3"), SubResource("t_free_hand"), SubResource("f_keen_edge_1"), SubResource("f_keen_edge_2"), SubResource("f_deep_cut_1"), SubResource("f_keen_edge_3"), SubResource("f_fork"), SubResource("f_deep_cut_2"), SubResource("f_keen_edge_4"), SubResource("f_deep_cut_3"), SubResource("f_shatter"), SubResource("h_serrated_1"), SubResource("h_serrated_2"), SubResource("h_bloodletting_1"), SubResource("h_serrated_3"), SubResource("h_serrated_5"), SubResource("h_bloodletting_2"), SubResource("h_serrated_4"), SubResource("h_bloodletting_3"), SubResource("h_open_veins"), SubResource("o_prospector"), SubResource("o_scholar"), SubResource("o_fortune"), SubResource("o_void_tithe_1"), SubResource("o_second_thought"), SubResource("o_long_watch_1"), SubResource("o_void_tithe_2"), SubResource("o_long_watch_2"), SubResource("o_head_start")])

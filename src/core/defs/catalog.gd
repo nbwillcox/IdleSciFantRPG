@@ -16,6 +16,7 @@ extends Resource
 @export var achievements: Array[AchievementDef] = [] ## Local achievements (Achievements), in the order the Records screen lists them.
 @export var rift_modifiers: Array[RiftModifierDef] = [] ## What a Rift Incursion can be fought under (RiftRules).
 @export var rift_track: RiftTrackDef ## The Void Core reward track.
+@export var constellation: ConstellationDef ## The stars Star Fragments buy (Constellation).
 @export var consumables: Array[ConsumableDef] = [] ## Supplies (Supplies), in the order the Supplies panel lists them.
 @export var doctrines: Array[DoctrineDef] = [] ## The permanent choice (Doctrines); one may be chosen per save.
 @export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
@@ -235,6 +236,8 @@ func validate() -> PackedStringArray:
 				problems.append("the rift track needs rising thresholds, amounts >= 1, and real supplies")
 				break
 			last_cores = step.cores
+	if constellation != null:
+		problems.append_array(constellation.problems())
 	var consumable_ids := {}
 	for def: ConsumableDef in consumables:
 		if def == null or not def.is_valid() or consumable_ids.has(def.id):

@@ -97,7 +97,7 @@ func _start_battle() -> void:
 		return
 	wave += 1
 	var boss := is_boss_wave()
-	var asc := state.ascension.count
+	var asc := TranscendRules.pressure_ascensions(state, balance)
 	var fighters := StageLoop.party_fighters(state, catalog, balance)
 	if _one_unit:
 		fighters = fighters.slice(0, 1)
@@ -147,7 +147,7 @@ func _resolve() -> void:
 				+ RiftPerks.bonus(state, catalog, DefEnums.PerkEffect.XP_PCT) + Artifacts.party_pct(state, catalog, ArtifactEffectDef.Kind.XP_PCT)
 			if manual:
 				xp_pct += balance.manual_xp_pct
-			xp_pct += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.XP_PCT)
+			xp_pct += RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.XP_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.XP_PCT)
 			xp = IntMath.apply_pct(IntMath.apply_pct(xp, xp_pct), reward_pct(&"xp_pct"))
 			if xp > 0:
 				_award_xp(xp)
@@ -168,7 +168,7 @@ func _resolve() -> void:
 ## Void Cores go straight to the save: the balance to spend, and the lifetime count the reward
 ## track reads.
 func _bank(cores: int) -> void:
-	var gain := IntMath.apply_pct(IntMath.apply_pct(cores, reward_pct(&"cores_pct")), IntMath.PERCENT + RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.CORES_PCT))
+	var gain := IntMath.apply_pct(IntMath.apply_pct(cores, reward_pct(&"cores_pct")), IntMath.PERCENT + RiftRules.track_bonus(state, catalog, RiftTrackStep.Kind.CORES_PCT) + Constellation.amount(state, catalog, StarNodeDef.Kind.VOID_CORE_PCT))
 	if gain <= 0:
 		return
 	state.void_cores += gain
@@ -208,7 +208,7 @@ func _clear_drops() -> void:
 				break
 	var top := catalog.rarity(catalog.rarities.size())
 	var chance := mini(IntMath.PERCENT, IntMath.apply_pct(balance.rift_artifact_pct, reward_pct(&"artifact_pct")))
-	if top == null or state.ascension.count < top.min_ascensions or rng.randi_range(0, IntMath.PERCENT - 1) >= chance:
+	if top == null or state.lifetime_ascensions() < top.min_ascensions or rng.randi_range(0, IntMath.PERCENT - 1) >= chance:
 		return
 	var base: GearDef = catalog.gear[rng.randi_range(0, catalog.gear.size() - 1)]
 	var item := LootRoller.make_item(base, top, _stage, state.next_item_uid, rng, balance)

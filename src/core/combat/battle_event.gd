@@ -74,6 +74,7 @@ const DISCARD: StringName = &"discard"
 const EQUIP: StringName = &"equip"
 const RECRUIT: StringName = &"recruit"
 const ASCEND: StringName = &"ascend"
+const TRANSCEND: StringName = &"transcend" ## The save transcended: value = Star Fragments paid, flags = the new count.
 const UNLOCK: StringName = &"unlock"
 const SELL: StringName = &"sell"
 const BLITZ: StringName = &"blitz"

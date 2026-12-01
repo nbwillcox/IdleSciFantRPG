@@ -76,6 +76,17 @@ var gauntlet_run: Dictionary = {}
 var gauntlet_runs: int = 0 ## Runs started so far: seeds the next one's order.
 var gauntlet_best_wave: int = 0
 var gauntlet_best_ticks: int = 0 ## How long the best run had fought when it set the mark.
+## Transcendence (TranscendRules) and the Constellation. ascensions_banked: the ascensions
+## every transcendence so far has spent (unlocks read the count plus this). Star Fragments:
+## the balance, and every one ever earned. transcend_best_stage: the deepest stage since the
+## last transcendence. constellation: the stars bought, in order.
+var transcends: int = 0
+var ascensions_banked: int = 0
+var star_fragments: int = 0
+var star_fragments_earned: int = 0
+var transcend_best_stage: int = 0
+var constellation: Array[StringName] = []
+var doctrine_respec_used: bool = false ## The Second Thought star's one change, this transcendence.
 ## Local achievements earned (Achievements): id -> ticks played when it was earned. Never
 ## taken back; kept through every ascension.
 var achievements: Dictionary[StringName, int] = {}
@@ -133,6 +144,9 @@ func to_dict() -> Dictionary:
 			"claimed": _week_counts(season_claimed), "badges": season_badges},
 		"gauntlet": {"run": gauntlet_run.duplicate(true), "runs": gauntlet_runs, "best_wave": gauntlet_best_wave, "best_ticks": gauntlet_best_ticks},
 		"void_cores": void_cores, "void_cores_earned": void_cores_earned, "cosmetics": _names_list(cosmetics),
+		"transcend": {"count": transcends, "banked": ascensions_banked, "fragments": star_fragments, "earned": star_fragments_earned,
+			"stars": _names_list(constellation), "respec_used": doctrine_respec_used},
+		"transcend_best_stage": transcend_best_stage, # Beside it, not in it: stage fighting moves this one, also while away.
 		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
 			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
 	}
@@ -254,6 +268,14 @@ static func from_dict(d: Dictionary) -> GameState:
 	state.rift_clears = int(rift.get("clears", 0))
 	state.rift_best_ticks = int(rift.get("best_ticks", 0))
 	state.rift_track_claimed = int(rift.get("track_claimed", 0))
+	var transcend: Dictionary = d.get("transcend", {}) if d.get("transcend") is Dictionary else {}
+	state.transcends = maxi(0, int(transcend.get("count", 0)))
+	state.ascensions_banked = maxi(0, int(transcend.get("banked", 0)))
+	state.star_fragments = maxi(0, int(transcend.get("fragments", 0)))
+	state.star_fragments_earned = maxi(state.star_fragments, int(transcend.get("earned", 0)))
+	state.transcend_best_stage = maxi(0, int(d.get("transcend_best_stage", 0)))
+	state.constellation = _to_names(transcend.get("stars"))
+	state.doctrine_respec_used = bool(transcend.get("respec_used", false))
 	return state
 
 
@@ -291,6 +313,12 @@ func has_unit(def_id: StringName) -> bool:
 		if unit.def_id == def_id:
 			return true
 	return false
+
+
+## Ascensions ever made: this transcendence's count plus those earlier ones spent. Unlocks read
+## this, so a transcendence never re-locks a speed, the blitz, or a doctrine.
+func lifetime_ascensions() -> int:
+	return ascension.count + ascensions_banked
 
 
 func highest_level() -> int:

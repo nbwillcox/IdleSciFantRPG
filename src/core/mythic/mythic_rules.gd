@@ -37,7 +37,7 @@ static func roll(state: GameState, catalog: Catalog, b: BalanceConfig) -> Mythic
 		forced = &""
 		if wanted != null:
 			return wanted
-	if state.ascension.count < roster.min_ascensions:
+	if state.lifetime_ascensions() < roster.min_ascensions:
 		return null
 	var rng := _battle_rng(state)
 	if rng.randi_range(0, 999) >= roster.odds_per_mille:

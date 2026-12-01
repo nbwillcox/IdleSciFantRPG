@@ -13,7 +13,7 @@ static func distinct_bosses(state: GameState, catalog: Catalog, b: BalanceConfig
 
 ## Open from gauntlet_unlock_ascensions ascensions, or gauntlet_unlock_bosses different bosses.
 static func is_unlocked(state: GameState, catalog: Catalog, b: BalanceConfig) -> bool:
-	return state.ascension.count >= b.gauntlet_unlock_ascensions or distinct_bosses(state, catalog, b) >= b.gauntlet_unlock_bosses
+	return state.lifetime_ascensions() >= b.gauntlet_unlock_ascensions or distinct_bosses(state, catalog, b) >= b.gauntlet_unlock_bosses
 
 
 ## Whether a run was put down and waits to be picked up.

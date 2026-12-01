@@ -56,10 +56,10 @@ static func shards_for_ascending(state: GameState, b: BalanceConfig) -> int:
 	return maxi(0, state.run_best_stage - state.run_start_stage) / maxi(1, b.shard_stage_divisor)
 
 
-## The stage a new run begins at: start_stage plus the START_STAGE perk, but never past
+## The stage a new run begins at: start_stage plus the START_STAGE perk and the Head Start star, but never past
 ## the best stage ever reached minus the wipe knock-back (so a skip never lands on a wall).
 static func run_start_stage(state: GameState, catalog: Catalog, b: BalanceConfig) -> int:
-	return start_stage_with(state, b, bonus(state, catalog, DefEnums.PerkEffect.START_STAGE))
+	return start_stage_with(state, b, bonus(state, catalog, DefEnums.PerkEffect.START_STAGE) + Constellation.amount(state, catalog, StarNodeDef.Kind.START_STAGE))
 
 
 ## run_start_stage() for a START_STAGE bonus of `stages` (the Ascension screen asks what the

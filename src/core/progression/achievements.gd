@@ -23,7 +23,7 @@ static func progress(state: GameState, def: AchievementDef, b: BalanceConfig) ->
 		AchievementDef.Kind.BOSSES:
 			return int(state.records.get(Records.BOSSES, 0))
 		AchievementDef.Kind.ASCENSIONS:
-			return state.ascension.count
+			return state.lifetime_ascensions()
 		AchievementDef.Kind.ARTIFACTS:
 			return int(state.records.get(Records.ARTIFACTS, 0))
 		AchievementDef.Kind.BEST_STAGE:

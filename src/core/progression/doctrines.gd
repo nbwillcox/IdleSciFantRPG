@@ -7,7 +7,7 @@ extends RefCounted
 
 
 static func is_unlocked(state: GameState, b: BalanceConfig) -> bool:
-	return state.ascension.count >= b.doctrine_unlock_ascensions
+	return state.lifetime_ascensions() >= b.doctrine_unlock_ascensions
 
 
 ## The doctrine this save chose, or null.

@@ -69,12 +69,12 @@ static func protected_pieces(state: GameState) -> Array[GearItem]:
 
 ## True once the player can turn auto-sell on.
 static func auto_sell_unlocked(state: GameState, b: BalanceConfig) -> bool:
-	return state.ascension.count >= b.auto_sell_ascensions
+	return state.lifetime_ascensions() >= b.auto_sell_ascensions
 
 
 ## True once ascending keeps worn artifacts and sells the bag's artifacts and junk.
 static func keeps_artifacts(state: GameState, b: BalanceConfig) -> bool:
-	return state.ascension.count >= b.keep_artifacts_ascensions
+	return state.lifetime_ascensions() >= b.keep_artifacts_ascensions
 
 
 ## What ascending now would sell: every bag artifact and every junk piece (nothing before
