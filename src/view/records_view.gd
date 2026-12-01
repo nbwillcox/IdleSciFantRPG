@@ -267,7 +267,7 @@ func _rows(full: bool) -> Dictionary[String, String]:
 		"GOLD EARNED": _number(r.get(Records.GOLD, 0), full),
 		"GEAR FOUND": "%s  (%s%sartifacts)" % [_number(r.get(Records.DROPS, 0), full), _number(r.get(Records.ARTIFACTS, 0), full), NBSP],
 		"SKILLS USED": _number(r.get(Records.SKILLS, 0), full),
-		"ASCENSIONS": _number(state.ascension.count, full),
+		"ASCENSIONS": _number(state.lifetime_ascensions(), full),
 		"RIFT SHARDS": _number(state.shards, full),
 		"ROSTER": "%d / %d" % [state.roster.size(), Data.balance.roster_max],
 	}

@@ -48,18 +48,19 @@ static func hire(state: GameState, def_id: StringName, catalog: Catalog, b: Bala
 	state.gold -= next_cost(state, b)
 	state.hires += 1
 	state.roster.append(Unit.new(def_id, b.start_level))
-	if state.party.size() < b.party_size:
+	if state.party.size() < Constellation.party_cap(state, catalog, b):
 		state.party.append(state.roster.size() - 1)
 	return Result.OK
 
 
-## Adds or removes a roster unit from the active party. At least one unit stays active.
-static func set_active(state: GameState, roster_index: int, active: bool, b: BalanceConfig) -> bool:
+## Adds or removes a roster unit from the active party. At least one unit stays active, and
+## never more than Constellation.party_cap (party_size without a catalog).
+static func set_active(state: GameState, roster_index: int, active: bool, b: BalanceConfig, catalog: Catalog = null) -> bool:
 	if roster_index < 0 or roster_index >= state.roster.size():
 		return false
 	var slot: int = state.party.find(roster_index)
 	if active:
-		if slot >= 0 or state.party.size() >= b.party_size:
+		if slot >= 0 or state.party.size() >= Constellation.party_cap(state, catalog, b):
 			return false
 		state.party.append(roster_index)
 		return true

@@ -58,6 +58,12 @@ const SALE_TIP: String = "%s gold"
 const LEVEL_TITLE: String = "HIGHEST LEVEL"
 const LEVEL_TIP: String = "The highest level of any unit in your roster. Ascension opens when any unit reaches level %d."
 const ASCEND_TEXT: String = "ASCEND"
+const CONSTELLATION_TEXT: String = "CONSTELLATION"
+const CONSTELLATION_HELD: String = "CONSTELLATION  ·  %s FRAGMENTS"
+const CONSTELLATION_READY: String = "CONSTELLATION  ·  TRANSCEND READY"
+const CONSTELLATION_TIP: String = "Spend Star Fragments on permanent stars, and transcend again (%s)."
+const CONSTELLATION_READY_TIP: String = "You can transcend: a deeper reset that pays Star Fragments for permanent stars (%s)."
+const CONSTELLATION_LOCKED_TIP: String = "The layer above ascension. Transcending needs %d ascensions (you have %d). Look at the stars any time (%s)."
 const LOCKED_TEXT: String = "Locked: a unit must reach level %d (highest is %d)."
 const READY_TEXT: String = "Ready. You will confirm before anything resets."
 const DETAILS_SHOW: String = "SHOW WHAT RESETS"
@@ -132,6 +138,8 @@ var _lore: Label
 var _confirm_panel: AscendConfirm
 var _doctrine_button: Button
 var _doctrine_panel: DoctrinePanel
+var _constellation_button: Button
+var _constellation_panel: ConstellationView
 var _perks_head: HBoxContainer
 var _breath: float = 0.0
 
@@ -190,6 +198,19 @@ func doctrine_panel() -> DoctrinePanel:
 
 func doctrine_button() -> Button:
 	return _doctrine_button
+
+
+## The Constellation (made on first use, beside this panel in Overlays).
+func constellation_panel() -> ConstellationView:
+	if _constellation_panel == null:
+		_constellation_panel = ConstellationView.new()
+		_constellation_panel.name = "Constellation"
+		get_parent().add_child(_constellation_panel)
+	return _constellation_panel
+
+
+func constellation_button() -> Button:
+	return _constellation_button
 
 
 func card(id: StringName) -> PerkCard:
@@ -330,6 +351,15 @@ func _build_perks() -> void:
 	Layout.set_min(_doctrine_button, Vector2(0, 46))
 	_doctrine_button.pressed.connect(_on_doctrine_pressed)
 	head.add_child(_doctrine_button)
+	# The layer above this one: Star Fragments, the Constellation, and the way to transcend.
+	_constellation_button = Button.new()
+	_constellation_button.name = "ConstellationButton"
+	_constellation_button.set_meta(UiNav.KEY_META, "constellation")
+	_constellation_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	RiftStyle.style_button(_constellation_button, Palette.RIFT_AMBER, 18)
+	Layout.set_min(_constellation_button, Vector2(0, 46))
+	_constellation_button.pressed.connect(_on_constellation_pressed)
+	head.add_child(_constellation_button)
 	_grid = GridContainer.new()
 	_grid.columns = 3
 	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -608,10 +638,12 @@ func apply_layout() -> void:
 		head.move_child(close_button(), -1)
 	_strip.visible = mobile
 	var doctrine_home: Control = _perks_col if mobile else _perks_head
-	if _doctrine_button.get_parent() != doctrine_home:
-		_doctrine_button.reparent(doctrine_home, false)
+	for button: Button in [_doctrine_button, _constellation_button]:
+		if button.get_parent() != doctrine_home:
+			button.reparent(doctrine_home, false)
 	if mobile:
 		_perks_col.move_child(_doctrine_button, _perks_head.get_index() + 1)
+		_perks_col.move_child(_constellation_button, _perks_head.get_index() + 2)
 	_columns.vertical = mobile
 	_columns.add_theme_constant_override(&"separation", 20 if mobile else COLUMN_GAP)
 	_columns.move_child(_summary_col, 0 if mobile else _columns.get_child_count() - 1)
@@ -678,7 +710,7 @@ func content_key() -> String:
 	var state := Game.state
 	var b := Data.balance
 	var parts := PackedStringArray()
-	for value: int in [state.ascension.count, state.shards, state.highest_level(), state.best_stage,
+	for value: int in [state.ascension.count, state.shards, state.highest_level(), state.best_stage, Game.main_state().star_fragments, Game.main_state().transcends,
 			state.run_start_stage, state.run_best_stage]:
 		parts.append(str(value))
 	parts.append(String(state.doctrine))
@@ -710,8 +742,9 @@ func refresh() -> void:
 	_stats_after.text = _pct_text(AscensionRules.stat_pct(count + 1, b))
 	_xp_now.text = _pct_text(AscensionRules.xp_pct(count, b))
 	_xp_after.text = _pct_text(AscensionRules.xp_pct(count + 1, b))
-	_pressure_now.text = _pct_text(EnemyScaling.pressure_pct(count, b))
-	_pressure_after.text = _pct_text(EnemyScaling.pressure_pct(count + 1, b))
+	var pressure := TranscendRules.pressure_ascensions(state, b) # The count, and what transcending added for good.
+	_pressure_now.text = _pct_text(EnemyScaling.pressure_pct(pressure, b))
+	_pressure_after.text = _pct_text(EnemyScaling.pressure_pct(pressure + 1, b))
 	_refresh_keeping(state, b)
 	var level := state.highest_level()
 	var need := b.ascension_min_level
@@ -737,6 +770,19 @@ func refresh() -> void:
 		_doctrine_button.tooltip_text = DOCTRINE_LOCKED_TIP % b.doctrine_unlock_ascensions
 	_doctrine_button.accessibility_name = _doctrine_button.text.capitalize()
 	_doctrine_button.accessibility_description = _doctrine_button.tooltip_text
+	var main := Game.main_state()
+	var key := Bindings.label(Bindings.CONSTELLATION)
+	if main.transcends > 0 or main.star_fragments > 0:
+		_constellation_button.text = CONSTELLATION_HELD % UiFormat.short_text(main.star_fragments)
+		_constellation_button.tooltip_text = CONSTELLATION_TIP % key
+	elif TranscendRules.can_transcend(main, b):
+		_constellation_button.text = CONSTELLATION_READY
+		_constellation_button.tooltip_text = CONSTELLATION_READY_TIP % key
+	else:
+		_constellation_button.text = CONSTELLATION_TEXT
+		_constellation_button.tooltip_text = CONSTELLATION_LOCKED_TIP % [b.transcend_min_ascensions, main.ascension.count, key]
+	_constellation_button.accessibility_name = _constellation_button.text.capitalize()
+	_constellation_button.accessibility_description = _constellation_button.tooltip_text
 	for def: RiftPerkDef in catalog.perks:
 		_cards[def.id].refresh(state, catalog, b)
 
@@ -755,7 +801,7 @@ func _refresh_keeping(state: GameState, b: BalanceConfig) -> void:
 	if not keeping:
 		_milestone_line.text = MILESTONE_KEEP
 		_sale.text = MILESTONE_SELL
-		_milestone_foot.text = MILESTONE_LATER % [b.keep_artifacts_ascensions, state.ascension.count]
+		_milestone_foot.text = MILESTONE_LATER % [b.keep_artifacts_ascensions, state.lifetime_ascensions()]
 		return
 	_milestone_line.text = MILESTONE_KEEPING
 	var sale := Selling.ascension_sale(state, Data.catalog, b)
@@ -791,6 +837,11 @@ func _on_ascend_pressed() -> void:
 		refresh()
 		return
 	confirm_panel().open()
+
+
+func _on_constellation_pressed() -> void:
+	Audio.play_sfx(&"click")
+	constellation_panel().open()
 
 
 ## Opens the doctrine dialog: to choose (once unlocked), or to read what is locked or chosen.

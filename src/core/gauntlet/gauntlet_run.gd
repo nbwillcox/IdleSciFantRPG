@@ -115,6 +115,7 @@ func _start_battle() -> void:
 	var enemies: Array[Combatant] = [foe]
 	battle = Battle.new(wave_stage, fighters, enemies, _g_rng, balance, catalog)
 	battle.ascensions = asc
+	battle.free_commands = Constellation.amount(state, catalog, StarNodeDef.Kind.FREE_COMMAND)
 	battle.mods = mods
 	battle.is_boss = grand
 	battle.flee_allowed = false

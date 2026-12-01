@@ -800,6 +800,16 @@ func choose_doctrine(id: StringName) -> bool:
 	return true
 
 
+## Changes the doctrine with the Second Thought star's one change of this transcendence
+## (Doctrines.respec), and saves at once. It takes effect from the next battle.
+func respec_doctrine(id: StringName) -> bool:
+	if in_season or not Doctrines.respec(state, id, Data.catalog):
+		return false
+	Events.state_changed.emit()
+	SaveService.save_now()
+	return true
+
+
 ## Starts a blitz rush to the next boss, or stops the one running (the BLITZ button). Stopping
 ## a rush also turns auto blitz off, or it would start the next one at once.
 func toggle_blitz() -> void:
@@ -825,12 +835,13 @@ func claim_rift_step() -> RiftTrackStep:
 	return step
 
 
-## Enters the open rift at `tier` (RiftRules.begin). The player must be here; a rush ends.
+## Enters the open rift at `tier` (RiftRules.begin), under set `choice` of its modifiers when
+## the Fork in the Rift offers two. The player must be here; a rush ends.
 ## The stage loop waits until the rift is over. Returns whether the rift was entered.
-func enter_rift(tier: int) -> bool:
+func enter_rift(tier: int, choice: int = 0) -> bool:
 	if in_season or rift != null or gauntlet != null or loop == null or state == null or is_catching_up() or not ActivePlay.is_active():
 		return false
-	var run := RiftRules.begin(state, Data.catalog, Data.balance, tier)
+	var run := RiftRules.begin(state, Data.catalog, Data.balance, tier, choice)
 	if run == null:
 		return false
 	if is_blitzing():
@@ -1094,7 +1105,7 @@ func stop_blitz() -> void:
 ## Moves a roster unit into or out of the active party (Recruiting: never past party_size, never
 ## the last active unit). Takes effect from the next battle. Returns whether it changed.
 func set_active(roster_index: int, active: bool) -> bool:
-	var changed := Recruiting.set_active(state, roster_index, active, Data.balance)
+	var changed := Recruiting.set_active(state, roster_index, active, Data.balance, Data.catalog)
 	Events.state_changed.emit()
 	return changed
 
@@ -1287,7 +1298,8 @@ func _changes_menus(kind: StringName) -> bool:
 func _new_run() -> void:
 	var b := Data.balance
 	var ids: Array[StringName] = [b.starting_unit_id]
-	var wanted: int = clampi(_arg_int(PARTY_ARG, ids.size()), ids.size(), b.party_size)
+	# One more than party_size may be asked for: it fights with the Fifth Seat (--stars), and waits in reserve without.
+	var wanted: int = clampi(_arg_int(PARTY_ARG, ids.size()), ids.size(), b.party_size + CombatantFactory.EXTRA_PARTY_SLOTS)
 	for def: UnitDef in Data.catalog.units:
 		if ids.size() >= wanted:
 			break
@@ -1309,6 +1321,8 @@ func _new_run() -> void:
 	for def: StarNodeDef in Data.catalog.constellation.nodes:
 		if dev_arg(STARS_ARG) == "all" or dev_arg(STARS_ARG).split(",").has(String(def.id)):
 			state.constellation.append(def.id)
+	while state.party.size() < mini(state.roster.size(), Constellation.party_cap(state, Data.catalog, b)):
+		state.party.append(state.party.size())
 	_set_dev_perks(dev_arg(PERKS_ARG))
 	for unit: Unit in state.roster:
 		unit.level = maxi(b.start_level, _arg_int(LEVEL_ARG, b.start_level))

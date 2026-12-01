@@ -3,6 +3,23 @@ extends RefCounted
 ## Builds battle Combatants from roster Units and from EnemyDefs at a stage.
 
 
+## Fighters a squad may have past party_size (the Constellation's Fifth Seat).
+const EXTRA_PARTY_SLOTS: int = 1
+
+
+## The battle id of the fighter in party slot `slot`: the slot itself, except past party_size,
+## where it comes after the enemy block, so no enemy id ever moves.
+static func party_id(slot: int, b: BalanceConfig) -> int:
+	return slot if slot < b.party_size else b.enemy_count_max + slot
+
+
+## The party slot behind a battle id, or -1 for an enemy's.
+static func party_slot(id: int, b: BalanceConfig) -> int:
+	if id >= 0 and id < b.party_size:
+		return id
+	return id - b.enemy_count_max if id >= b.party_size + b.enemy_count_max else -1
+
+
 ## Level scores plus gear bonuses, then the ascension bonus on every stat, then permanent
 ## upgrade bonuses on max HP and damage.
 static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: BalanceConfig,
@@ -17,7 +34,7 @@ static func from_unit(slot: int, unit: Unit, def: UnitDef, ascensions: int, b: B
 		var score: int = scores.get_score(ability) + gear.abilities.get_score(ability)
 		scores.set_score(ability, IntMath.apply_pct(score, bonus_pct))
 	var c := Combatant.new()
-	c.id = slot
+	c.id = party_id(slot, b)
 	c.side = DefEnums.Side.PARTY
 	c.slot = slot
 	c.def_id = def.id

@@ -54,7 +54,7 @@ func route(ev: Dictionary) -> StringName:
 			return &"level_up"
 		BattleEvent.RECRUIT:
 			return &"recruit"
-		BattleEvent.ASCEND:
+		BattleEvent.ASCEND, BattleEvent.TRANSCEND:
 			return &"ascend"
 		BattleEvent.DROP:
 			if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT):

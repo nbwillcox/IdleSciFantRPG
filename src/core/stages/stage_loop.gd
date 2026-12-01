@@ -94,21 +94,22 @@ func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NO
 	return result
 
 
-## SWAP: the ready unit in party slot `unit_id` leaves and reserve `roster_index` takes its
+## SWAP: the ready unit `unit_id` (a battle id) leaves and reserve `roster_index` takes its
 ## place, spending the turn. The squad changes for good (state.party), as from the Upgrades
 ## screen.
 func _swap(unit_id: int, roster_index: int) -> Battle.Refusal:
-	if unit_id < 0 or unit_id >= state.party.size() or roster_index < 0 or roster_index >= state.roster.size() \
+	var slot := CombatantFactory.party_slot(unit_id, balance)
+	if slot < 0 or slot >= state.party.size() or roster_index < 0 or roster_index >= state.roster.size() \
 			or state.party.has(roster_index):
 		return Battle.Refusal.BAD_TARGET
 	var unit := state.roster[roster_index]
-	var fresh := CombatantFactory.from_unit(unit_id, unit, catalog.find_unit(unit.def_id), state.ascension.count, balance,
+	var fresh := CombatantFactory.from_unit(slot, unit, catalog.find_unit(unit.def_id), state.ascension.count, balance,
 		Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.HP), Upgrades.bonus_pct(state, catalog, DefEnums.UpgradeEffect.DAMAGE),
 		catalog, Doctrines.chosen(state, catalog), Constellation.owned(state, catalog))
 	MythicRules.apply_relics(fresh, unit, catalog)
 	var result := battle.swap(unit_id, fresh)
 	if result == Battle.Refusal.OK:
-		state.party[unit_id] = roster_index
+		state.party[slot] = roster_index
 		_after_command()
 	return result
 
@@ -197,6 +198,7 @@ func _start_battle() -> void:
 	battle = Battle.new(state.stage.stage, fighters, enemies, state.rng, balance, catalog)
 	battle.ascensions = TranscendRules.pressure_ascensions(state, balance)
 	battle.mods = _mutator_mods
+	battle.free_commands = Constellation.amount(state, catalog, StarNodeDef.Kind.FREE_COMMAND)
 	battle.set_manual(manual, manual_active)
 	_mark_regroup(battle.events[0])
 	phase = Phase.BATTLE
@@ -222,7 +224,7 @@ func _drain_battle() -> void:
 		var kind: StringName = ev[BattleEvent.KEY_KIND]
 		if kind == BattleEvent.KO and BattleEvent.has_flag(ev, BattleEvent.FLAG_ENEMY):
 			_pay_kill(ev)
-		elif kind == BattleEvent.SKILL and int(ev[BattleEvent.KEY_SRC]) < balance.party_size:
+		elif kind == BattleEvent.SKILL and CombatantFactory.party_slot(int(ev[BattleEvent.KEY_SRC]), balance) >= 0:
 			state.count(Records.SKILLS)
 
 

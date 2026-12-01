@@ -428,7 +428,7 @@ func _tab_columns(count: int) -> int:
 func content_key() -> String:
 	var state := Game.state
 	var parts := PackedStringArray([str(_selected), str(_filter), str(_sort), str(state.auto_equip), str(state.auto_sell_junk),
-		str(state.auto_sell_artifacts), str(state.ascension.count), str(state.roster.size())])
+		str(state.auto_sell_artifacts), str(state.lifetime_ascensions()), str(state.roster.size())])
 	for unit: Unit in state.roster:
 		parts.append(str(unit.level))
 		for item: GearItem in unit.gear:
@@ -553,7 +553,7 @@ func _fill_bag(state: GameState, unit_name: String) -> void:
 func _refresh_automation(state: GameState, b: BalanceConfig) -> void:
 	_auto.show_state(state.auto_equip)
 	var unlocked := Selling.auto_sell_unlocked(state, b)
-	var reason := "" if unlocked else LOCKED_REASON % [b.auto_sell_ascensions, state.ascension.count]
+	var reason := "" if unlocked else LOCKED_REASON % [b.auto_sell_ascensions, state.lifetime_ascensions()]
 	_auto_sell_junk.show_state(state.auto_sell_junk, reason)
 	_auto_sell_artifacts.show_state(state.auto_sell_artifacts, reason)
 	# On a phone the locked switches give their room to the rest (the scope line says when they

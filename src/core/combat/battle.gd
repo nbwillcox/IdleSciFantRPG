@@ -43,6 +43,9 @@ var manual: bool = false
 var manual_active: bool = false ## The Active style: the tick goes on while a unit waits.
 var ready: Array[Combatant] = []
 var flee_allowed: bool = true ## A mode can forbid fleeing (a rift's boss).
+## Commands that still cost no turn this battle (the Free Hand star): after an attack, a skill
+## or an item the unit is ready again at once.
+var free_commands: int = 0
 var mods: BattleMods ## A rift's rules for this battle; null in every ordinary one.
 var _cursor: int = -1 ## Where in `combatants` this tick stands; -1 between ticks.
 var _chosen: Combatant ## The target the player chose for the command being carried out.
@@ -82,7 +85,7 @@ func _init(stage_number: int, party: Array[Combatant], enemies: Array[Combatant]
 	_hit_rng = rng.stream(RngStreams.HIT)
 	_alive.resize(DefEnums.Side.size())
 	_alive.fill(0)
-	atb_snapshot.resize(b.party_size + b.enemy_count_max)
+	atb_snapshot.resize(b.party_size + b.enemy_count_max + CombatantFactory.EXTRA_PARTY_SLOTS)
 	atb_snapshot.fill(0)
 	combatants.append_array(party)
 	combatants.append_array(enemies)
@@ -261,6 +264,14 @@ func command(unit_id: int, kind: Command, target_id: int = BattleEvent.NONE, ski
 			_emit(BattleEvent.FLEE, c.id, BattleEvent.NONE, stage, 0)
 			ready.clear()
 			_finish(Outcome.FLED)
+			return Refusal.OK
+	if free_commands > 0 and (kind == Command.ATTACK or kind == Command.SKILL or kind == Command.ITEM):
+		_resolve_reactions()
+		if c.is_alive() and not is_over(): # The turn is given back: the unit stays ready and chooses again.
+			free_commands -= 1
+			c.atb = _b.atb_max
+			_emit(BattleEvent.READY, c.id, BattleEvent.NONE, 0, BattleEvent.FLAG_FREE)
+			_refresh_snapshot()
 			return Refusal.OK
 	ready.erase(c)
 	_resolve_reactions()

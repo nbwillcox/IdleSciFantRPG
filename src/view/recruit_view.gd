@@ -235,7 +235,7 @@ func _refresh_header(state: GameState, b: BalanceConfig) -> void:
 	var full := state.roster.size() >= b.roster_max
 	var cost := Recruiting.next_cost(state, b)
 	_roster_chip.text = ROSTER_TEXT % [str(state.roster.size()), str(b.roster_max)]
-	_active_chip.text = ACTIVE_TEXT % [str(state.party.size()), str(b.party_size)]
+	_active_chip.text = ACTIVE_TEXT % [str(state.party.size()), str(Constellation.party_cap(state, Data.catalog, b))]
 	set_amount(GOLD_TEXT % UiFormat.short_text(state.gold), GOLD_TIP % UiFormat.int_text(state.gold))
 	set_caption(ROSTER_FULL_CAPTION if full else NEXT_HIRE_TEXT % UiFormat.short_text(cost),
 		"" if full else "Next hire: %s gold" % UiFormat.int_text(cost))
@@ -248,12 +248,12 @@ func _refresh_notice(state: GameState, b: BalanceConfig) -> void:
 	var active := state.party.size()
 	if roster >= b.roster_max:
 		RiftKit.set_notice(_notice, "warning.svg", Palette.RIFT_AMBER, ROSTER_FULL_TITLE, ROSTER_FULL_LINE % [roster, b.roster_max])
-	elif active >= b.party_size:
+	elif active >= Constellation.party_cap(state, Data.catalog, b):
 		var free := b.roster_max - roster
 		RiftKit.set_notice(_notice, "warning.svg", Palette.RIFT_AMBER, PARTY_FULL_TITLE,
-			PARTY_FULL_LINE % [active, b.party_size, free, "space" if free == 1 else "spaces"])
+			PARTY_FULL_LINE % [active, Constellation.party_cap(state, Data.catalog, b), free, "space" if free == 1 else "spaces"])
 	else:
-		RiftKit.set_notice(_notice, "squad.svg", Palette.RIFT_TEAL, PARTY_OPEN_TITLE, PARTY_OPEN_LINE % [active, b.party_size])
+		RiftKit.set_notice(_notice, "squad.svg", Palette.RIFT_TEAL, PARTY_OPEN_TITLE, PARTY_OPEN_LINE % [active, Constellation.party_cap(state, Data.catalog, b)])
 
 
 func _fill_roster(state: GameState, catalog: Catalog, b: BalanceConfig) -> void:

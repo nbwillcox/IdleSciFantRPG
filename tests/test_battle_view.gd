@@ -27,7 +27,7 @@ func _emit(kind: StringName, src: int, dst: int, value: int, flags: int, def_id:
 
 func test_layout_has_four_party_and_five_enemy_slots() -> void:
 	var view := _open()
-	check_eq(view.call("party_slots").size(), balance.party_size, "party slots")
+	check_eq(view.call("party_slots").size(), balance.party_size + CombatantFactory.EXTRA_PARTY_SLOTS, "party slots (the fifth is the Fifth Seat's)")
 	check_eq(view.call("enemy_slots").size(), balance.enemy_count_max, "enemy slots")
 	var numbers: DamageNumberPool = view.get_node("DamageNumbers")
 	check_eq(numbers.pool_size(), balance.damage_number_pool, "damage number pool")

@@ -29,6 +29,9 @@ const CLOSE_TEXT: String = "CLOSE"
 const PICK_TEXT: String = "SELECT A DOCTRINE"
 const CONFIRM_TEXT: String = "CHOOSE %s FOR GOOD"
 const EVERY_UNIT: String = "Every unit in the active squad:"
+const RESPEC_TITLE: String = "SECOND THOUGHT"
+const RESPEC_LINE: String = "Your squad follows %s. The Second Thought star lets you change it once this transcendence: choose another, and that change is used."
+const RESPEC_CONFIRM: String = "CHANGE TO %s"
 
 var _intro: Label
 var _cards_box: BoxContainer
@@ -188,7 +191,7 @@ func open() -> void:
 
 
 func content_key() -> String:
-	return "%d|%s|%s" % [Game.state.ascension.count, Game.state.doctrine, _selected]
+	return "%d|%s|%s|%d" % [Game.state.lifetime_ascensions(), Game.state.doctrine, _selected, int(Doctrines.can_respec(Game.state, Data.catalog))]
 
 
 func refresh() -> void:
@@ -196,33 +199,36 @@ func refresh() -> void:
 	var b := Data.balance
 	var mine := Doctrines.chosen(state, Data.catalog)
 	var unlocked := Doctrines.is_unlocked(state, b)
-	var open_choice := mine == null and unlocked
-	if mine != null or not unlocked:
+	var respec := mine != null and Doctrines.can_respec(state, Data.catalog) # The Second Thought star's one change.
+	var open_choice := (mine == null and unlocked) or respec
+	if not open_choice or (mine != null and _selected == mine.id):
 		_selected = &""
 	for def: DoctrineDef in Data.catalog.doctrines:
 		var pick := _picks[def.id]
 		var is_mine := mine != null and mine.id == def.id
 		var is_picked := _selected == def.id
-		pick.set_pressed_no_signal(is_picked or is_mine)
-		pick.disabled = not open_choice
-		pick.text = YOURS_TEXT if is_mine else (NOT_CHOSEN_TEXT if mine != null else (SELECTED_TEXT if is_picked else SELECT_TEXT))
+		pick.set_pressed_no_signal(is_picked or (is_mine and _selected == &""))
+		pick.disabled = not open_choice or is_mine
+		pick.text = YOURS_TEXT if is_mine else (NOT_CHOSEN_TEXT if (mine != null and not respec) else (SELECTED_TEXT if is_picked else SELECT_TEXT))
 		pick.accessibility_name = "%s: %s" % [def.display_name, pick.text.capitalize()]
 		pick.accessibility_description = " ".join(Doctrines.effect_lines(def))
 		var lit := is_mine or is_picked
 		var violet := RiftStyle.color(Palette.RIFT_VIOLET)
 		_cards[def.id].add_theme_stylebox_override(&"panel", RiftStyle.box(RiftStyle.color(Palette.RIFT_PANEL, 0.96),
 			violet if lit else RiftStyle.color(Palette.RIFT_BORDER), 2 if lit else 1, RiftStyle.BEVEL_CARD, 16.0))
-		_cards[def.id].modulate.a = 0.55 if mine != null and not is_mine else 1.0
-	if mine != null:
+		_cards[def.id].modulate.a = 0.55 if mine != null and not is_mine and not respec else 1.0
+	if respec:
+		RiftKit.set_notice(_notice, "warning.svg", Palette.RIFT_AMBER, RESPEC_TITLE, RESPEC_LINE % mine.display_name)
+	elif mine != null:
 		RiftKit.set_notice(_notice, "check.svg", Palette.RIFT_TEAL, CHOSEN_TITLE, CHOSEN_LINE % mine.display_name)
 	elif not unlocked:
-		RiftKit.set_notice(_notice, "lock.svg", Palette.RIFT_TEXT_2, LOCKED_TITLE, LOCKED_LINE % [b.doctrine_unlock_ascensions, state.ascension.count])
+		RiftKit.set_notice(_notice, "lock.svg", Palette.RIFT_TEXT_2, LOCKED_TITLE, LOCKED_LINE % [b.doctrine_unlock_ascensions, state.lifetime_ascensions()])
 	else:
 		RiftKit.set_notice(_notice, "warning.svg", Palette.RIFT_AMBER, PERMANENT_TITLE, PERMANENT_LINE)
 	_cancel.text = CANCEL_TEXT if open_choice else CLOSE_TEXT
 	_confirm.visible = open_choice
 	var picked_def := Data.catalog.find_doctrine(_selected)
-	_confirm.text = CONFIRM_TEXT % picked_def.display_name.to_upper() if picked_def != null else PICK_TEXT
+	_confirm.text = ((RESPEC_CONFIRM if respec else CONFIRM_TEXT) % picked_def.display_name.to_upper()) if picked_def != null else PICK_TEXT
 	_confirm.disabled = picked_def == null or _done
 	_confirm.accessibility_description = PERMANENT_LINE
 
@@ -242,7 +248,8 @@ func _on_confirm() -> void:
 	_confirm.disabled = true
 	Audio.play_sfx(&"click")
 	var id := _selected
-	if not Game.choose_doctrine(id):
+	var done := Game.respec_doctrine(id) if Doctrines.can_respec(Game.state, Data.catalog) else Game.choose_doctrine(id)
+	if not done:
 		_done = false
 		refresh()
 		return

@@ -27,7 +27,10 @@ static func update(state: GameState, catalog: Catalog, b: BalanceConfig) -> Chan
 	var rng := _rng(state)
 	state.rift_offer.clear()
 	var pool: Array[RiftModifierDef] = catalog.rift_modifiers.duplicate()
-	for _i: int in mini(OFFER_SIZE, pool.size()):
+	# One set of OFFER_SIZE, and one more for each Fork in the Rift: the first set is drawn first,
+	# so it is the set the rift would have had without the star.
+	var sets := 1 + Constellation.amount(state, catalog, StarNodeDef.Kind.RIFT_CHOICE)
+	for _i: int in mini(OFFER_SIZE * sets, pool.size() - pool.size() % OFFER_SIZE):
 		var at := rng.randi_range(0, pool.size() - 1)
 		state.rift_offer.append(pool[at].id)
 		pool.remove_at(at)
@@ -50,14 +53,20 @@ static func seconds_to_next(state: GameState) -> int:
 	return maxi(0, state.rift_next_at - state.active_seconds) if state.rift_open_until <= 0 else 0
 
 
+## How many sets of modifiers the open rift offers: one, or two with the Fork in the Rift star.
+static func choices(state: GameState) -> int:
+	return maxi(1, state.rift_offer.size() / OFFER_SIZE)
+
+
 ## The modifiers a rift of `tier` entered now would be fought under: the first on offer, and
-## the second from rift_second_modifier_tier.
-static func offered(state: GameState, catalog: Catalog, b: BalanceConfig, tier: int) -> Array[RiftModifierDef]:
+## the second from rift_second_modifier_tier. `choice` picks the set when there are two.
+static func offered(state: GameState, catalog: Catalog, b: BalanceConfig, tier: int, choice: int = 0) -> Array[RiftModifierDef]:
 	var out: Array[RiftModifierDef] = []
-	for index: int in state.rift_offer.size():
+	var from := clampi(choice, 0, maxi(0, choices(state) - 1)) * OFFER_SIZE
+	for index: int in mini(OFFER_SIZE, state.rift_offer.size() - from):
 		if index > 0 and tier < b.rift_second_modifier_tier:
 			break
-		var def := catalog.find_rift_modifier(state.rift_offer[index])
+		var def := catalog.find_rift_modifier(state.rift_offer[from + index])
 		if def != null:
 			out.append(def)
 	return out
@@ -74,10 +83,10 @@ static func can_enter(state: GameState, b: BalanceConfig, tier: int) -> bool:
 
 ## Enters the open rift at `tier`: the offer is used up, the next rift is scheduled, and the
 ## run comes back ready to tick. Null, changing nothing, when it cannot be entered.
-static func begin(state: GameState, catalog: Catalog, b: BalanceConfig, tier: int) -> RiftRun:
-	if not can_enter(state, b, tier):
+static func begin(state: GameState, catalog: Catalog, b: BalanceConfig, tier: int, choice: int = 0) -> RiftRun:
+	if not can_enter(state, b, tier) or choice < 0 or choice >= choices(state):
 		return null
-	var rules := offered(state, catalog, b, tier)
+	var rules := offered(state, catalog, b, tier, choice)
 	var seed_value := (SEED % [state.rng.base_seed, state.rift_count]).hash()
 	_close(state, b)
 	return RiftRun.new(b, catalog, state, tier, rules, seed_value)

@@ -45,8 +45,9 @@ static func plan(state: GameState, b: BalanceConfig, catalog: Catalog = null) ->
 	out.stat_pct_to = stat_pct(out.to_count, b)
 	out.xp_pct_from = xp_pct(out.from_count, b)
 	out.xp_pct_to = xp_pct(out.to_count, b)
-	out.pressure_pct_from = EnemyScaling.pressure_pct(out.from_count, b)
-	out.pressure_pct_to = EnemyScaling.pressure_pct(out.to_count, b)
+	var pressure := TranscendRules.pressure_ascensions(state, b)
+	out.pressure_pct_from = EnemyScaling.pressure_pct(pressure, b)
+	out.pressure_pct_to = EnemyScaling.pressure_pct(pressure + 1, b)
 	out.start_level = RiftPerks.run_start_level(state, catalog, b) if catalog != null else b.start_level
 	out.start_stage = RiftPerks.run_start_stage(state, catalog, b) if catalog != null else b.start_stage
 	out.units = state.roster.size()

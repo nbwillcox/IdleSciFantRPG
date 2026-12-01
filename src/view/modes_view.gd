@@ -21,6 +21,9 @@ const WINDOW_TEXT: String = "It closes after %s more of play."
 const INSIDE_TEXT: String = "IN THE RIFT: tier %d, %s, wave %d of %d"
 const TIER_TEXT: String = "TIER %d"
 const TIER_TIP: String = "Tiers unlock by clearing the one before. Each adds enemy power and Void Cores; from tier %d a rift is fought under two modifiers."
+const FORK_TEXT: String = "OTHER MODIFIERS"
+const FORK_TIP: String = "The Fork in the Rift star: this rift offers two sets of modifiers. Shows the other one."
+const FORK_LINE: String = "Fork in the Rift: set %d of %d."
 const ENTER_TEXT: String = "ENTER THE RIFT"
 const LEAVE_TEXT: String = "LEAVE THE RIFT"
 const LEAVE_TIP: String = "Walk out now and keep what the rift has paid so far."
@@ -92,6 +95,8 @@ var _claim: Button
 var _steps: VBoxContainer
 var _step_states: Array[Label] = []
 var _tier: int = 1
+var _choice: int = 0 ## Which set of modifiers to fight under, when the Fork in the Rift offers two.
+var _fork: Button
 var _shown_second: int = -1
 
 
@@ -132,6 +137,10 @@ func build() -> void:
 	body.add_child(_rule)
 	_tier_row = flow_box(Flow.STACK_NARROW, 8)
 	body.add_child(_tier_row)
+	_fork = _plain_button(FORK_TEXT, _on_fork, Palette.RIFT_AMBER)
+	_fork.name = "Fork"
+	_fork.tooltip_text = FORK_TIP
+	_tier_row.add_child(_fork)
 	_tier_down = _plain_button("LOWER", _step_tier.bind(-1))
 	_tier_row.add_child(_tier_down)
 	_tier_label = RiftStyle.text("", RiftStyle.CAPS, 22, RiftStyle.color(Palette.RIFT_TEXT))
@@ -268,6 +277,7 @@ func refresh() -> void:
 	var state := Game.state
 	if state != null:
 		_tier = RiftRules.max_tier(state, Data.balance)
+		_choice = 0
 	refresh_light()
 
 
@@ -295,9 +305,14 @@ func refresh_light() -> void:
 		_status.text = INSIDE_TEXT % [Game.rift.tier, _names(Game.rift.modifiers), Game.rift.wave, Game.rift.waves + 1]
 		_rule.text = _rules(Game.rift.modifiers)
 	elif open:
-		var rules := RiftRules.offered(state, Data.catalog, b, _tier)
+		var sets := RiftRules.choices(state)
+		_choice = clampi(_choice, 0, sets - 1)
+		_fork.visible = sets > 1
+		var rules := RiftRules.offered(state, Data.catalog, b, _tier, _choice)
 		_status.text = OPEN_TEXT % _names(rules)
 		_rule.text = "%s\n%s" % [_rules(rules), WINDOW_TEXT % clock_text(RiftRules.seconds_left(state))]
+		if sets > 1:
+			_rule.text = "%s\n%s" % [FORK_LINE % [_choice + 1, sets], _rule.text]
 		_tier_label.text = TIER_TEXT % _tier
 		_tier_label.tooltip_text = TIER_TIP % b.rift_second_modifier_tier
 		_tier_down.disabled = _tier <= 1
@@ -492,6 +507,23 @@ func _rules(rules: Array[RiftModifierDef]) -> String:
 	return "\n".join(lines)
 
 
+## The Fork in the Rift: shows the other set of modifiers, which ENTER then fights under.
+func _on_fork() -> void:
+	_choice += 1
+	if _choice >= RiftRules.choices(Game.state):
+		_choice = 0
+	Audio.play_sfx(&"click")
+	refresh_light()
+
+
+func fork_button() -> Button:
+	return _fork
+
+
+func rift_choice() -> int:
+	return _choice
+
+
 func _step_tier(by: int) -> void:
 	_tier += by
 	Audio.play_sfx(&"click")
@@ -500,7 +532,7 @@ func _step_tier(by: int) -> void:
 
 func _on_enter() -> void:
 	Audio.play_sfx(&"click")
-	if Game.enter_rift(_tier):
+	if Game.enter_rift(_tier, _choice):
 		close()
 	else:
 		refresh_light()

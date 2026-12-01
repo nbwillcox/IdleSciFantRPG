@@ -54,6 +54,12 @@ const STRIP_ICON_PX: int = 40
 ## then the front three with the middle one forward), the party below (front pair, back pair).
 const PORTRAIT_BOX: Vector2 = Vector2(700, 1144)
 const PORTRAIT_PARTY: Array[Vector2] = [Vector2(95, 590), Vector2(35, 860), Vector2(365, 590), Vector2(425, 860)]
+## With the Fifth Seat filled: three in the right column on the wide field, three in the lower row upright.
+const FIVE_HOME: Array[Vector2] = [Vector2(560, 130), Vector2(240, 257), Vector2(560, 385), Vector2(240, 513), Vector2(560, 640)]
+const PORTRAIT_FIVE: Array[Vector2] = [Vector2(95, 590), Vector2(-45, 860), Vector2(365, 590), Vector2(445, 860), Vector2(200, 860)]
+const FREE_HAND_LINE: String = "Free Hand: %s acts again."
+const TRANSCEND_LINE: String = "[b]Transcendence %d.[/b] Ascensions, shards and perks are given back to the rift. +%s Star Fragments: spend them in the Constellation (%s)."
+const TRANSCEND_SOLD_LINE: String = "Transcending sold %d piece%s of gear for %s gold; relics stay."
 const PORTRAIT_ENEMIES: Array[Vector2] = [Vector2(200, 300), Vector2(50, 0), Vector2(350, 0), Vector2(0, 250), Vector2(400, 250)]
 const PORTRAIT_BOSS: Vector2 = Vector2(200, 300)
 const SOUND_HINT_TEXT: String = "CLICK ANYWHERE TO TURN ON SOUND"
@@ -213,6 +219,8 @@ var _arcade_button: Button
 var _dock_glass: GlassPanel
 var _desktop_place: Dictionary[Control, PackedFloat32Array] = {}
 var _party_home: Array[Vector2] = []
+var _five_placed: bool = false ## Whether the slots stand in the five-unit formation.
+var _transcended: bool = false ## A transcendence was just reported: the sale that follows is its own.
 var _enemy_home: Array[Vector2] = []
 var _boss_slot: UnitSlotView
 var _log_open: bool = false
@@ -376,10 +384,29 @@ func _on_hotkey(action: StringName, event: InputEvent) -> void:
 	if action == Bindings.MANUAL:
 		_on_manual_pressed()
 		return
+	if action == Bindings.CONSTELLATION:
+		_open_constellation(event)
+		return
 	# A gamepad player gets key focus in the panel, as if they had pressed through the top bar.
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		UiNav.use_keys()
 	_press_hotkey(_hotkeys[action])
+
+
+## The Constellation's key. The Ascension chamber owns that panel, so it opens through it:
+## from the battle screen or from the chamber; pressed again, it closes.
+func _open_constellation(event: InputEvent) -> void:
+	var chamber: OverlayPanel = _ascension_panel
+	var panel: OverlayPanel = chamber.call("constellation_panel")
+	var top := UiNav.top_scope()
+	if top == panel:
+		panel.close()
+		return
+	if top != _menu_bar and top != _command_menu and top != chamber:
+		return
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		UiNav.use_keys()
+	panel.open()
 
 
 func _setup_hotkeys() -> void:
@@ -494,6 +521,8 @@ func _on_sim_event(ev: Dictionary) -> void:
 		BattleEvent.BATTLE_START:
 			var boss := BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS)
 			_clear_field()
+			if _five_placed != (Game.state.party.size() > Data.balance.party_size and not Game.in_season):
+				_place_slots(Layout.upright()) # The Fifth Seat was filled or emptied: the squad stands differently.
 			_boss_intro_pending = boss
 			if not boss:
 				_boss_card.dismiss()
@@ -693,9 +722,19 @@ func _on_sim_event(ev: Dictionary) -> void:
 				_log.push_line("%s unlocked: turn it on in Gear to sell junk and spare artifacts as they drop." % UiFormat.colored("Auto-sell", Palette.color(Palette.CYAN)))
 			if value == Data.balance.keep_artifacts_ascensions:
 				_log.push_line("%s unlocked: from now on, ascending keeps worn artifacts and sells the bag's artifacts and junk." % UiFormat.colored("Artifact keeping", Palette.color(Palette.CYAN)))
+		BattleEvent.TRANSCEND:
+			Layout.haptic(Layout.HAPTIC_STRONG)
+			_transcended = true
+			_log.push_line(TRANSCEND_LINE % [value, UiFormat.short_text(src), Bindings.label(Bindings.CONSTELLATION)])
+		BattleEvent.READY:
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_FREE):
+				_log.push_line(FREE_HAND_LINE % _name(src))
 		BattleEvent.SELL:
 			var gold := UiFormat.colored(UiFormat.short_text(value), Palette.color(Palette.AMBER))
-			if BattleEvent.has_flag(ev, BattleEvent.FLAG_ASCEND):
+			if BattleEvent.has_flag(ev, BattleEvent.FLAG_ASCEND) and _transcended:
+				_transcended = false
+				_log.push_line(TRANSCEND_SOLD_LINE % [src, "" if src == 1 else "s", gold])
+			elif BattleEvent.has_flag(ev, BattleEvent.FLAG_ASCEND):
 				_log.push_line("Ascending sold %d bag piece%s for %s gold; worn artifacts stay on." % [src, "" if src == 1 else "s", gold])
 			else:
 				var what := ("artifact%s" if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT) else "junk piece%s") % ("" if src == 1 else "s")
@@ -1692,8 +1731,20 @@ func _boss_position() -> Vector2:
 ## Puts every slot where the current formation wants it (a boss stays on its spot).
 func _place_slots(narrow: bool) -> void:
 	var origin := FIELD_SIZE * 0.5 - PORTRAIT_BOX * 0.5
+	var five := Game.state != null and Game.state.party.size() > Data.balance.party_size and not Game.in_season
+	_five_placed = five
 	for i: int in _party_slots.size():
-		_party_slots[i].position = origin + PORTRAIT_PARTY[i] if narrow and i < PORTRAIT_PARTY.size() else _party_home[i]
+		if five:
+			_party_slots[i].position = origin + PORTRAIT_FIVE[i] if narrow else FIVE_HOME[i]
+		else:
+			# With four fighting, the empty fifth slot lies on the fourth's mark, under it.
+			var mark := mini(i, Data.balance.party_size - 1)
+			_party_slots[i].position = origin + PORTRAIT_PARTY[mark] if narrow else _party_home[mark]
+		_slot_home[_party_slots[i]] = _party_slots[i].position
+	if _party_slots.size() > Data.balance.party_size:
+		var extra := _party_slots[Data.balance.party_size]
+		# Last in the tree when it is used, first when it is not: an empty slot never takes the pointer.
+		extra.get_parent().move_child(extra, -1 if five else 0)
 	for i: int in _enemy_slots.size():
 		var home := origin + PORTRAIT_ENEMIES[i] if narrow and i < PORTRAIT_ENEMIES.size() else _enemy_home[i]
 		_slot_home[_enemy_slots[i]] = home

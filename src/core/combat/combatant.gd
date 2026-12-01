@@ -1,7 +1,8 @@
 class_name Combatant
 extends RefCounted
 ## One fighter inside a Battle. Built from a Unit or an EnemyDef; discarded after the battle.
-## id indexes the ATB snapshot: party ids are 0..party_size-1, enemy ids follow.
+## id indexes the ATB snapshot: party ids are 0..party_size-1, enemy ids follow, and a fifth
+## party fighter (the Fifth Seat) comes after those (CombatantFactory.party_id).
 
 var id: int = 0
 var side: DefEnums.Side = DefEnums.Side.PARTY

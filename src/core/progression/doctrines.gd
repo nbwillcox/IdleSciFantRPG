@@ -1,7 +1,8 @@
 class_name Doctrines
 extends RefCounted
 ## Doctrines (ARCHITECTURE.md section 8): from doctrine_unlock_ascensions a save may choose one
-## doctrine, once. The choice is permanent: it survives every ascension and cannot be changed.
+## doctrine, once. The choice is permanent: it survives every ascension and cannot be changed,
+## except by the Constellation's Second Thought star: one change per transcendence (respec).
 ## A doctrine changes how the whole squad fights (its effects reach every active unit), where
 ## the ascension bonuses, perks, and upgrades only raise numbers. Those all stay as they are.
 
@@ -25,6 +26,22 @@ static func choose(state: GameState, id: StringName, catalog: Catalog, b: Balanc
 	if not can_choose(state, id, catalog, b):
 		return false
 	state.doctrine = id
+	return true
+
+
+## Whether the doctrine may be chosen again: the Second Thought star, a doctrine already
+## chosen, and the one change of this transcendence not yet used.
+static func can_respec(state: GameState, catalog: Catalog) -> bool:
+	return state.doctrine != &"" and not state.doctrine_respec_used and Constellation.has(state, catalog, StarNodeDef.Kind.DOCTRINE_RESPEC)
+
+
+## Changes the doctrine to `id` (a different, real one) and uses up this transcendence's change.
+## Returns false, changing nothing, when it may not be.
+static func respec(state: GameState, id: StringName, catalog: Catalog) -> bool:
+	if not can_respec(state, catalog) or id == state.doctrine or catalog.find_doctrine(id) == null:
+		return false
+	state.doctrine = id
+	state.doctrine_respec_used = true
 	return true
 
 

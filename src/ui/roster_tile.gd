@@ -88,7 +88,7 @@ func show_unit(state: GameState, roster_index: int, catalog: Catalog, b: Balance
 	var reason := ""
 	if _active and state.party.size() <= 1:
 		reason = LAST_REASON
-	elif not _active and state.party.size() >= b.party_size:
+	elif not _active and state.party.size() >= Constellation.party_cap(state, Data.catalog, b):
 		reason = FULL_REASON
 	_party.disabled = not reason.is_empty()
 	var action := "Press to move to reserve." if _active else "Press to add to the active party."

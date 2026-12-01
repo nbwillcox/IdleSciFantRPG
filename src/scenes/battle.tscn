@@ -111,6 +111,13 @@ offset_top = 640.0
 offset_right = 540.0
 offset_bottom = 896.0
 
+[node name="Slot4" parent="Field/Party" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 640.0
+offset_right = 860.0
+offset_bottom = 896.0
+
 [node name="Enemies" type="Control" parent="Field"]
 layout_mode = 1
 anchors_preset = 15

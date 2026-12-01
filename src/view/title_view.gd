@@ -19,6 +19,7 @@ const GAME_KICKER: String = "IDLE"
 const GAME_TITLE: String = "SCIFI RPG"
 const GAME_TAGLINE: String = "AN ENDLESS RIFT ROGUELITE"
 const SEASON_BADGE_TEXT: String = "  ·  %d season badge%s"
+const TRANSCEND_TEXT: String = "  ·  Transcendence %d"
 const FOOTER: String = "v%s  ·  ALL RIGHTS RESERVED"
 const FOOTER_MARGIN: int = 36
 const MENU_LEFT: float = 132.0
@@ -348,6 +349,10 @@ func _refresh_menu() -> void:
 		_continue_detail.text = "Stage %d  ·  Level %d  ·  %d operative%s%s" % [
 			int(data.get("stage", 1)), int(data.get("level", 1)), roster.size(), "" if roster.size() == 1 else "s",
 			("  ·  Ascension %d" % int(data["ascensions"])) if int(data.get("ascensions", 0)) > 0 else ""]
+		# A save that has transcended says so: its ascension count started again.
+		var transcend: Dictionary = data.get("transcend", {}) if data.get("transcend") is Dictionary else {}
+		if int(transcend.get("count", 0)) > 0:
+			_continue_detail.text += TRANSCEND_TEXT % int(transcend["count"])
 		# Season badges (one per week whose top threshold the save reached) show beside the run.
 		var season: Dictionary = data.get("season", {}) if data.get("season") is Dictionary else {}
 		var badges := int(season.get("badges", 0))

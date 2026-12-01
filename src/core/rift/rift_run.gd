@@ -116,6 +116,7 @@ func _start_battle() -> void:
 		MythicRules.apply_relics(fighters[slot], state.roster[state.party[slot]], catalog)
 	battle = Battle.new(wave_stage, fighters, enemies, _rift_rng, balance, catalog)
 	battle.ascensions = asc
+	battle.free_commands = Constellation.amount(state, catalog, StarNodeDef.Kind.FREE_COMMAND)
 	battle.mods = _mods
 	battle.is_boss = boss
 	if boss: # The rift's boss stands on an ordinary stage number: say what it is, and bar the way out.
