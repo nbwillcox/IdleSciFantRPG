@@ -638,6 +638,40 @@ func gain_mastery(seconds: int) -> void:
 		SaveService.save_now()
 
 
+## Salvages one bag piece into materials (ForgeRules.salvage_one) and saves at once. Returns
+## the answer; anything but DONE changed nothing.
+func salvage_one(uid: int, confirmed: bool = false) -> ForgeRules.Salvage:
+	var answer := ForgeRules.check_salvage(state, uid, confirmed)
+	if answer != ForgeRules.Salvage.DONE:
+		return answer
+	var gain := ForgeRules.salvage_one(state, uid, Data.balance, confirmed)
+	Events.gear_salvaged.emit(1, gain)
+	Events.state_changed.emit()
+	SaveService.save_now()
+	return answer
+
+
+## Salvages every junk piece in the bag (never a protected one) and saves at once. Returns the
+## number of pieces.
+func salvage_junk() -> int:
+	var done := ForgeRules.salvage_junk(state, Data.catalog, Data.balance)
+	if done[0] > 0:
+		Events.gear_salvaged.emit(done[0], PackedInt32Array([done[1], done[2], done[3]]))
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return done[0]
+
+
+## One forge action on one piece (ForgeRules.apply: checked again, paid once) and a save.
+func forge(uid: int, action: ForgeRules.Action, lock: int = ForgeRules.NO_LOCK) -> ForgeRules.Result:
+	var result := ForgeRules.apply(state, uid, action, lock, Data.catalog, Data.balance)
+	if result == ForgeRules.Result.OK:
+		Events.gear_forged.emit(uid, int(action))
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return result
+
+
 ## Moves the main save's expeditions on by `seconds` of active play (ExpeditionRules.advance;
 ## ActivePlay calls this with the whole seconds its clock handed out, so they stand still while
 ## the player is away). They are the main save's also while a season run is in play.

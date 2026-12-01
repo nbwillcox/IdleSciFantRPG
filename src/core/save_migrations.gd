@@ -49,8 +49,10 @@ extends RefCounted
 ##    starts every unit at mastery 0.
 ## 16 Expeditions: "expeditions" (those out, and how many have left) and "materials" (three
 ##    counts). An older save has none of either.
+## 17 The Forge: a gear piece may carry "rerolls" and "tier_ups" (only when above 0). No older
+##    piece has been forged, so nothing is added.
 
-const CURRENT: int = 16
+const CURRENT: int = 17
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -105,6 +107,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_15(out)
 			15:
 				_to_16(out)
+			16:
+				pass # Version 17 adds optional keys on gear pieces only.
 		version += 1
 		out["version"] = version
 	return out

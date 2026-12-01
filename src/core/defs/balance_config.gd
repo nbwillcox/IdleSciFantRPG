@@ -322,6 +322,16 @@ extends Resource
 @export var expedition_fail_pct: int = 0 ## What a failure keeps of the materials, gold and XP (it brings no supplies).
 @export var expedition_swing_min_pct: int = 100 ## Each material amount lands between this
 @export var expedition_swing_max_pct: int = 100 ## and this percent of its figure.
+## Salvage and the Forge (ForgeRules).
+@export var salvage_amounts: PackedInt32Array = PackedInt32Array() ## Materials a salvaged piece yields, by rarity tier (index 0 = tier 1), in its tier's grade.
+@export var forge_reroll_materials: int = 0 ## A reroll: this many of the piece's grade, times (1 + its rerolls)...
+@export var forge_reroll_gold_pct: int = 0 ## ...and this percent of its sale value in gold, times the same.
+@export var forge_lock_cores: int = 0 ## Void Cores to hold one bonus stat through a reroll.
+@export var forge_tier_materials: PackedInt32Array = PackedInt32Array() ## A tier-up from tier n (index n - 1): this many of the new tier's grade.
+@export var forge_tier_gold_pct: int = 0 ## And this percent of the piece's sale value in gold.
+@export var forge_tier_ups: int = 0 ## How often one piece's tier can be raised.
+@export var forge_effect_cores: int = 0 ## An artifact effect reroll: Void Cores, times (1 + its rerolls)...
+@export var forge_effect_materials: int = 0 ## ...and this many of the top grade, times the same.
 
 ## Returns a list of problems; empty means the config is usable.
 func validate() -> PackedStringArray:
@@ -471,6 +481,9 @@ func validate() -> PackedStringArray:
 		problems.append("mastery_hp_pct and mastery_damage_pct must be >= 0")
 	if mastery_skill_level < 1 or mastery_skill_level > maxi(1, mastery_xp.size()):
 		problems.append("mastery_skill_level must be a mastery level")
+	if salvage_amounts.is_empty() or forge_tier_materials.is_empty() or forge_reroll_materials < 0 or forge_reroll_gold_pct < 0 \
+			or forge_lock_cores < 0 or forge_tier_gold_pct < 0 or forge_tier_ups < 0 or forge_effect_cores < 0 or forge_effect_materials < 0:
+		problems.append("salvage_amounts and forge_tier_materials need entries, and no forge price may be negative")
 	if expedition_slots < 1 or expedition_level_step < 1:
 		problems.append("expedition_slots and expedition_level_step must be >= 1")
 	if expedition_fail_pct < 0 or expedition_fail_pct > 100 or expedition_swing_min_pct < 1 or expedition_swing_max_pct < expedition_swing_min_pct:

@@ -21,6 +21,10 @@ var effect: StringName = &""
 ## sold by a junk sale, auto-sell, or the artifact sale, never thrown out of a full bag, and a
 ## manual sale of it asks again first (Selling).
 var protected: bool = false
+## What the Forge has done to this piece (ForgeRules): how often its bonus stats or its effect
+## were rolled again (the price rises with it), and how often its tier was raised.
+var rerolls: int = 0
+var tier_ups: int = 0
 
 
 ## Whether this piece is an artifact: the flag it rolled with (its rarity's special effect),
@@ -52,6 +56,10 @@ func to_dict() -> Dictionary:
 		d["effect"] = String(effect)
 	if protected:
 		d["protected"] = true
+	if rerolls > 0:
+		d["rerolls"] = rerolls
+	if tier_ups > 0:
+		d["tier_ups"] = tier_ups
 	return d
 
 
@@ -71,6 +79,8 @@ static func from_dict(d: Dictionary) -> GearItem:
 	item.relic = bool(d.get("relic", false))
 	item.effect = StringName(str(d.get("effect", "")))
 	item.protected = bool(d.get("protected", false))
+	item.rerolls = maxi(0, int(d.get("rerolls", 0)))
+	item.tier_ups = maxi(0, int(d.get("tier_ups", 0)))
 	return item
 
 
