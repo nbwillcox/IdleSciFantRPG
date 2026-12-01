@@ -18,6 +18,7 @@ extends Resource
 @export var rift_track: RiftTrackDef ## The Void Core reward track.
 @export var constellation: ConstellationDef ## The stars Star Fragments buy (Constellation).
 @export var consumables: Array[ConsumableDef] = [] ## Supplies (Supplies), in the order the Supplies panel lists them.
+@export var expeditions: Array[ExpeditionDef] = [] ## Where reserve units can be sent (ExpeditionRules), in screen order.
 @export var doctrines: Array[DoctrineDef] = [] ## The permanent choice (Doctrines); one may be chosen per save.
 @export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
 @export var ascension_lore: PackedStringArray = PackedStringArray() ## Line n-1 shows before ascension n; the last repeats.
@@ -50,6 +51,20 @@ func find_achievement(id: StringName) -> AchievementDef:
 
 func find_rift_modifier(id: StringName) -> RiftModifierDef:
 	for def: RiftModifierDef in rift_modifiers:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_expedition(id: StringName) -> ExpeditionDef:
+	for def: ExpeditionDef in expeditions:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_environment(id: StringName) -> EnvironmentDef:
+	for def: EnvironmentDef in environments:
 		if def.id == id:
 			return def
 	return null
@@ -244,6 +259,14 @@ func validate() -> PackedStringArray:
 			last_cores = step.cores
 	if constellation != null:
 		problems.append_array(constellation.problems())
+	var expedition_ids := {}
+	for def: ExpeditionDef in expeditions:
+		if def == null or not def.is_valid() or expedition_ids.has(def.id):
+			problems.append("expedition %s needs a unique id, a name, minutes, a chance, and three material amounts" % (def.id if def != null else &""))
+			continue
+		expedition_ids[def.id] = true
+		if find_environment(def.environment) == null:
+			problems.append("expedition %s is set in unknown environment %s" % [def.id, def.environment])
 	var consumable_ids := {}
 	for def: ConsumableDef in consumables:
 		if def == null or not def.is_valid() or consumable_ids.has(def.id):

@@ -19,6 +19,7 @@ enum Kind {
 	RIFT_CHOICE, ## Keystone: a rift offers `amount` more sets of modifiers to choose from.
 	CRIT_CHAIN, ## Keystone: critical hits jump to one more enemy for `amount` % of the hit.
 	HIT_BLEED, ## Keystone: every hit applies Bleed for `amount` % of the hit.
+	EXPEDITION_SLOT, ## `amount` more expeditions may be out at once (ExpeditionRules).
 }
 
 @export var id: StringName = &""

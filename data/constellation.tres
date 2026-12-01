@@ -543,6 +543,18 @@ requires = &"o_void_tithe_2"
 keystone = true
 at = Vector2(0.5, 0.1)
 
+[sub_resource type="Resource" id="o_outriders"]
+script = ExtResource("2_star")
+id = &"o_outriders"
+display_name = "Outriders"
+realm = 4
+kind = 21
+amount = 1
+cost = 4
+requires = &"o_prospector"
+keystone = false
+at = Vector2(0.5, 0.72)
+
 [resource]
 script = ExtResource("1_all")
-nodes = Array[ExtResource("2_star")]([SubResource("v_bulwark_1"), SubResource("v_bulwark_2"), SubResource("v_aegis_1"), SubResource("v_bulwark_3"), SubResource("v_sidestep"), SubResource("v_aegis_2"), SubResource("v_bulwark_4"), SubResource("v_unbroken"), SubResource("v_fifth_seat"), SubResource("t_quickening_1"), SubResource("t_quickening_2"), SubResource("t_running_start_1"), SubResource("t_quickening_3"), SubResource("t_slipstream"), SubResource("t_running_start_2"), SubResource("t_quickening_4"), SubResource("t_running_start_3"), SubResource("t_free_hand"), SubResource("f_keen_edge_1"), SubResource("f_keen_edge_2"), SubResource("f_deep_cut_1"), SubResource("f_keen_edge_3"), SubResource("f_fork"), SubResource("f_deep_cut_2"), SubResource("f_keen_edge_4"), SubResource("f_deep_cut_3"), SubResource("f_shatter"), SubResource("h_serrated_1"), SubResource("h_serrated_2"), SubResource("h_bloodletting_1"), SubResource("h_serrated_3"), SubResource("h_serrated_5"), SubResource("h_bloodletting_2"), SubResource("h_serrated_4"), SubResource("h_bloodletting_3"), SubResource("h_open_veins"), SubResource("o_prospector"), SubResource("o_scholar"), SubResource("o_fortune"), SubResource("o_void_tithe_1"), SubResource("o_second_thought"), SubResource("o_long_watch_1"), SubResource("o_void_tithe_2"), SubResource("o_long_watch_2"), SubResource("o_head_start")])
+nodes = Array[ExtResource("2_star")]([SubResource("v_bulwark_1"), SubResource("v_bulwark_2"), SubResource("v_aegis_1"), SubResource("v_bulwark_3"), SubResource("v_sidestep"), SubResource("v_aegis_2"), SubResource("v_bulwark_4"), SubResource("v_unbroken"), SubResource("v_fifth_seat"), SubResource("t_quickening_1"), SubResource("t_quickening_2"), SubResource("t_running_start_1"), SubResource("t_quickening_3"), SubResource("t_slipstream"), SubResource("t_running_start_2"), SubResource("t_quickening_4"), SubResource("t_running_start_3"), SubResource("t_free_hand"), SubResource("f_keen_edge_1"), SubResource("f_keen_edge_2"), SubResource("f_deep_cut_1"), SubResource("f_keen_edge_3"), SubResource("f_fork"), SubResource("f_deep_cut_2"), SubResource("f_keen_edge_4"), SubResource("f_deep_cut_3"), SubResource("f_shatter"), SubResource("h_serrated_1"), SubResource("h_serrated_2"), SubResource("h_bloodletting_1"), SubResource("h_serrated_3"), SubResource("h_serrated_5"), SubResource("h_bloodletting_2"), SubResource("h_serrated_4"), SubResource("h_bloodletting_3"), SubResource("h_open_veins"), SubResource("o_prospector"), SubResource("o_scholar"), SubResource("o_fortune"), SubResource("o_void_tithe_1"), SubResource("o_second_thought"), SubResource("o_long_watch_1"), SubResource("o_void_tithe_2"), SubResource("o_long_watch_2"), SubResource("o_head_start"), SubResource("o_outriders")])

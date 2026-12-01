@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="1_expedition"]
+
+[resource]
+script = ExtResource("1_expedition")
+id = &"canyon_deep_dig"
+display_name = "Canyon Deep Dig"
+environment = &"clockwork_canyon"
+minutes = 60
+success_pct = 60
+materials = PackedInt32Array(24, 6, 1)
+supplies = 1
+gold_kills = 150
+xp_victories = 0
+flavor_text = "Below the last gantry the old machines are still wound. Bring back what stops ticking."

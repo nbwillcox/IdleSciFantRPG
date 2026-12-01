@@ -100,7 +100,7 @@ func command(unit_id: int, kind: Battle.Command, target_id: int = BattleEvent.NO
 func _swap(unit_id: int, roster_index: int) -> Battle.Refusal:
 	var slot := CombatantFactory.party_slot(unit_id, balance)
 	if slot < 0 or slot >= state.party.size() or roster_index < 0 or roster_index >= state.roster.size() \
-			or state.party.has(roster_index):
+			or state.party.has(roster_index) or ExpeditionRules.is_out(state, state.roster[roster_index].def_id):
 		return Battle.Refusal.BAD_TARGET
 	var unit := state.roster[roster_index]
 	var fresh := CombatantFactory.from_unit(slot, unit, catalog.find_unit(unit.def_id), state.ascension.count, balance,

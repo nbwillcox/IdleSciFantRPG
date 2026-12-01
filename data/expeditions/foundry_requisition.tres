@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="1_expedition"]
+
+[resource]
+script = ExtResource("1_expedition")
+id = &"foundry_requisition"
+display_name = "Foundry Requisition"
+environment = &"orbital_foundry"
+minutes = 30
+success_pct = 70
+materials = PackedInt32Array(14, 2, 0)
+supplies = 0
+gold_kills = 60
+xp_victories = 0
+flavor_text = "The orbital lines still run. Nobody is counting what comes off them."

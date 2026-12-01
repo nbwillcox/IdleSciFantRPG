@@ -53,8 +53,9 @@ static func hire(state: GameState, def_id: StringName, catalog: Catalog, b: Bala
 	return Result.OK
 
 
-## Adds or removes a roster unit from the active party. At least one unit stays active, and
-## never more than Constellation.party_cap (party_size without a catalog).
+## Adds or removes a roster unit from the active party. At least one unit stays active, never
+## more than Constellation.party_cap (party_size without a catalog), and never a unit that is
+## out on an expedition.
 static func set_active(state: GameState, roster_index: int, active: bool, b: BalanceConfig, catalog: Catalog = null) -> bool:
 	if roster_index < 0 or roster_index >= state.roster.size():
 		return false
@@ -62,6 +63,8 @@ static func set_active(state: GameState, roster_index: int, active: bool, b: Bal
 	if active:
 		if slot >= 0 or state.party.size() >= Constellation.party_cap(state, catalog, b):
 			return false
+		if ExpeditionRules.is_out(state, state.roster[roster_index].def_id):
+			return false # Out on an expedition: it cannot be fielded until it is claimed or recalled.
 		state.party.append(roster_index)
 		return true
 	if slot < 0 or state.party.size() <= 1:

@@ -175,4 +175,6 @@ static func effect_text(def: StarNodeDef, b: BalanceConfig) -> String:
 			return "Critical hits jump to one more enemy for %d%% of the hit." % def.amount
 		StarNodeDef.Kind.HIT_BLEED:
 			return "Every hit applies Bleed for %d%% of the hit." % def.amount
+		StarNodeDef.Kind.EXPEDITION_SLOT:
+			return "%d more expedition%s may be out at once." % [def.amount, "" if def.amount == 1 else "s"]
 	return ""

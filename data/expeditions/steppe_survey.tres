@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="1_expedition"]
+
+[resource]
+script = ExtResource("1_expedition")
+id = &"steppe_survey"
+display_name = "Steppe Survey"
+environment = &"crystal_steppe"
+minutes = 30
+success_pct = 75
+materials = PackedInt32Array(8, 1, 0)
+supplies = 1
+gold_kills = 0
+xp_victories = 30
+flavor_text = "Walk the crystal fields and chart what sings. Good practice, and the rations keep."

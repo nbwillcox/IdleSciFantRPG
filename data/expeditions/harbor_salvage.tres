@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="1_expedition"]
+
+[resource]
+script = ExtResource("1_expedition")
+id = &"harbor_salvage"
+display_name = "Harbor Salvage Run"
+environment = &"neon_harbor"
+minutes = 15
+success_pct = 80
+materials = PackedInt32Array(6, 0, 0)
+supplies = 0
+gold_kills = 40
+xp_victories = 0
+flavor_text = "Pick the wrecks along the neon docks before the tide of drones comes back."

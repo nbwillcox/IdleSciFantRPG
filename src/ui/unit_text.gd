@@ -7,7 +7,7 @@ const MASTERY_TITLE: String = "MASTERY %d"
 const AWAKENED_TITLE: String = "AWAKENED"
 const NEXT_SKILL: String = "Next: %s at mastery %d"
 const NEXT_AWAKEN: String = "Next: awakens at mastery %d (%s)"
-const AWAKENED_WITH: String = "Awakened: %s"
+const AWAKENED_WITH: String = "Passive: %s"
 const SEASON_REST: String = "Mastery rests during a season run; the squad still earns it."
 const MASTERY_HOW: String = "Earned in the active squad while you play; kept through ascension and transcendence."
 

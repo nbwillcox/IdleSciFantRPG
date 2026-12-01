@@ -102,6 +102,11 @@ var mythic_seen: Array[StringName] = [] ## Mythics that have broken into a battl
 ## Unit mastery (MasteryRules): seconds of active play in the squad, by unit id. The unit's, not
 ## the run's: an ascension and a transcendence leave it alone.
 var mastery: Dictionary[StringName, int] = {}
+## Crafting materials by grade (Materials), and the expeditions that are out or back and
+## unclaimed (ExpeditionRules: one Dictionary each) with how many have ever left.
+var materials: PackedInt32Array = PackedInt32Array([0, 0, 0])
+var expeditions: Array[Dictionary] = []
+var expedition_count: int = 0
 var achievements: Dictionary[StringName, int] = {}
 var journal_effects: Dictionary[StringName, int] = {}
 
@@ -164,6 +169,7 @@ func to_dict() -> Dictionary:
 		"mythic_kills": _counts(mythic_kills), "mythic_fastest": _counts(mythic_fastest), # The stage run's: they move while away.
 		"mythic_seen": _names_list(mythic_seen),
 		"mastery": {"xp": _counts(mastery)},
+		"materials": Array(materials), "expeditions": {"out": expeditions.duplicate(true), "count": expedition_count},
 		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
 			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
 	}
@@ -302,6 +308,20 @@ static func from_dict(d: Dictionary) -> GameState:
 	state.mythic_seen = _to_names(d.get("mythic_seen"))
 	var mastery_saved: Dictionary = d.get("mastery", {}) if d.get("mastery") is Dictionary else {}
 	_read_counts(state.mastery, mastery_saved.get("xp"))
+	var stock: Array = d.get("materials", []) if d.get("materials") is Array else []
+	for grade: int in mini(stock.size(), Materials.GRADES):
+		state.materials[grade] = maxi(0, int(stock[grade]))
+	var trips: Dictionary = d.get("expeditions", {}) if d.get("expeditions") is Dictionary else {}
+	state.expedition_count = maxi(0, int(trips.get("count", 0)))
+	var away: Array = trips.get("out", []) if trips.get("out") is Array else []
+	for entry: Variant in away:
+		if entry is Dictionary and (entry as Dictionary).has(ExpeditionRules.KEY_DEST) and (entry as Dictionary).has(ExpeditionRules.KEY_UNIT):
+			var trip: Dictionary = {}
+			for key: String in [ExpeditionRules.KEY_DEST, ExpeditionRules.KEY_UNIT]:
+				trip[key] = str(entry[key])
+			for key: String in [ExpeditionRules.KEY_LEFT, ExpeditionRules.KEY_TOTAL, ExpeditionRules.KEY_N, ExpeditionRules.KEY_CHANCE, ExpeditionRules.KEY_REWARD, ExpeditionRules.KEY_STAGE]:
+				trip[key] = maxi(0, int((entry as Dictionary).get(key, 0)))
+			state.expeditions.append(trip)
 	return state
 
 

@@ -69,6 +69,8 @@ const AWAKEN_ARG: String = "--awaken=" ## Dev: every relic the run holds is at t
 const ECHOES_ARG: String = "--echoes=" ## Dev: Mythic Echoes on hand.
 const CORES_ARG: String = "--cores=" ## Dev: Void Cores on hand.
 const MASTERY_ARG: String = "--mastery=" ## Dev: every unit is at this mastery level.
+const MATERIALS_ARG: String = "--materials=" ## Dev: this many of every crafting material.
+const EXPEDITIONS_ARG: String = "--expeditions=" ## Dev: the first N reserve units are out, to the first N destinations; "back" as the count's suffix (2back) has them returned.
 const MYTHIC_KILLS_ARG: String = "--mythic-kills=" ## Dev: the first N mythics of the roster have this many kills (N:kills, e.g. 1:3).
 ## A hold_through() wait ends once it is within this of the intermission still to run.
 const COVER_SLACK_S: float = 0.02
@@ -634,6 +636,50 @@ func gain_mastery(seconds: int) -> void:
 	if not rose.is_empty():
 		Events.state_changed.emit()
 		SaveService.save_now()
+
+
+## Moves the main save's expeditions on by `seconds` of active play (ExpeditionRules.advance;
+## ActivePlay calls this with the whole seconds its clock handed out, so they stand still while
+## the player is away). They are the main save's also while a season run is in play.
+func advance_expeditions(seconds: int) -> void:
+	if state == null or loop == null or seconds <= 0:
+		return
+	var main := main_state()
+	var back := ExpeditionRules.advance(main, seconds)
+	for index: int in back:
+		var trip := main.expeditions[index]
+		Events.expedition_returned.emit(StringName(str(trip[ExpeditionRules.KEY_DEST])), StringName(str(trip[ExpeditionRules.KEY_UNIT])))
+	if not back.is_empty():
+		Events.state_changed.emit()
+		SaveService.save_now()
+
+
+## Sends a reserve unit of the main save on an expedition and saves at once.
+func send_expedition(dest_id: StringName, roster_index: int) -> ExpeditionRules.Result:
+	var result := ExpeditionRules.send(main_state(), dest_id, roster_index, Data.catalog, Data.balance)
+	if result == ExpeditionRules.Result.OK:
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return result
+
+
+## Pays out expedition `index` (null unless it is back) and saves at once.
+func claim_expedition(index: int) -> ExpeditionRules.Outcome:
+	var outcome := ExpeditionRules.claim(main_state(), index, Data.catalog, Data.balance)
+	if outcome != null:
+		Events.expedition_claimed.emit(outcome.dest, outcome.unit, outcome.success)
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return outcome
+
+
+## Calls expedition `index` home with nothing and saves at once.
+func recall_expedition(index: int) -> ExpeditionRules.Result:
+	var result := ExpeditionRules.recall(main_state(), index)
+	if result == ExpeditionRules.Result.OK:
+		Events.state_changed.emit()
+		SaveService.save_now()
+	return result
 
 
 ## Awakens a relic one tier (MythicRules.awaken checks the price again and spends it once) and
@@ -1424,6 +1470,21 @@ func _set_dev_mythics() -> void:
 	if mastery > 0:
 		for def: UnitDef in Data.catalog.units:
 			state.mastery[def.id] = MasteryRules.xp_for(mastery, Data.balance)
+	for grade: int in Materials.GRADES:
+		Materials.add(state, grade, _arg_int(MATERIALS_ARG, 0))
+	var trips := dev_arg(EXPEDITIONS_ARG)
+	if trips != "":
+		for env: EnvironmentDef in Data.catalog.environments:
+			if not state.unlocked_envs.has(env.id):
+				state.unlocked_envs.append(env.id) # Every destination is open for the capture.
+		var sent: int = 0
+		for index: int in state.roster.size():
+			if sent >= trips.to_int() or sent >= Data.catalog.expeditions.size():
+				break
+			if ExpeditionRules.send(state, Data.catalog.expeditions[sent].id, index, Data.catalog, Data.balance) == ExpeditionRules.Result.OK:
+				sent += 1
+		if trips.ends_with("back"):
+			ExpeditionRules.advance(state, 1 << 30)
 	var roster := Data.catalog.mythic_roster
 	if roster == null:
 		return

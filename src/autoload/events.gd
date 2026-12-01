@@ -42,6 +42,8 @@ signal rift_changed() ## A rift opened, closed, was entered, or ended.
 signal supply_found(id: StringName) ## A boss beaten during active play left a consumable.
 signal echoes_found(mythic_id: StringName, count: int) ## A repeat mythic kill during active play left Mythic Echoes.
 signal relic_awakened(relic_id: StringName, tier: int)
+signal expedition_returned(dest_id: StringName, unit_id: StringName) ## An expedition's time is up; it waits to be claimed.
+signal expedition_claimed(dest_id: StringName, unit_id: StringName, success: bool)
 signal mastery_reached(unit_id: StringName, level: int) ## A fielded unit reached a new mastery level during active play.
 
 ## A keyboard or controller binding changed (Bindings); hotkey hints re-read their labels.

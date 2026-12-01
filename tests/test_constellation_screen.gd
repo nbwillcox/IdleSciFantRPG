@@ -90,7 +90,7 @@ func test_the_chamber_opens_the_constellation_and_a_star_is_bought() -> void:
 	check_eq(panel.fragments_text(), "0 STAR FRAGMENTS", "no fragments yet")
 	check(not panel.transcend_button().disabled and panel.reason_text().begins_with("Ready: pays"), "and it may transcend (%s)" % panel.reason_text())
 	for realm: int in StarNodeDef.Realm.size():
-		check(panel.tab(realm).text.begins_with(Constellation.realm_name(realm).to_upper()) and panel.tab(realm).text.ends_with("0/9"), "tab %d names its realm and its stars (%s)" % [realm, panel.tab(realm).text])
+		check(panel.tab(realm).text.begins_with(Constellation.realm_name(realm).to_upper()) and panel.tab(realm).text.ends_with("0/%d" % catalog.constellation.of_realm(realm).size()), "tab %d names its realm and its stars (%s)" % [realm, panel.tab(realm).text])
 		var words := panel.tab(realm).get_theme_font(&"font").get_string_size(panel.tab(realm).text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, panel.tab(realm).get_theme_font_size(&"font_size")).x
 		check(panel.tab(realm).size.x >= words, "tab %d is wide enough for its words (%d of %d px)" % [realm, int(panel.tab(realm).size.x), int(words)])
 	check_eq(panel.star_map().buttons().size(), 9, "the first constellation shows its nine stars")

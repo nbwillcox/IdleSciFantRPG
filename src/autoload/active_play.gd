@@ -69,6 +69,7 @@ func advance(delta: float) -> void:
 	if gained > 0:
 		Game.state.active_seconds += gained
 		Game.gain_mastery(gained)
+		Game.advance_expeditions(gained)
 	_refresh()
 
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="1_expedition"]
+
+[resource]
+script = ExtResource("1_expedition")
+id = &"observatory_vigil"
+display_name = "Observatory Vigil"
+environment = &"rune_observatory"
+minutes = 60
+success_pct = 65
+materials = PackedInt32Array(10, 5, 0)
+supplies = 1
+gold_kills = 0
+xp_victories = 80
+flavor_text = "A night among the rune lenses teaches more than a month of drills."

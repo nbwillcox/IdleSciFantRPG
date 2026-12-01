@@ -268,6 +268,13 @@
 [ext_resource type="Resource" path="res://data/skills/force_lattice.tres" id="msk_force_lattice"]
 [ext_resource type="Resource" path="res://data/skills/rewrite.tres" id="msk_rewrite"]
 [ext_resource type="Resource" path="res://data/skills/rewritten_wards.tres" id="msk_rewritten_wards"]
+[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="xp_script"]
+[ext_resource type="Resource" path="res://data/expeditions/harbor_salvage.tres" id="xp_harbor_salvage"]
+[ext_resource type="Resource" path="res://data/expeditions/steppe_survey.tres" id="xp_steppe_survey"]
+[ext_resource type="Resource" path="res://data/expeditions/foundry_requisition.tres" id="xp_foundry_requisition"]
+[ext_resource type="Resource" path="res://data/expeditions/observatory_vigil.tres" id="xp_observatory_vigil"]
+[ext_resource type="Resource" path="res://data/expeditions/canyon_deep_dig.tres" id="xp_canyon_deep_dig"]
+[ext_resource type="Resource" path="res://data/expeditions/riftglass_dive.tres" id="xp_riftglass_dive"]
 
 [resource]
 script = ExtResource("1_catalog")
@@ -290,3 +297,4 @@ environments = Array[ExtResource("6_env")]([ExtResource("v_neon_harbor"), ExtRes
 upgrades = Array[ExtResource("7_upgrade")]([ExtResource("up_reinforced_plating"), ExtResource("up_overcharge_cells"), ExtResource("up_bounty_contracts"), ExtResource("up_tactical_archive")])
 enemy_skills = Array[ExtResource("8_skill")]([ExtResource("esk_scatter_fire"), ExtResource("esk_pounce"), ExtResource("esk_hex_burst"), ExtResource("esk_riveted_plating"), ExtResource("esk_void_sweep"), ExtResource("esk_rift_call"), ExtResource("esk_null_fury"), ExtResource("esk_static_rush"), ExtResource("esk_shard_storm"), ExtResource("esk_piston_cleave"), ExtResource("esk_siphon"), ExtResource("esk_piston_slam"), ExtResource("esk_bulwark_protocol"), ExtResource("esk_overclock")])
 perks = Array[ExtResource("9_perk")]([ExtResource("perk_rift_insight"), ExtResource("perk_rift_momentum"), ExtResource("perk_veteran_drills"), ExtResource("perk_rift_tithe"), ExtResource("perk_long_watch"), ExtResource("perk_treasure_sense")])
+expeditions = Array[ExtResource("xp_script")]([ExtResource("xp_harbor_salvage"), ExtResource("xp_steppe_survey"), ExtResource("xp_foundry_requisition"), ExtResource("xp_observatory_vigil"), ExtResource("xp_canyon_deep_dig"), ExtResource("xp_riftglass_dive")])

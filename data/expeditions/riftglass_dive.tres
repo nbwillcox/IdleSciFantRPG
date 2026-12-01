@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="1_expedition"]
+
+[resource]
+script = ExtResource("1_expedition")
+id = &"riftglass_dive"
+display_name = "Riftglass Dive"
+environment = &"riftglass_sea"
+minutes = 120
+success_pct = 50
+materials = PackedInt32Array(20, 12, 3)
+supplies = 2
+gold_kills = 300
+xp_victories = 150
+flavor_text = "Under the glass sea lie shards that remember the other side. Few come back with full hands."

@@ -406,12 +406,12 @@ func test_mastery_is_saved_and_an_older_save_starts_without_it() -> void:
 	state.mastery[&"wick_cogspark"] = 12 # A unit this run has not hired keeps what it earned.
 	var data: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))
 	check_eq(GameState.from_dict(data).mastery, state.mastery, "mastery round-trips through a save")
-	check_eq(SaveMigrations.CURRENT, 15, "save version 15")
+	check(SaveMigrations.CURRENT >= 15, "mastery arrived with save version 15")
 	var old: Dictionary = data.duplicate(true)
 	old.erase("mastery")
 	old["version"] = 14
 	var moved := SaveMigrations.migrate(old)
-	check_eq(int(moved["version"]), 15, "a version 14 save is brought to 15")
+	check_eq(int(moved["version"]), SaveMigrations.CURRENT, "a version 14 save is brought up to date")
 	check(moved.get("mastery") is Dictionary, "with a mastery block")
 	var loaded := GameState.from_dict(moved)
 	check(loaded.mastery.is_empty(), "and no mastery")
@@ -449,7 +449,7 @@ func test_the_text_names_the_next_unlock() -> void:
 	check_eq(UnitText.mastery_title(10, balance), "AWAKENED", "an awakened unit's")
 	check_eq(UnitText.mastery_next(def, 0, balance), "Next: Volt Wall at mastery 5", "first the second skill, by name")
 	check_eq(UnitText.mastery_next(def, 5, balance), "Next: awakens at mastery 10 (Standing Wave)", "then the awakening, with its passive")
-	check_eq(UnitText.mastery_next(def, 10, balance), "Awakened: Standing Wave", "then what it awakened with")
+	check_eq(UnitText.mastery_next(def, 10, balance), "Passive: Standing Wave", "then what it awakened with")
 	check_eq(UnitText.mastery_bonus(4, balance), "Mastery 4 of 10: +8% max HP, +8% damage.", "the bonus in plain numbers")
 	var locked := UnitText.mastery_lines(def, 4, balance)
 	check(locked[1].begins_with("Volt Wall (mastery 5): ") and locked[2].begins_with("Standing Wave (mastery 10): "), "locked unlocks say when they come")
@@ -510,7 +510,7 @@ func test_roster_tiles_and_recruit_rows_show_mastery_and_the_next_unlock() -> vo
 	check(five.mastery_meter().fraction() < 0.01, "the bar starts the level empty")
 	var awake: RosterTile = panel.call("roster_tile", 2)
 	check_eq(awake.mastery_label().text, "AWAKENED", "an awakened unit says so")
-	check_eq(awake.next_label().text, "Awakened: %s" % defs[2].awakened_passive.display_name, "with its passive")
+	check_eq(awake.next_label().text, "Passive: %s" % defs[2].awakened_passive.display_name, "with its passive")
 	check(awake.mastery_meter().fraction() > 0.99, "and a full bar")
 	check_eq((panel.call("roster_tile", 3) as RosterTile).mastery_label().text, "MASTERY 0", "a unit with none shows 0")
 	# Details open in place and name both unlocks, locked or not.

@@ -47,8 +47,10 @@ extends RefCounted
 ##    whose relic the save already holds as met (MythicRules.kills).
 ## 15 Unit mastery: "mastery" (seconds of active play in the squad, per unit). An older save
 ##    starts every unit at mastery 0.
+## 16 Expeditions: "expeditions" (those out, and how many have left) and "materials" (three
+##    counts). An older save has none of either.
 
-const CURRENT: int = 15
+const CURRENT: int = 16
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -101,6 +103,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_14(out)
 			14:
 				_to_15(out)
+			15:
+				_to_16(out)
 		version += 1
 		out["version"] = version
 	return out
@@ -147,6 +151,14 @@ static func _to_3(data: Dictionary) -> void:
 				seen.append(String(Guide.HINT_SHARDS))
 	seen.sort()
 	data["hints_seen"] = seen
+
+
+## 15 -> 16: nobody is out on an expedition, and no materials are held.
+static func _to_16(data: Dictionary) -> void:
+	if not data.has("expeditions"):
+		data["expeditions"] = {}
+	if not data.has("materials"):
+		data["materials"] = [0, 0, 0]
 
 
 ## 14 -> 15: no unit has any mastery yet.

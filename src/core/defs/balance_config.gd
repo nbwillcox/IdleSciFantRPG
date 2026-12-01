@@ -312,6 +312,16 @@ extends Resource
 @export var mastery_hp_pct: int = 0 ## Max HP per mastery level, in percent.
 @export var mastery_damage_pct: int = 0 ## Damage per mastery level, in percent.
 @export var mastery_skill_level: int = 0 ## The level the second skill unlocks at.
+## Expeditions (ExpeditionRules): reserve units sent out for minutes of active play.
+@export var expedition_slots: int = 0 ## How many may be out at once (the Constellation can add to it).
+@export var expedition_level_step: int = 1 ## Every this many unit levels: +1% success and +1% haul...
+@export var expedition_success_level_max: int = 0 ## ...up to this much success
+@export var expedition_reward_level_max: int = 0 ## ...and this much haul.
+@export var expedition_success_mastery_pct: int = 0 ## Success per mastery level, in percent.
+@export var expedition_reward_mastery_pct: int = 0 ## Haul per mastery level, in percent.
+@export var expedition_fail_pct: int = 0 ## What a failure keeps of the materials, gold and XP (it brings no supplies).
+@export var expedition_swing_min_pct: int = 100 ## Each material amount lands between this
+@export var expedition_swing_max_pct: int = 100 ## and this percent of its figure.
 
 ## Returns a list of problems; empty means the config is usable.
 func validate() -> PackedStringArray:
@@ -461,6 +471,10 @@ func validate() -> PackedStringArray:
 		problems.append("mastery_hp_pct and mastery_damage_pct must be >= 0")
 	if mastery_skill_level < 1 or mastery_skill_level > maxi(1, mastery_xp.size()):
 		problems.append("mastery_skill_level must be a mastery level")
+	if expedition_slots < 1 or expedition_level_step < 1:
+		problems.append("expedition_slots and expedition_level_step must be >= 1")
+	if expedition_fail_pct < 0 or expedition_fail_pct > 100 or expedition_swing_min_pct < 1 or expedition_swing_max_pct < expedition_swing_min_pct:
+		problems.append("expedition_fail_pct must be 0..100 and the swing a rising pair of percents")
 	if growth_per_level == null or enemy_growth_per_stage == null:
 		problems.append("growth_per_level or enemy_growth_per_stage missing")
 	return problems

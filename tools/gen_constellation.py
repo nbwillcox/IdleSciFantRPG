@@ -1,4 +1,5 @@
-"""Writes data/constellation.tres: the Constellation's 45 stars, nine in each of five themes.
+"""Writes data/constellation.tres: the Constellation's 46 stars, nine in each of five themes
+and a tenth in the Oracle.
     python tools/gen_constellation.py [--check]
 Every constellation has the same nine places; SPOTS says where each sits on the map and STARS
 which place a star takes and which star it hangs from."""
@@ -11,7 +12,7 @@ OUT = ROOT / "data" / "constellation.tres"
 # StarNodeDef.Kind, in order (append only).
 (DAMAGE_PCT, MAX_HP_PCT, SPEED_PCT, DODGE, START_SHIELD_PCT, START_ATB_PCT, CRIT_CHANCE, CRIT_DAMAGE, BLEED_PCT, GOLD_PCT, XP_PCT,
  RARITY_PCT, VOID_CORE_PCT, OFFLINE_HOURS, FIFTH_SLOT, START_STAGE, DOCTRINE_RESPEC, FREE_COMMAND, RIFT_CHOICE, CRIT_CHAIN,
- HIT_BLEED) = range(21)
+ HIT_BLEED, EXPEDITION_SLOT) = range(22)
 KEYSTONES = {FIFTH_SLOT, START_STAGE, DOCTRINE_RESPEC, FREE_COMMAND, RIFT_CHOICE, CRIT_CHAIN, HIT_BLEED}
 
 # Place -> (x, y) on a constellation's map: the first star at the bottom, the crown at the top.
@@ -73,6 +74,8 @@ STARS = [
         ("o_void_tithe_2", "Void Tithe II", VOID_CORE_PCT, 15, 5, 6, 3),
         ("o_long_watch_2", "Long Watch II", OFFLINE_HOURS, 4, 5, 7, 5),
         ("o_head_start", "Head Start", START_STAGE, 49, 10, 8, 6),
+        # A tenth star with a spot of its own (x, y), straight above the first.
+        ("o_outriders", "Outriders", EXPEDITION_SLOT, 1, 4, (0.50, 0.72), 0),
     ],
 ]
 
@@ -83,10 +86,10 @@ def build() -> str:
              '[ext_resource type="Script" path="res://src/core/defs/star_node_def.gd" id="2_star"]', ""]
     ids = []
     for theme, stars in enumerate(STARS):
-        by_place = {place: ident for ident, _n, _k, _a, _c, place, _p in stars}
-        assert len(by_place) == len(SPOTS) == len(stars), f"theme {theme}: one star per place"
+        by_place = {place: ident for ident, _n, _k, _a, _c, place, _p in stars if not isinstance(place, tuple)}
+        assert len(by_place) == len(SPOTS), f"theme {theme}: one star per place"
         for ident, name, kind, amount, cost, place, parent in stars:
-            x, y = SPOTS[place]
+            x, y = place if isinstance(place, tuple) else SPOTS[place]
             lines += [f'[sub_resource type="Resource" id="{ident}"]', 'script = ExtResource("2_star")', f'id = &"{ident}"',
                       f'display_name = "{name}"', f"realm = {theme}", f"kind = {kind}", f"amount = {amount}", f"cost = {cost}",
                       f'requires = &"{by_place[parent] if parent is not None else ""}"', f"keystone = {'true' if kind in KEYSTONES else 'false'}",
