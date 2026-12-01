@@ -7,14 +7,14 @@ const BATTLE_SCENE: String = "res://src/scenes/battle.tscn"
 const PLATES: Array[String] = ["rift_ember", "rift_void", "rift_abyss", "constellation_backdrop"]
 const SOUNDS: Array[StringName] = [&"menu_open", &"menu_confirm", &"menu_cancel", &"item_heal", &"item_revive", &"item_bomb", &"rift_open",
 	&"rift_close", &"transcend", &"star_buy", &"forge_ok", &"forge_fail", &"mastery", &"awaken", &"lore", &"expedition_back"]
-const PLATE_BUDGET: int = 160 * 1024
+const PLATE_BUDGET: int = 96 * 1024
 
 
 func test_the_extra_plates_are_real_and_small() -> void:
 	for id: String in PLATES:
 		var path := "res://assets/bg/extra/%s.webp" % id
 		var plate := load(path) as Texture2D
-		check(plate != null and plate.get_width() == 1600 and plate.get_height() == 900, "%s is a 1600 x 900 plate" % id)
+		check(plate != null and plate.get_width() == 1280 and plate.get_height() == 720, "%s is a 1280 x 720 plate" % id)
 		check(FileAccess.get_file_as_bytes(path).size() <= PLATE_BUDGET, "%s is within its size budget" % id)
 	check(StarMap.BACKDROP != null, "the Constellation map has a backdrop")
 

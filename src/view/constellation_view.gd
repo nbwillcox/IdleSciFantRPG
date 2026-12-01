@@ -15,6 +15,7 @@ const FRAGMENTS_TIP: String = "%s Star Fragments. Transcending pays them; stars 
 const COUNT_TEXT: String = "TRANSCENDENCES %d   ·   STARS %d / %d"
 const TRANSCEND_TEXT: String = "TRANSCEND"
 const LOCKED_REASON: String = "Locked: transcending needs %d ascensions (you have %d)."
+const LOCKED_STAGE_REASON: String = "Locked: transcending needs a run that reaches stage %d (your deepest since the last one is %d)."
 const READY_REASON: String = "Ready: pays %s Star Fragments. You will confirm before anything resets."
 const MODE_REASON: String = "Not from inside a rift, the Gauntlet, or a season run."
 const TAB_TEXT: String = "%s  %d/%d"
@@ -257,7 +258,10 @@ func refresh() -> void:
 	elif ready:
 		_reason.text = READY_REASON % UiFormat.short_text(TranscendRules.fragments_for(state, b))
 	else:
-		_reason.text = LOCKED_REASON % [b.transcend_min_ascensions, state.ascension.count]
+		if state.ascension.count < b.transcend_min_ascensions:
+			_reason.text = LOCKED_REASON % [b.transcend_min_ascensions, state.ascension.count]
+		else:
+			_reason.text = LOCKED_STAGE_REASON % [b.transcend_min_stage, state.transcend_best_stage]
 	_transcend.tooltip_text = _reason.text
 	_transcend.accessibility_description = _reason.text
 	for realm: int in _tabs.size():

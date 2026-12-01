@@ -272,3 +272,26 @@ At level 1000 with no relics: 33 / 47 / 40 / 57 / 32 / 47.
 | 10 at tier 5 | 91 / 100 / 98 / 65 / 100 / 94 | | 90 / 100 / 100 / 64 / 100 / 92 |
 
 At level 1000, mastery 10, no relics: 60 / 70 / 86 / 72 / 97 / 75.
+
+## Final table (E14, the whole system)
+
+`power_curve.gd -- --stages=500,1000,3000,10000 --asc=25 --runs=3`, the party at level = stage. Rounds to win (ticks in brackets).
+
+| stage | build | party raw / HP | wave | boss | super boss |
+|---|---|---|---|---|---|
+| 500 | no relics | 17.1K / 133.5K | 2.7 (5) | 3.3 (6) | 11.3 (22) |
+| 500 | 6 relics | 56.1K / 411.5K | 2.0 (3) | 3.7 (6) | 7.3 (14) |
+| 500 | 6 relics at tier 5, mastery 10, every star, 5 transcendences | 76.6K / 870.9K | 1.3 (1) | 2.3 (4) | 5.7 (11) |
+| 1000 | no relics | 35.3K / 276.8K | 2.7 (5) | 4.0 (8) | 15.0 (29) |
+| 1000 | 6 relics | 113.7K / 853.7K | 2.7 (5) | 3.7 (7) | 7.7 (14) |
+| 1000 | whole system | 154.4K / 1788.7K | 2.0 (3) | 3.7 (6) | 7.3 (13) |
+| 3000 | no relics | 114.2K / 895.0K | 4.0 (8), 2 of 3 lost | lost | lost |
+| 3000 | 6 relics | 353.3K / 2762.3K | 5.0 (9) | 8.3 (15) | lost |
+| 3000 | whole system | 474.6K / 5683.5K | 4.0 (7) | 6.7 (12) | 19.0 (37), 2 of 3 lost |
+| 10000 | any | up to 1629K / 20.1M | lost | lost | lost |
+
+The whole-system rows fight harder enemies than the others: five transcendences add 50 ascensions of Rift Pressure (wave HP 10.8K against 7.2K at stage 500). Read with that, the system does what E1 set out: through stage 1000 a fully built squad wins in a few rounds and a super boss is a real fight (6 to 7 rounds); at stage 3000 the wave is 4 rounds, the boss 7, and the super boss is the wall (lost 2 of 3); nothing built in this pass clears stage 10 000 at level 10 000, where a wave has 2.3 billion HP. No number was changed for this table.
+
+## Pacing (E14)
+
+`balance_report.gd -- --hours=10 --seed=N --ascend=50` (idle at 1x, ascending the moment a unit reaches level 50): 55, 24 and 78 ascensions in ten hours on seeds 1, 2 and 3, each run ending near stage 100. So 25 ascensions alone could be had in 3 to 10 hours of idling, and the first transcendence was not the multi-day goal the brief asks for. `transcend_min_stage` (500) now also asks that the deepest stage since the last transcendence has reached 500: the tool's own never-ascending run needs about eight hours to reach level 250, and stage 500 lies well past that. The tool does not print when each ascension landed, so ascension 1, 5, 10 and 25 are not timed separately here.

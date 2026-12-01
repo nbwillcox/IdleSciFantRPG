@@ -283,6 +283,7 @@ func test_a_transcendence_keeps_awakening() -> void:
 	var relic: RelicDef = _roster().mythics[0].relics[0]
 	var state := _state_with(relic)
 	state.ascension.count = balance.transcend_min_ascensions
+	state.transcend_best_stage = balance.transcend_min_stage
 	state.relic_tiers[relic.id] = 2
 	state.echoes = 3
 	state.mythic_kills[&"varkhul"] = 4

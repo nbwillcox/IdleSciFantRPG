@@ -231,6 +231,7 @@ pressure_pct_per_ascension = 4
 pressure_soft_cap_ascensions = 25
 pressure_pct_after_cap = 2
 transcend_min_ascensions = 25
+transcend_min_stage = 500
 transcend_fragments_per_ascension = 1
 transcend_fragments_stage_step = 100
 transcend_pressure_ascensions = 10

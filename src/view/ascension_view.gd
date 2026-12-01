@@ -63,7 +63,7 @@ const CONSTELLATION_HELD: String = "CONSTELLATION  ·  %s FRAGMENTS"
 const CONSTELLATION_READY: String = "CONSTELLATION  ·  TRANSCEND READY"
 const CONSTELLATION_TIP: String = "Spend Star Fragments on permanent stars, and transcend again (%s)."
 const CONSTELLATION_READY_TIP: String = "You can transcend: a deeper reset that pays Star Fragments for permanent stars (%s)."
-const CONSTELLATION_LOCKED_TIP: String = "The layer above ascension. Transcending needs %d ascensions (you have %d). Look at the stars any time (%s)."
+const CONSTELLATION_LOCKED_TIP: String = "The layer above ascension. Transcending needs %d ascensions (you have %d) and a run that reaches stage %d. Look at the stars any time (%s)."
 const LOCKED_TEXT: String = "Locked: a unit must reach level %d (highest is %d)."
 const READY_TEXT: String = "Ready. You will confirm before anything resets."
 const DETAILS_SHOW: String = "SHOW WHAT RESETS"
@@ -780,7 +780,7 @@ func refresh() -> void:
 		_constellation_button.tooltip_text = CONSTELLATION_READY_TIP % key
 	else:
 		_constellation_button.text = CONSTELLATION_TEXT
-		_constellation_button.tooltip_text = CONSTELLATION_LOCKED_TIP % [b.transcend_min_ascensions, main.ascension.count, key]
+		_constellation_button.tooltip_text = CONSTELLATION_LOCKED_TIP % [b.transcend_min_ascensions, main.ascension.count, b.transcend_min_stage, key]
 	_constellation_button.accessibility_name = _constellation_button.text.capitalize()
 	_constellation_button.accessibility_description = _constellation_button.tooltip_text
 	for def: RiftPerkDef in catalog.perks:

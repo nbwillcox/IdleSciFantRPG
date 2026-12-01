@@ -268,6 +268,7 @@ extends Resource
 ## transcend_fragments_stage_step stages of the deepest stage since the last one. Each
 ## transcendence counts as transcend_pressure_ascensions ascensions of Rift Pressure, for good.
 @export var transcend_min_ascensions: int = 1
+@export var transcend_min_stage: int = 0 ## And the deepest stage since the last transcendence must have reached this (0: no such gate).
 @export var transcend_fragments_per_ascension: int = 0
 @export var transcend_fragments_stage_step: int = 1
 @export var transcend_pressure_ascensions: int = 0

@@ -191,6 +191,7 @@ func test_the_fork_offers_two_sets_and_the_first_is_the_rift_it_would_have_been(
 func test_second_thought_changes_the_doctrine_once_per_transcendence() -> void:
 	var state := make_state(first_ids(balance.party_size), balance.ascension_min_level, 40, 6)
 	state.ascension.count = balance.transcend_min_ascensions
+	state.transcend_best_stage = balance.transcend_min_stage
 	var first := catalog.doctrines[0].id
 	var other := catalog.doctrines[1].id
 	check(Doctrines.choose(state, first, catalog, balance), "a doctrine is chosen")

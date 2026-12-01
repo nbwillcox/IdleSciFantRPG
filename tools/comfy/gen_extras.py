@@ -19,8 +19,8 @@ import gen_art  # noqa: E402
 
 RAW = gen_art.RAW
 OUT = os.path.join(ROOT, "assets", "bg", "extra")
-SIZE = (1600, 900)
-BUDGET = 150 * 1024
+SIZE = (1280, 720)
+BUDGET = 90 * 1024
 TAKES = 2
 
 

@@ -18,7 +18,7 @@ extends RefCounted
 
 
 static func can_transcend(state: GameState, b: BalanceConfig) -> bool:
-	return state.ascension.count >= b.transcend_min_ascensions
+	return state.ascension.count >= b.transcend_min_ascensions and state.transcend_best_stage >= b.transcend_min_stage
 
 
 ## The ascension count Rift Pressure is worked out on (EnemyScaling.pressure_pct): each
