@@ -7,6 +7,9 @@ const TITLE_SCENE: String = "res://src/scenes/title.tscn"
 const BOSS_TAG: String = "BOSS"
 const DODGE_TEXT: String = "DODGE"
 const MASTERY_LINE: String = "%s reaches mastery %d."
+## The far side of a rift: one of three skies, by the rift's number (tools/comfy/gen_extras.py).
+const RIFT_PLATES: Array[Texture2D] = [preload("res://assets/bg/extra/rift_ember.webp"), preload("res://assets/bg/extra/rift_void.webp"),
+	preload("res://assets/bg/extra/rift_abyss.webp")]
 const LORE_LINE: String = "[b]New lore: %s.[/b] Read it in RECORDS (%s)."
 const EXPEDITION_BACK_LINE: String = "[b]%s is back from the %s.[/b] Claim it in EXPEDITIONS (%s)."
 const MASTERY_SKILL_LINE: String = "%s reaches mastery %d and learns %s."
@@ -1048,6 +1051,7 @@ func _refresh_rift() -> void:
 	if state == null or _rift_tear == null:
 		return
 	var inside := Game.rift != null
+	($Backdrop as EnvBackdrop).show_override(RIFT_PLATES[state.rift_count % RIFT_PLATES.size()] if inside else null)
 	var open := RiftRules.is_open(state)
 	_rift_tear.visible = open and not inside
 	if open and not _rift_was_open:

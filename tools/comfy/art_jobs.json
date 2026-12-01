@@ -269,5 +269,33 @@
       "desc": "a colossal armored eclipse warden split down the middle, one half blazing golden sun-metal wreathed in orange flame, the other half black moonstone with cold silver-blue glow, a crescent-moon horned crown, a great curved blade in each hand, solemn and terrifying",
       "pick": 2
     }
+  ],
+  "extras": [
+    {
+      "id": "rift_ember",
+      "seed": 9101,
+      "desc": "the far side of a rift, a ruined harbor city under a burning orange sky torn by a vertical magenta tear, floating shards of street and broken lamp posts, embers drifting",
+      "pick": 0
+    },
+    {
+      "id": "rift_void",
+      "seed": 9201,
+      "desc": "the far side of a rift, an endless violet void with floating islands of black glass and inverted towers, a huge pale ring of light on the horizon, cold cyan mist",
+      "pick": 1
+    },
+    {
+      "id": "rift_abyss",
+      "seed": 9301,
+      "desc": "the far side of a rift, a drowned abyssal plain under teal light, colossal chains and anchors hanging from above, bioluminescent cracks in the ground, deep blue haze",
+      "pick": 0
+    },
+    {
+      "id": "constellation_backdrop",
+      "seed": 9411,
+      "plain": true,
+      "desc": "astrophotography of deep space, almost entirely black sky, sparse tiny pinpoint stars, a very faint dim teal and violet nebula haze, dark, minimal, empty, low contrast",
+      "negative": "planet, moon, sun, mountains, landscape, horizon, ground, bright, saturated, galaxy spiral, lens flare, people, text",
+      "pick": 0
+    }
   ]
 }

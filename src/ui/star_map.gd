@@ -12,6 +12,8 @@ const MAX_HEIGHT: float = 620.0
 const SHARE: float = 0.92 ## Height as a share of width, when `square`.
 const PAD: float = 8.0
 const DUST: int = 46 ## Faint background specks, placed by a fixed rule.
+const BACKDROP: Texture2D = preload("res://assets/bg/extra/constellation_backdrop.webp")
+const BACKDROP_ALPHA: float = 0.7
 const DASH: float = 9.0
 
 ## Fit the height to the width (the mobile layout); otherwise the height is whatever it is given.
@@ -112,6 +114,9 @@ func _draw() -> void:
 	var amber := RiftStyle.color(Palette.RIFT_AMBER)
 	var dim := RiftStyle.color(Palette.RIFT_TEXT_2)
 	draw_rect(Rect2(Vector2.ZERO, size), RiftStyle.color(Palette.RIFT_PANEL, 0.55))
+	var sky := BACKDROP.get_size() # Deep space behind the stars, covering the map and kept dim.
+	var fit := maxf(size.x / sky.x, size.y / sky.y)
+	draw_texture_rect_region(BACKDROP, Rect2(Vector2.ZERO, size), Rect2((sky - size / fit) * 0.5, size / fit), Color(1, 1, 1, BACKDROP_ALPHA))
 	draw_rect(Rect2(Vector2.ZERO, size), RiftStyle.color(Palette.RIFT_BORDER), false, 1.0)
 	for i: int in DUST: # Specks by a fixed rule: the same sky every time, no random stream used.
 		var at := Vector2(fposmod(i * 0.6180339, 1.0), fposmod(i * i * 0.0731 + 0.13, 1.0))

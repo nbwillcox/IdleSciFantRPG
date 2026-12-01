@@ -135,6 +135,19 @@ func _process(delta: float) -> void:
 		_storm_wait = randf_range(STORM_GAP_MIN, STORM_GAP_MAX)
 
 
+## Shows `plate` in place of the environment (null: the environment again). A rift run has a
+## sky of its own; the rotation underneath goes on untouched.
+func show_override(plate: Texture2D) -> void:
+	for layer: PlateLayer in [_front, _back]:
+		if layer != null and layer.override != plate:
+			layer.override = plate
+			layer.queue_redraw()
+
+
+func override_plate() -> Texture2D:
+	return _front.override if _front != null else null
+
+
 func _make_layer() -> PlateLayer:
 	var layer := PlateLayer.new()
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)

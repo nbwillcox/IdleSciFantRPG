@@ -14,6 +14,7 @@ const SILHOUETTE_MIX: float = 0.12
 const PLATE_BRIGHTNESS: Color = Color(0.5, 0.5, 0.55, 1.0)
 
 var env: EnvironmentDef
+var override: Texture2D ## Drawn in place of the environment's plate while set (the far side of a rift).
 
 
 func show_env(def: EnvironmentDef) -> void:
@@ -22,6 +23,9 @@ func show_env(def: EnvironmentDef) -> void:
 
 
 func _draw() -> void:
+	if override != null:
+		draw_texture_rect(override, _cover_rect(override.get_size()), false, PLATE_BRIGHTNESS)
+		return
 	if env == null:
 		return
 	if env.plate != null:
