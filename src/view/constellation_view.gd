@@ -345,10 +345,11 @@ func _on_star(id: StringName) -> void:
 
 
 func _on_buy() -> void:
-	Audio.play_sfx(&"click")
 	if Game.buy_star(_selected) != Constellation.Result.OK:
+		Audio.play_sfx(&"click")
 		refresh()
 		return
+	Audio.play_sfx(&"star_buy")
 	refresh()
 	var star := _map.button(_selected)
 	if star != null and UiNav.keyboard:

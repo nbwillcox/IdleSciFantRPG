@@ -11,7 +11,8 @@ const LORE_LINE: String = "[b]New lore: %s.[/b] Read it in RECORDS (%s)."
 const EXPEDITION_BACK_LINE: String = "[b]%s is back from the %s.[/b] Claim it in EXPEDITIONS (%s)."
 const MASTERY_SKILL_LINE: String = "%s reaches mastery %d and learns %s."
 const MASTERY_AWAKEN_LINE: String = "%s awakens: %s."
-const MASTERY_SFX: StringName = &"level_up"
+const MASTERY_SFX: StringName = &"mastery"
+const AWAKEN_SFX: StringName = &"awaken"
 const CALLOUT_FONT_SIZE: int = 26
 const DODGE_FONT_SIZE: int = 28
 ## The top bar's nav buttons drop their words when the menu would come closer than this to the
@@ -1053,8 +1054,10 @@ func _refresh_rift() -> void:
 		var rules := RiftRules.offered(state, Data.catalog, Data.balance, 1)
 		_log.push_line(RIFT_OPEN_LINE % [rules[0].display_name if not rules.is_empty() else "", ModesView.clock_text(RiftRules.seconds_left(state)), Bindings.label(Bindings.MODES)])
 		Layout.haptic(Layout.HAPTIC_STRONG)
+		Audio.play_sfx(&"rift_open")
 	elif _rift_was_open and not open and not inside and not _rift_entered:
 		_log.push_line(RIFT_CLOSED_LINE)
+		Audio.play_sfx(&"rift_close")
 	_rift_was_open = open
 	_rift_entered = inside
 	if Game.in_season:
@@ -1087,6 +1090,7 @@ func _on_lore_unlocked(id: StringName) -> void:
 	var def := Data.catalog.find_lore(id)
 	if def != null:
 		_log.push_line(LORE_LINE % [def.title, Bindings.label(Bindings.RECORDS)])
+		Audio.play_sfx(&"lore")
 
 
 ## An expedition's time is up: the log says who is back and where to claim it.
@@ -1096,7 +1100,7 @@ func _on_expedition_returned(dest_id: StringName, unit_id: StringName) -> void:
 	if dest == null or unit == null:
 		return
 	_log.push_line(EXPEDITION_BACK_LINE % [unit.display_name, dest.display_name, Bindings.label(Bindings.EXPEDITIONS)])
-	Audio.play_sfx(&"drop")
+	Audio.play_sfx(&"expedition_back")
 
 
 ## A fielded unit reached a new mastery level: a line in the log that names what it unlocked,
@@ -1112,7 +1116,7 @@ func _on_mastery_reached(unit_id: StringName, level: int) -> void:
 	elif MasteryRules.is_awakened(level, b):
 		line = MASTERY_AWAKEN_LINE % [def.display_name, def.awakened_passive.display_name if def.awakened_passive != null else ""]
 	_log.push_line(line)
-	Audio.play_sfx(MASTERY_SFX)
+	Audio.play_sfx(AWAKEN_SFX if MasteryRules.is_awakened(level, b) else MASTERY_SFX)
 	for slot: UnitSlotView in _party_slots:
 		if slot.combatant_id != BattleEvent.NONE and slot.display_name == def.display_name:
 			_float_text(slot, UnitText.mastery_title(level, b), Palette.AMBER)

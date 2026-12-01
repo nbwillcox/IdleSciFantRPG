@@ -56,6 +56,22 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/click.wav" id="s_click"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/recruit.wav" id="s_recruit"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ascend.wav" id="s_ascend"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/menu_open.wav" id="s_menu_open"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/menu_confirm.wav" id="s_menu_confirm"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/menu_cancel.wav" id="s_menu_cancel"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/item_heal.wav" id="s_item_heal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/item_revive.wav" id="s_item_revive"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/item_bomb.wav" id="s_item_bomb"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/rift_open.wav" id="s_rift_open"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/rift_close.wav" id="s_rift_close"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/transcend.wav" id="s_transcend"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/star_buy.wav" id="s_star_buy"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/forge_ok.wav" id="s_forge_ok"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/forge_fail.wav" id="s_forge_fail"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/mastery.wav" id="s_mastery"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/awaken.wav" id="s_awaken"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/lore.wav" id="s_lore"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/expedition_back.wav" id="s_expedition_back"]
 
 [sub_resource type="AudioStreamRandomizer" id="Set_gunshot"]
 random_pitch = 1.06
@@ -245,7 +261,23 @@ sfx = Dictionary[StringName, AudioStream]({
 &"level_up": ExtResource("s_level_up"),
 &"click": ExtResource("s_click"),
 &"recruit": ExtResource("s_recruit"),
-&"ascend": ExtResource("s_ascend")
+&"ascend": ExtResource("s_ascend"),
+&"menu_open": ExtResource("s_menu_open"),
+&"menu_confirm": ExtResource("s_menu_confirm"),
+&"menu_cancel": ExtResource("s_menu_cancel"),
+&"item_heal": ExtResource("s_item_heal"),
+&"item_revive": ExtResource("s_item_revive"),
+&"item_bomb": ExtResource("s_item_bomb"),
+&"rift_open": ExtResource("s_rift_open"),
+&"rift_close": ExtResource("s_rift_close"),
+&"transcend": ExtResource("s_transcend"),
+&"star_buy": ExtResource("s_star_buy"),
+&"forge_ok": ExtResource("s_forge_ok"),
+&"forge_fail": ExtResource("s_forge_fail"),
+&"mastery": ExtResource("s_mastery"),
+&"awaken": ExtResource("s_awaken"),
+&"lore": ExtResource("s_lore"),
+&"expedition_back": ExtResource("s_expedition_back")
 })
 party_attack_sfx = Array[StringName]([&"slash", &"gunshot", &"spell"])
 enemy_attack_sfx = Array[StringName]([&"enemy_strike", &"enemy_zap", &"enemy_hex"])

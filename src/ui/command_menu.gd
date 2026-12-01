@@ -208,7 +208,7 @@ func _open_for(id: int) -> void:
 	_item.tooltip_text = NO_ITEMS_TIP if _item.disabled else ITEM_TIP
 	_show_mode()
 	_mark(id, SlotMark.Kind.ACTIVE)
-	Audio.play_sfx(&"click")
+	Audio.play_sfx(&"menu_open")
 	UiNav.enter(self)
 
 
@@ -506,6 +506,7 @@ func _confirm_target() -> void:
 func _cancel_target() -> void:
 	if mode != Mode.TARGET:
 		return
+	Audio.play_sfx(&"menu_cancel")
 	mode = Mode.MENU
 	_clear_marks(SlotMark.Kind.TARGET)
 	_title.text = CHOOSE_TEXT % _name(unit_id)
@@ -546,7 +547,7 @@ func _send(kind: Battle.Command, target_id: int) -> void:
 			narrated.emit("%s calls the retreat." % who)
 		Battle.Command.SWAP:
 			narrated.emit("%s falls back to the reserve." % who)
-	Audio.play_sfx(&"click")
+	Audio.play_sfx(&"menu_confirm")
 	_leave_menu()
 	_open_next()
 

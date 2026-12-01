@@ -54,8 +54,17 @@ func route(ev: Dictionary) -> StringName:
 			return &"level_up"
 		BattleEvent.RECRUIT:
 			return &"recruit"
-		BattleEvent.ASCEND, BattleEvent.TRANSCEND:
+		BattleEvent.ASCEND:
 			return &"ascend"
+		BattleEvent.TRANSCEND:
+			return &"transcend"
+		BattleEvent.ITEM:
+			var item := _defs.find_consumable(StringName(ev.get(BattleEvent.KEY_DEF, &"")))
+			if item != null and item.kind == ConsumableDef.Kind.REVIVE_PCT:
+				return &"item_revive"
+			if item != null and item.kind == ConsumableDef.Kind.DAMAGE_ALL_PCT:
+				return &"item_bomb"
+			return &"item_heal"
 		BattleEvent.DROP:
 			if BattleEvent.has_flag(ev, BattleEvent.FLAG_ARTIFACT):
 				return &"artifact"

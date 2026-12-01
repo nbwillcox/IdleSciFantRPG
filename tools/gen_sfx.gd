@@ -68,6 +68,10 @@ const VARIANTS: Dictionary[String, int] = {
 	"boss_fanfare": 1,
 	"victory": 1, "wipe": 1, "drop": 1, "drop_rare": 1, "artifact": 1, "gold": 1,
 	"level_up": 1, "click": 1, "recruit": 1, "ascend": 1,
+	# The endgame pass (ARCHITECTURE.md section 21, change 89).
+	"menu_open": 1, "menu_confirm": 1, "menu_cancel": 1, "item_heal": 1, "item_revive": 1, "item_bomb": 1,
+	"rift_open": 1, "rift_close": 1, "transcend": 1, "star_buy": 1, "forge_ok": 1, "forge_fail": 1,
+	"mastery": 1, "awaken": 1, "lore": 1, "expedition_back": 1,
 }
 
 ## Notes (Hz) of D major used by the tonal sounds.
@@ -605,6 +609,176 @@ func _sfx_ascend(_v: int) -> Dictionary:
 	for bell: Array in [[D6, -0.5], [A6, 0.5], [D7, 0.0], [FS6, -0.2]]:
 		layers.append({"wave": Wave.FM, "at": 1.86, "len": 1.2, "hz": bell[0], "fm_ratio": 3.5, "fm_index": 2.0, "fm_index_end": 0.1, "attack": 0.001, "decay": 0.4, "pan": bell[1], "vol": 0.16})
 	return {"level": -12.0, "drive": 0.4, "echo": {"time": 0.16, "feedback": 0.3, "mix": 0.12}, "reverb": 0.42, "room": 1.6, "damp": 0.3, "predelay": 0.02, "air": 0.15, "layers": layers}
+
+
+# --- The endgame pass --------------------------------------------------------------------
+
+## The command window opens: a short rising blip with a breath of air.
+func _sfx_menu_open(_v: int) -> Dictionary:
+	return {"level": -20.0, "drive": 0.0, "reverb": 0.1, "room": 0.4, "damp": 0.3, "layers": [
+		{"wave": Wave.SINE, "len": 0.09, "hz": D5, "hz_end": A5, "attack": 0.002, "decay": 0.03, "vol": 0.5},
+		{"wave": Wave.NOISE, "len": 0.06, "swell": 0.6, "filter": "bp", "cut": 2500.0, "cut_end": 6000.0, "q": 1.5, "vol": 0.2},
+	]}
+
+
+## A command confirmed: two quick notes up a fifth.
+func _sfx_menu_confirm(_v: int) -> Dictionary:
+	return {"level": -19.0, "drive": 0.0, "reverb": 0.12, "room": 0.4, "damp": 0.3, "layers": [
+		{"wave": Wave.FM, "len": 0.08, "hz": D6, "fm_ratio": 1.0, "fm_index": 1.0, "fm_index_end": 0.0, "attack": 0.001, "decay": 0.03, "vol": 0.45},
+		{"wave": Wave.FM, "at": 0.05, "len": 0.14, "hz": A6, "fm_ratio": 1.0, "fm_index": 1.0, "fm_index_end": 0.0, "attack": 0.001, "decay": 0.05, "vol": 0.45},
+	]}
+
+
+## A step back in the command window: a soft falling blip.
+func _sfx_menu_cancel(_v: int) -> Dictionary:
+	return {"level": -21.0, "drive": 0.0, "layers": [
+		{"wave": Wave.SINE, "len": 0.1, "hz": A5, "hz_end": D5, "attack": 0.002, "decay": 0.035, "vol": 0.5},
+		{"wave": Wave.NOISE, "len": 0.03, "attack": 0.0005, "decay": 0.01, "filter": "lp", "cut": 1800.0, "vol": 0.2},
+	]}
+
+
+## A medkit: a hiss of spray, then two warm bells.
+func _sfx_item_heal(_v: int) -> Dictionary:
+	return {"level": -15.0, "drive": 0.0, "echo": {"time": 0.11, "feedback": 0.3, "mix": 0.2}, "reverb": 0.3, "room": 1.0, "damp": 0.25, "air": 0.2, "layers": [
+		{"wave": Wave.NOISE, "len": 0.22, "attack": 0.01, "decay": 0.08, "filter": "hp", "cut": 5000.0, "width": 0.8, "vol": 0.25},
+		{"wave": Wave.FM, "at": 0.12, "len": 0.4, "hz": FS6, "fm_ratio": 1.0, "fm_index": 0.8, "fm_index_end": 0.0, "attack": 0.002, "decay": 0.14, "pan": -0.25, "vol": 0.35},
+		{"wave": Wave.FM, "at": 0.22, "len": 0.5, "hz": A6, "fm_ratio": 1.0, "fm_index": 0.8, "fm_index_end": 0.0, "attack": 0.002, "decay": 0.2, "pan": 0.25, "vol": 0.35},
+		{"wave": Wave.SAW, "len": 0.6, "hz": D5, "swell": 0.3, "voices": 4, "detune": 12.0, "spread": 1.0, "filter": "lp", "cut": 1400.0, "vol": 0.06},
+	]}
+
+
+## A revive: a low charge rising into a bright chord, like a heart starting.
+func _sfx_item_revive(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = [
+		{"wave": Wave.SAW, "len": 0.45, "hz": D3, "hz_end": D4, "swell": 0.9, "filter": "lp", "cut": 300.0, "cut_end": 3000.0, "voices": 3, "detune": 14.0, "spread": 0.8, "vol": 0.25},
+		{"wave": Wave.SINE, "at": 0.42, "len": 0.5, "hz": 90.0, "hz_end": 45.0, "attack": 0.003, "decay": 0.15, "vol": 0.45},
+		{"wave": Wave.SPARKLE, "at": 0.42, "len": 0.7, "hz": 3000.0, "hz_end": 9000.0, "grains": 7, "attack": 0.01, "decay": 0.25, "width": 1.0, "vol": 0.25},
+	]
+	for bell: Array in [[D6, -0.4], [FS6, 0.0], [A6, 0.4]]:
+		layers.append({"wave": Wave.FM, "at": 0.43, "len": 0.8, "hz": bell[0], "fm_ratio": 3.5, "fm_index": 1.6, "fm_index_end": 0.0, "attack": 0.001, "decay": 0.28, "pan": bell[1], "vol": 0.2})
+	return {"level": -13.0, "drive": 0.0, "echo": {"time": 0.13, "feedback": 0.3, "mix": 0.16}, "reverb": 0.38, "room": 1.3, "damp": 0.25, "air": 0.15, "layers": layers}
+
+
+## A bomb: a short fuse fizz, a crack, and a heavy body with debris.
+func _sfx_item_bomb(_v: int) -> Dictionary:
+	return {"level": -11.0, "drive": 0.5, "early": 0.3, "reverb": 0.35, "room": 1.2, "damp": 0.4, "layers": [
+		{"wave": Wave.NOISE, "len": 0.14, "swell": 0.7, "filter": "hp", "cut": 4000.0, "vol": 0.2},
+		{"wave": Wave.NOISE, "at": 0.14, "len": 0.03, "attack": 0.0003, "decay": 0.008, "filter": "hp", "cut": 2500.0, "vol": 0.9},
+		{"wave": Wave.SINE, "at": 0.14, "len": 0.6, "hz": 130.0, "hz_end": 38.0, "drop": 0.12, "attack": 0.001, "decay": 0.2, "vol": 0.8},
+		{"wave": Wave.NOISE, "at": 0.14, "len": 0.7, "attack": 0.002, "decay": 0.22, "filter": "lp", "cut": 2200.0, "cut_end": 300.0, "width": 0.9, "vol": 0.6},
+		{"wave": Wave.CRACKLE, "at": 0.25, "len": 0.6, "density": 90.0, "attack": 0.01, "decay": 0.25, "width": 1.0, "vol": 0.3},
+	]}
+
+
+## A rift tears open: air sucked in, a low drop, and a detuned choir that does not resolve.
+func _sfx_rift_open(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = [
+		{"wave": Wave.NOISE, "len": 0.7, "swell": 0.95, "filter": "bp", "cut": 250.0, "cut_end": 4500.0, "q": 1.3, "width": 0.9, "pan": -0.5, "pan_end": 0.5, "vol": 0.4},
+		{"wave": Wave.SINE, "at": 0.66, "len": 1.1, "hz": 85.0, "hz_end": 34.0, "drop": 0.25, "attack": 0.004, "decay": 0.35, "vol": 0.6},
+		{"wave": Wave.METAL, "at": 0.66, "len": 1.0, "hz": D4, "ratios": [1.0, 1.41, 2.09, 2.87], "amps": [1.0, 0.6, 0.4, 0.3], "damp": 1.5, "attack": 0.002, "decay": 0.4, "voices": 2, "detune": 10.0, "spread": 0.9, "vol": 0.2},
+	]
+	for hz: float in [D4, 311.13, A4]: # D, E flat, A: the rift sits a half step off the game's key.
+		layers.append({"wave": Wave.SAW, "at": 0.3, "len": 1.5, "hz": hz, "attack": 0.4, "decay": 0.6, "formants": OH, "voices": 4, "detune": 18.0, "spread": 1.0, "vol": 0.1})
+	return {"level": -12.0, "drive": 0.2, "echo": {"time": 0.17, "feedback": 0.35, "mix": 0.15}, "reverb": 0.5, "room": 1.9, "damp": 0.3, "predelay": 0.02, "layers": layers}
+
+
+## A rift closes: the choir falls, the air rushes out, and a door of stone shuts.
+func _sfx_rift_close(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = [
+		{"wave": Wave.NOISE, "len": 0.6, "attack": 0.01, "decay": 0.25, "filter": "bp", "cut": 4000.0, "cut_end": 250.0, "q": 1.3, "width": 0.9, "vol": 0.4},
+		{"wave": Wave.SINE, "at": 0.5, "len": 0.7, "hz": 70.0, "hz_end": 36.0, "attack": 0.002, "decay": 0.22, "vol": 0.6},
+		{"wave": Wave.NOISE, "at": 0.5, "len": 0.08, "attack": 0.0005, "decay": 0.02, "filter": "lp", "cut": 900.0, "vol": 0.5},
+	]
+	for hz: float in [A4, 311.13, D4]:
+		layers.append({"wave": Wave.SAW, "len": 0.8, "hz": hz, "hz_end": hz * 0.5, "attack": 0.02, "decay": 0.3, "formants": OH, "voices": 4, "detune": 18.0, "spread": 1.0, "vol": 0.1})
+	return {"level": -13.0, "drive": 0.2, "reverb": 0.45, "room": 1.6, "damp": 0.35, "layers": layers}
+
+
+## Transcendence: the ascension's swell, slower and higher, opening into a wide still chord.
+func _sfx_transcend(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = [
+		{"wave": Wave.NOISE, "len": 1.7, "swell": 0.95, "filter": "bp", "cut": 300.0, "cut_end": 8000.0, "q": 0.9, "width": 1.0, "vol": 0.35},
+		{"wave": Wave.SINE, "at": 1.65, "len": 1.0, "hz": 73.4, "hz_end": 36.7, "drop": 0.25, "attack": 0.005, "decay": 0.45, "vol": 0.55},
+		{"wave": Wave.SPARKLE, "at": 1.6, "len": 1.2, "hz": 3500.0, "hz_end": 11000.0, "grains": 10, "attack": 0.03, "decay": 0.6, "width": 1.0, "vol": 0.3},
+	]
+	for hz: float in [D3, A3, D4, FS4]:
+		layers.append({"wave": Wave.SAW, "len": 1.7, "hz": hz, "hz_end": hz * 2.0, "swell": 0.95, "filter": "lp", "cut": 350.0, "cut_end": 5000.0, "voices": 4, "detune": 18.0, "spread": 1.0, "vol": 0.1})
+	for hz: float in [D5, A5, FS5, E5]:
+		layers.append({"wave": Wave.SAW, "at": 1.6, "len": 1.4, "hz": hz, "attack": 0.05, "decay": 0.6, "formants": AH, "voices": 4, "detune": 10.0, "spread": 1.0, "vol": 0.08})
+	for bell: Array in [[D6, -0.6], [A6, 0.6], [D7, 0.0], [E6, 0.3], [FS6, -0.3]]:
+		layers.append({"wave": Wave.FM, "at": 1.65, "len": 1.2, "hz": bell[0], "fm_ratio": 3.5, "fm_index": 2.0, "fm_index_end": 0.1, "attack": 0.001, "decay": 0.6, "pan": bell[1], "vol": 0.14})
+	return {"level": -12.0, "drive": 0.3, "echo": {"time": 0.19, "feedback": 0.35, "mix": 0.14}, "reverb": 0.5, "room": 1.3, "damp": 0.25, "predelay": 0.03, "air": 0.2, "layers": layers}
+
+
+## A star bought: one clear high bell with a long shimmer, like a light switched on far away.
+func _sfx_star_buy(_v: int) -> Dictionary:
+	return {"level": -14.0, "drive": 0.0, "echo": {"time": 0.16, "feedback": 0.4, "mix": 0.22}, "reverb": 0.45, "room": 1.8, "damp": 0.2, "air": 0.25, "layers": [
+		{"wave": Wave.FM, "len": 1.0, "hz": A6, "fm_ratio": 3.5, "fm_index": 1.8, "fm_index_end": 0.0, "attack": 0.001, "decay": 0.35, "vol": 0.4},
+		{"wave": Wave.FM, "at": 0.08, "len": 0.9, "hz": D7, "fm_ratio": 3.5, "fm_index": 1.2, "fm_index_end": 0.0, "attack": 0.001, "decay": 0.3, "pan": 0.4, "vol": 0.25},
+		{"wave": Wave.SPARKLE, "at": 0.05, "len": 0.9, "hz": 4000.0, "hz_end": 11000.0, "grains": 8, "attack": 0.01, "decay": 0.3, "width": 1.0, "vol": 0.25},
+		{"wave": Wave.SINE, "len": 0.5, "hz": D4, "attack": 0.02, "decay": 0.2, "vol": 0.15},
+	]}
+
+
+## The forge works: a hammer on an anvil, twice, and the ring of the piece.
+func _sfx_forge_ok(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = []
+	for hit: Array in [[0.0, 0.8], [0.16, 1.0]]:
+		layers.append({"wave": Wave.NOISE, "at": hit[0], "len": 0.03, "attack": 0.0003, "decay": 0.008, "filter": "bp", "cut": 3000.0, "q": 1.2, "vol": 0.7 * hit[1]})
+		layers.append({"wave": Wave.METAL, "at": hit[0], "len": 0.7, "hz": A5, "ratios": [1.0, 2.76, 5.4, 8.93], "amps": [1.0, 0.6, 0.35, 0.2], "damp": 2.2, "attack": 0.0005, "decay": 0.25, "voices": 2, "detune": 5.0, "spread": 0.6, "vol": 0.35 * hit[1]})
+		layers.append({"wave": Wave.SINE, "at": hit[0], "len": 0.12, "hz": 160.0, "hz_end": 70.0, "attack": 0.001, "decay": 0.04, "vol": 0.4 * hit[1]})
+	layers.append({"wave": Wave.SPARKLE, "at": 0.18, "len": 0.6, "hz": 3500.0, "hz_end": 9000.0, "grains": 6, "attack": 0.01, "decay": 0.2, "width": 1.0, "vol": 0.2})
+	return {"level": -13.0, "drive": 0.2, "early": 0.25, "reverb": 0.3, "room": 1.0, "damp": 0.3, "air": 0.15, "layers": layers}
+
+
+## The forge refuses: one dull knock and a short low buzz.
+func _sfx_forge_fail(_v: int) -> Dictionary:
+	return {"level": -18.0, "drive": 0.1, "reverb": 0.12, "room": 0.5, "damp": 0.5, "layers": [
+		{"wave": Wave.NOISE, "len": 0.04, "attack": 0.0005, "decay": 0.012, "filter": "lp", "cut": 900.0, "vol": 0.6},
+		{"wave": Wave.SQUARE, "len": 0.16, "hz": 110.0, "hz_end": 98.0, "attack": 0.003, "decay": 0.06, "filter": "lp", "cut": 700.0, "vol": 0.3},
+	]}
+
+
+## A mastery level: three plucked notes up and a soft bell, smaller than a level-up.
+func _sfx_mastery(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = [{"wave": Wave.SPARKLE, "at": 0.15, "len": 0.5, "hz": 3500.0, "hz_end": 8500.0, "grains": 5, "attack": 0.01, "decay": 0.18, "width": 1.0, "vol": 0.2}]
+	for n: Array in [[0.0, A5], [0.07, D6], [0.14, FS6]]:
+		layers.append({"wave": Wave.FM, "at": n[0], "len": 0.3, "hz": n[1], "fm_ratio": 2.0, "fm_index": 1.2, "fm_index_end": 0.1, "attack": 0.001, "decay": 0.1, "voices": 2, "detune": 6.0, "spread": 0.6, "vol": 0.3})
+	layers.append({"wave": Wave.FM, "at": 0.2, "len": 0.6, "hz": A6, "fm_ratio": 3.5, "fm_index": 1.4, "fm_index_end": 0.0, "attack": 0.001, "decay": 0.2, "vol": 0.22})
+	return {"level": -14.0, "drive": 0.0, "echo": {"time": 0.1, "feedback": 0.3, "mix": 0.18}, "reverb": 0.3, "room": 0.9, "damp": 0.25, "air": 0.2, "layers": layers}
+
+
+## A unit awakens: a held breath, then a golden chord with a choir and a long shimmer.
+func _sfx_awaken(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = [
+		{"wave": Wave.NOISE, "len": 0.8, "swell": 0.95, "filter": "bp", "cut": 500.0, "cut_end": 7000.0, "q": 1.0, "width": 1.0, "vol": 0.3},
+		{"wave": Wave.SINE, "at": 0.78, "len": 0.9, "hz": 98.0, "hz_end": 49.0, "attack": 0.004, "decay": 0.3, "vol": 0.45},
+		{"wave": Wave.SPARKLE, "at": 0.78, "len": 1.4, "hz": 3500.0, "hz_end": 10000.0, "grains": 9, "attack": 0.02, "decay": 0.45, "width": 1.0, "vol": 0.3},
+	]
+	for hz: float in [D4, FS4, A4, D5]:
+		layers.append({"wave": Wave.SAW, "at": 0.75, "len": 1.5, "hz": hz, "attack": 0.03, "decay": 0.6, "formants": AH, "voices": 4, "detune": 10.0, "spread": 1.0, "vol": 0.09})
+	for bell: Array in [[D6, -0.5], [FS6, 0.5], [A6, 0.0], [D7, 0.25]]:
+		layers.append({"wave": Wave.FM, "at": 0.78, "len": 1.3, "hz": bell[0], "fm_ratio": 3.5, "fm_index": 2.0, "fm_index_end": 0.1, "attack": 0.001, "decay": 0.45, "pan": bell[1], "vol": 0.16})
+	return {"level": -12.0, "drive": 0.2, "echo": {"time": 0.15, "feedback": 0.32, "mix": 0.15}, "reverb": 0.45, "room": 1.7, "damp": 0.25, "predelay": 0.02, "air": 0.2, "layers": layers}
+
+
+## A lore entry: a page turned and one low, warm bell.
+func _sfx_lore(_v: int) -> Dictionary:
+	return {"level": -18.0, "drive": 0.0, "echo": {"time": 0.14, "feedback": 0.3, "mix": 0.18}, "reverb": 0.35, "room": 1.2, "damp": 0.35, "layers": [
+		{"wave": Wave.NOISE, "len": 0.16, "swell": 0.5, "filter": "bp", "cut": 1800.0, "cut_end": 4500.0, "q": 1.4, "pan": -0.3, "pan_end": 0.3, "vol": 0.25},
+		{"wave": Wave.FM, "at": 0.12, "len": 0.8, "hz": D5, "fm_ratio": 3.5, "fm_index": 1.2, "fm_index_end": 0.0, "attack": 0.002, "decay": 0.3, "vol": 0.4},
+		{"wave": Wave.FM, "at": 0.2, "len": 0.6, "hz": A5, "fm_ratio": 3.5, "fm_index": 0.8, "fm_index_end": 0.0, "attack": 0.002, "decay": 0.22, "pan": 0.3, "vol": 0.2},
+	]}
+
+
+## An expedition is back: boots on a deck, and a short two-note horn.
+func _sfx_expedition_back(_v: int) -> Dictionary:
+	var layers: Array[Dictionary] = []
+	for step: Array in [[0.0, -0.3], [0.13, 0.3]]:
+		layers.append({"wave": Wave.NOISE, "at": step[0], "len": 0.05, "attack": 0.0005, "decay": 0.015, "filter": "lp", "cut": 700.0, "pan": step[1], "vol": 0.4})
+	for note: Array in [[0.24, D5], [0.38, A5]]:
+		layers.append({"wave": Wave.SAW, "at": note[0], "len": 0.3, "hz": note[1], "attack": 0.02, "decay": 0.1, "filter": "lp", "cut": 1200.0, "cut_end": 2600.0, "voices": 3, "detune": 10.0, "spread": 0.7, "vol": 0.22})
+	return {"level": -16.0, "drive": 0.0, "echo": {"time": 0.12, "feedback": 0.25, "mix": 0.14}, "reverb": 0.3, "room": 1.0, "damp": 0.3, "layers": layers}
 
 
 # --- Synthesis ---------------------------------------------------------------------------

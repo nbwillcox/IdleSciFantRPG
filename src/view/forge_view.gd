@@ -350,7 +350,7 @@ func _on_lock(index: int) -> void:
 func _on_action(action: ForgeRules.Action) -> void:
 	var lock := _lock if action == ForgeRules.Action.REROLL else ForgeRules.NO_LOCK
 	var result := Game.forge(_selected, action, lock)
-	Audio.play_sfx(&"artifact" if result == ForgeRules.Result.OK else &"click")
+	Audio.play_sfx(&"forge_ok" if result == ForgeRules.Result.OK else &"forge_fail")
 	if result == ForgeRules.Result.OK and action == ForgeRules.Action.REROLL:
 		_lock = ForgeRules.NO_LOCK # The stats have moved: a lock is chosen again.
 	refresh()
