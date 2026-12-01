@@ -1304,8 +1304,16 @@ func _process(delta: float) -> void:
 			_run_catch_up_chunk(b.offline_chunk_ticks)
 		return
 	if delta > b.catchup_gap_s:
-		begin_catch_up(delta)
-		return
+		# A brief tab switch or alt-tab stalls a frame without the player really leaving: only a
+		# gap long enough to count as offline (away.played, gated by offline_min_s) is worth
+		# folding a season/gauntlet/rift run back into the main save for. Anything shorter just
+		# ticks the current run forward like a normal frame, so a quick glance elsewhere never
+		# bumps the player out of what they were playing.
+		if (in_season or gauntlet != null or rift != null) and delta < float(b.offline_min_s):
+			delta = float(b.catchup_gap_s)
+		else:
+			begin_catch_up(delta)
+			return
 	if is_holding():
 		_hold_left = maxf(0.0, _hold_left - delta)
 		_cover_left = maxf(0.0, _cover_left - delta)
