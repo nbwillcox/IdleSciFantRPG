@@ -1198,7 +1198,10 @@ func _on_active_changed(active: bool) -> void:
 		set_manual(false)
 		leave_rift() # A rift is fought only while the player is here; what it earned is kept.
 		pause_gauntlet() # The Gauntlet waits in the save for the player to come back.
-		leave_season() # So does a season run.
+		# A season run is not put down here: that would boot the player out of it on the
+		# briefest focus loss (alt-tab, clicking another browser tab). It stays in place and
+		# keeps ticking; only a real absence (the catch-up path, gated by offline_min_s) or the
+		# week's clock running out puts it down.
 
 
 func toggle_manual() -> bool:

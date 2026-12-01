@@ -215,7 +215,7 @@ func test_playing_a_season_leaves_the_main_run_untouched() -> void:
 	if not ActivePlay.active_changed.is_connected(Game._on_active_changed):
 		ActivePlay.active_changed.connect(Game._on_active_changed)
 	ActivePlay.set_focused(false)
-	check(not Game.in_season and Game.state == main, "going away puts it down")
+	check(Game.in_season and Game.state != main, "a bare focus loss (alt-tab, another tab) does not put it down")
 	ActivePlay.active_changed.disconnect(Game._on_active_changed)
 	ActivePlay.set_focused(true)
 	Game.enter_season(NOW + 120.0)
