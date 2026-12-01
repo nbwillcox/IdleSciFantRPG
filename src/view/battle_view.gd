@@ -7,6 +7,7 @@ const TITLE_SCENE: String = "res://src/scenes/title.tscn"
 const BOSS_TAG: String = "BOSS"
 const DODGE_TEXT: String = "DODGE"
 const MASTERY_LINE: String = "%s reaches mastery %d."
+const EXPEDITION_BACK_LINE: String = "[b]%s is back from the %s.[/b] Claim it in EXPEDITIONS (%s)."
 const MASTERY_SKILL_LINE: String = "%s reaches mastery %d and learns %s."
 const MASTERY_AWAKEN_LINE: String = "%s awakens: %s."
 const MASTERY_SFX: StringName = &"level_up"
@@ -391,6 +392,9 @@ func _on_hotkey(action: StringName, event: InputEvent) -> void:
 	if action == Bindings.CONSTELLATION:
 		_open_constellation(event)
 		return
+	if action == Bindings.EXPEDITIONS:
+		_open_expeditions(event)
+		return
 	# A gamepad player gets key focus in the panel, as if they had pressed through the top bar.
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		UiNav.use_keys()
@@ -407,6 +411,22 @@ func _open_constellation(event: InputEvent) -> void:
 		panel.close()
 		return
 	if top != _menu_bar and top != _command_menu and top != chamber:
+		return
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		UiNav.use_keys()
+	panel.open()
+
+
+## The Expeditions key. The Upgrades screen owns that panel, so it opens through it: from the
+## battle screen or from Upgrades; pressed again, it closes.
+func _open_expeditions(event: InputEvent) -> void:
+	var upgrades: OverlayPanel = _recruit_panel
+	var panel: OverlayPanel = upgrades.call("expeditions_panel")
+	var top := UiNav.top_scope()
+	if top == panel:
+		panel.close()
+		return
+	if top != _menu_bar and top != _command_menu and top != upgrades:
 		return
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		UiNav.use_keys()
@@ -988,6 +1008,7 @@ func _setup_manual() -> void:
 	Events.supply_found.connect(_on_supply_found)
 	Events.echoes_found.connect(_on_echoes_found)
 	Events.mastery_reached.connect(_on_mastery_reached)
+	Events.expedition_returned.connect(_on_expedition_returned)
 	_refresh_manual()
 
 
@@ -1055,6 +1076,16 @@ func _on_supply_found(id: StringName) -> void:
 	var def := Data.catalog.find_consumable(id)
 	if def != null:
 		_log.push_line("The boss left a %s (%d held)." % [def.display_name, Supplies.count(Game.state, id)])
+
+
+## An expedition's time is up: the log says who is back and where to claim it.
+func _on_expedition_returned(dest_id: StringName, unit_id: StringName) -> void:
+	var dest := Data.catalog.find_expedition(dest_id)
+	var unit := Data.catalog.find_unit(unit_id)
+	if dest == null or unit == null:
+		return
+	_log.push_line(EXPEDITION_BACK_LINE % [unit.display_name, dest.display_name, Bindings.label(Bindings.EXPEDITIONS)])
+	Audio.play_sfx(&"drop")
 
 
 ## A fielded unit reached a new mastery level: a line in the log that names what it unlocked,

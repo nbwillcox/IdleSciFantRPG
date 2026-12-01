@@ -26,6 +26,9 @@ const ROSTER_FULL_CAPTION: String = "ROSTER FULL"
 const COST_TEXT: String = "NEXT HIRE  %s GOLD"
 const COST_FULL_TEXT: String = "ROSTER FULL"
 const RECRUITED_TEXT: String = "%d / %d recruited"
+const EXPEDITIONS_TEXT: String = "EXPEDITIONS  %d / %d"
+const EXPEDITIONS_BACK_TEXT: String = "EXPEDITIONS  %d BACK"
+const EXPEDITIONS_TIP: String = "Send reserve units out for materials, supplies, gold and XP. Expeditions advance while you play. (%s)"
 const NOTE_TEXT: String = "Party changes apply from the next battle. Reserves earn %s XP."
 const PARTY_FULL_TITLE: String = "ACTIVE PARTY FULL"
 const PARTY_FULL_LINE: String = "%d / %d active  ·  %d roster %s available. New recruits join the reserve."
@@ -53,6 +56,8 @@ var _cost_label: Label
 var _recruit_scroll: ScrollContainer
 var _recruit_list: VBoxContainer
 var _recruit_rows: Dictionary[StringName, RecruitRow] = {}
+var _expeditions_button: Button
+var _expeditions_panel: ExpeditionsView
 var _notice: PanelContainer
 var _note: Label
 var _hire_busy: bool = false
@@ -96,7 +101,22 @@ func build_content() -> void:
 		_upgrade_grid.add_child(card)
 		_cards[def.id] = card
 	_roster_head = RiftKit.section_head("squad.svg", "YOUR ROSTER", "")
-	_left.add_child(_roster_head)
+	# The heading and EXPEDITIONS share a line where there is room, and wrap where there is not.
+	var roster_bar := HFlowContainer.new()
+	roster_bar.name = "RosterBar"
+	roster_bar.add_theme_constant_override(&"h_separation", 18)
+	roster_bar.add_theme_constant_override(&"v_separation", 6)
+	_left.add_child(roster_bar)
+	roster_bar.add_child(_roster_head)
+	_expeditions_button = Button.new()
+	_expeditions_button.name = "Expeditions"
+	_expeditions_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_expeditions_button.set_meta(UiNav.KEY_META, "expeditions")
+	RiftStyle.style_button(_expeditions_button, Palette.RIFT_TEAL, 18)
+	Layout.set_min(_expeditions_button, Vector2(0, 44))
+	_expeditions_button.pressed.connect(_open_expeditions)
+	roster_bar.add_child(_expeditions_button)
+	closed.connect(_close_expeditions)
 	_roster_scroll = rift_list()
 	_roster_scroll.name = "RosterScroll"
 	_left.add_child(_roster_scroll)
@@ -200,6 +220,8 @@ func layout_content() -> void:
 func content_key() -> String:
 	var state := Game.state
 	var parts := PackedStringArray([str(state.hires), str(Array(state.party)), str(state.roster.size())])
+	for trip: Dictionary in state.expeditions: # Who is out: their tiles say AWAY.
+		parts.append(str(trip.get(ExpeditionRules.KEY_UNIT, "")))
 	for unit: Unit in state.roster:
 		parts.append("%s:%d" % [unit.def_id, unit.level])
 	return ",".join(parts)
@@ -233,7 +255,46 @@ func refresh() -> void:
 	_link_focus()
 
 
+## EXPEDITIONS on the roster's heading: how many are out of how many slots, or how many are back.
+func _refresh_expeditions() -> void:
+	var main := Game.main_state()
+	if main == null or _expeditions_button == null:
+		return
+	var back := 0
+	for trip: Dictionary in main.expeditions:
+		back += int(ExpeditionRules.is_back(trip))
+	var slots := ExpeditionRules.slots(main, Data.catalog, Data.balance)
+	_expeditions_button.text = EXPEDITIONS_BACK_TEXT % back if back > 0 else EXPEDITIONS_TEXT % [main.expeditions.size(), slots]
+	_expeditions_button.tooltip_text = EXPEDITIONS_TIP % Bindings.label(Bindings.EXPEDITIONS)
+	_expeditions_button.accessibility_description = _expeditions_button.tooltip_text
+	RiftStyle.style_button(_expeditions_button, Palette.RIFT_AMBER if back > 0 else Palette.RIFT_TEAL, 18)
+
+
+func _open_expeditions() -> void:
+	Audio.play_sfx(&"click")
+	expeditions_panel().open()
+
+
+func _close_expeditions() -> void:
+	if _expeditions_panel != null and _expeditions_panel.visible:
+		_expeditions_panel.close()
+
+
+## The Expeditions screen (made on first use, beside this panel in Overlays).
+func expeditions_panel() -> ExpeditionsView:
+	if _expeditions_panel == null:
+		_expeditions_panel = ExpeditionsView.new()
+		_expeditions_panel.name = "Expeditions"
+		get_parent().add_child(_expeditions_panel)
+	return _expeditions_panel
+
+
+func expeditions_button() -> Button:
+	return _expeditions_button
+
+
 func _refresh_header(state: GameState, b: BalanceConfig) -> void:
+	_refresh_expeditions()
 	var full := state.roster.size() >= b.roster_max
 	var cost := Recruiting.next_cost(state, b)
 	_roster_chip.text = ROSTER_TEXT % [str(state.roster.size()), str(b.roster_max)]

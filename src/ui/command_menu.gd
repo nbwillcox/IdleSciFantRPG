@@ -203,7 +203,7 @@ func _open_for(id: int) -> void:
 	var battle := _battle()
 	_flee.disabled = battle == null or not battle.can_flee()
 	_flee.tooltip_text = NO_FLEE_TIP if _flee.disabled else FLEE_TIP
-	_swap.visible = Game.state != null and Game.state.roster.size() > Game.state.party.size()
+	_swap.visible = Game.state != null and _reserves_at_home() > 0
 	_item.disabled = not _holds_any()
 	_item.tooltip_text = NO_ITEMS_TIP if _item.disabled else ITEM_TIP
 	_show_mode()
@@ -242,6 +242,15 @@ func _build_skills() -> void:
 		_commands.add_child(b)
 		_commands.move_child(b, 1 + index) # After ATTACK.
 		_skill_buttons.append(b)
+
+
+## Reserve units that could be swapped in: outside the squad and not out on an expedition.
+func _reserves_at_home() -> int:
+	var count: int = 0
+	for index: int in Game.state.roster.size():
+		if not Game.state.party.has(index) and not ExpeditionRules.is_out(Game.state, Game.state.roster[index].def_id):
+			count += 1
+	return count
 
 
 func _holds_any() -> bool:
@@ -293,8 +302,8 @@ func _open_reserves() -> void:
 		_items.remove_child(child)
 		child.queue_free()
 	for index: int in Game.state.roster.size():
-		if Game.state.party.has(index):
-			continue
+		if Game.state.party.has(index) or ExpeditionRules.is_out(Game.state, Game.state.roster[index].def_id):
+			continue # In the squad already, or out on an expedition.
 		var unit := Game.state.roster[index]
 		var b := Button.new()
 		b.text = "%s LV %d" % [Data.catalog.find_unit(unit.def_id).display_name.to_upper(), unit.level]

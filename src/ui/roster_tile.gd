@@ -14,6 +14,8 @@ signal details_toggled(index: int, open: bool)
 const THUMB: Vector2 = Vector2(56, 72)
 const ACTIVE_TEXT: String = "ACTIVE"
 const RESERVE_TEXT: String = "RESERVE"
+const AWAY_TEXT: String = "AWAY" ## Out on an expedition (ExpeditionRules): it cannot be fielded until it is claimed or recalled.
+const AWAY_REASON: String = "On an expedition. Claim or recall it in EXPEDITIONS first."
 const LAST_REASON: String = "At least one unit stays in the active party."
 const FULL_REASON: String = "The active party is full: move an active unit to reserve first."
 
@@ -108,7 +110,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	UiFormat.reserve_width(_party, [ACTIVE_TEXT, RESERVE_TEXT])
+	UiFormat.reserve_width(_party, [ACTIVE_TEXT, RESERVE_TEXT, AWAY_TEXT])
 	Layout.set_min(_party, Vector2(_party.custom_minimum_size.x, 48))
 	Layout.set_min(_details_button, Vector2(40, 40))
 	UiFormat.reserve_width(_mastery, [UnitText.MASTERY_TITLE % 10, UnitText.AWAKENED_TITLE])
@@ -161,18 +163,21 @@ func show_unit(state: GameState, roster_index: int, catalog: Catalog, b: Balance
 	_name.text = def.display_name
 	_level.text = "LV %s" % UiFormat.short_text(unit.level)
 	_role.text = "%s  ·  %s" % [UiFormat.channel_name(def.channel), UiFormat.flavor_name(def.flavor)]
-	_party.text = ACTIVE_TEXT if _active else RESERVE_TEXT
+	var away := not _active and ExpeditionRules.is_out(state, def.id)
+	_party.text = ACTIVE_TEXT if _active else (AWAY_TEXT if away else RESERVE_TEXT)
 	_party.set_pressed_no_signal(_active)
 	_party.set_meta(UiNav.KEY_META, "party:%d" % roster_index)
 	var reason := ""
 	if _active and state.party.size() <= 1:
 		reason = LAST_REASON
+	elif away:
+		reason = AWAY_REASON
 	elif not _active and state.party.size() >= Constellation.party_cap(state, Data.catalog, b):
 		reason = FULL_REASON
 	_party.disabled = not reason.is_empty()
 	var action := "Press to move to reserve." if _active else "Press to add to the active party."
-	_party.tooltip_text = "%s. %s Changes apply from the next battle." % ["Active" if _active else "Reserve", reason if not reason.is_empty() else action]
-	_party.accessibility_name = "%s: %s" % [def.display_name, "active" if _active else "reserve"]
+	_party.tooltip_text = "%s. %s Changes apply from the next battle." % ["Active" if _active else ("Away" if away else "Reserve"), reason if not reason.is_empty() else action]
+	_party.accessibility_name = "%s: %s" % [def.display_name, "active" if _active else ("away on an expedition" if away else "reserve")]
 	_party.accessibility_description = _party.tooltip_text
 	_details_button.tooltip_text = "Details: %s" % def.display_name
 	_details_button.accessibility_name = "Details for %s" % def.display_name
