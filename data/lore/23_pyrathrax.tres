@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"pyrathrax"
+title = "Pyrathrax Burning"
+trigger = 2
+amount = 1
+key = &"pyrathrax"
+text = "Pyrathrax burned without fuel. Imogen bottled a little of the flame. It has not gone out, and the bottle is never warm."

@@ -7,6 +7,7 @@ const TITLE_SCENE: String = "res://src/scenes/title.tscn"
 const BOSS_TAG: String = "BOSS"
 const DODGE_TEXT: String = "DODGE"
 const MASTERY_LINE: String = "%s reaches mastery %d."
+const LORE_LINE: String = "[b]New lore: %s.[/b] Read it in RECORDS (%s)."
 const EXPEDITION_BACK_LINE: String = "[b]%s is back from the %s.[/b] Claim it in EXPEDITIONS (%s)."
 const MASTERY_SKILL_LINE: String = "%s reaches mastery %d and learns %s."
 const MASTERY_AWAKEN_LINE: String = "%s awakens: %s."
@@ -1011,6 +1012,7 @@ func _setup_manual() -> void:
 	Events.echoes_found.connect(_on_echoes_found)
 	Events.mastery_reached.connect(_on_mastery_reached)
 	Events.expedition_returned.connect(_on_expedition_returned)
+	Events.lore_unlocked.connect(_on_lore_unlocked)
 	_refresh_manual()
 
 
@@ -1078,6 +1080,13 @@ func _on_supply_found(id: StringName) -> void:
 	var def := Data.catalog.find_consumable(id)
 	if def != null:
 		_log.push_line("The boss left a %s (%d held)." % [def.display_name, Supplies.count(Game.state, id)])
+
+
+## A lore entry was unlocked while the player is here: one quiet line in the log.
+func _on_lore_unlocked(id: StringName) -> void:
+	var def := Data.catalog.find_lore(id)
+	if def != null:
+		_log.push_line(LORE_LINE % [def.title, Bindings.label(Bindings.RECORDS)])
 
 
 ## An expedition's time is up: the log says who is back and where to claim it.

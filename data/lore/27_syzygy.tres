@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"syzygy"
+title = "The Eclipse Warden"
+trigger = 2
+amount = 1
+key = &"syzygy"
+text = "Syzygy stood between a sun and its moon and let nothing through, not even light. It was the first lock, older than the nine, and it had been failing for a long time."

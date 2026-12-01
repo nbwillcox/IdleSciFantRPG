@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"echoes_in_the_glass"
+title = "Echoes in the Glass"
+trigger = 0
+amount = 400
+key = &""
+text = "In the Riftglass Sea the squad saw themselves walking the other way, older, carrying things they do not own yet. Nobody waved. It seemed rude."

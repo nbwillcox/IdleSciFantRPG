@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"what_the_mythics_guard"
+title = "What the Mythics Guard"
+trigger = 3
+amount = 6
+key = &""
+text = "Six mythics, six relics, and one thing in common: each was guarding the squad's world from the rift's side. They were not the invasion. They were the last of the garrison."

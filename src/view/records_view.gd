@@ -12,6 +12,9 @@ const SEASONS_TIP: String = "The season board: your best score for each of the l
 const TROPHIES_TEXT: String = "TROPHIES"
 const TROPHIES_TIP: String = "The trophy shelf: every boss you have beaten, on a pedestal. Opens with the Gauntlet's first milestone."
 const MYTHICS_TEXT: String = "MYTHICS"
+const LORE_TEXT: String = "LORE"
+const LORE_NEW_TEXT: String = "LORE  ·  %d NEW"
+const LORE_TIP: String = "The lore log: what the squad has learned about the rift, the wardens and the mythics."
 const MYTHICS_TIP: String = "The Mythic Codex: every mythic boss you have met, its relics, and their awakening."
 const LOCKED_TEXT: String = "LOCKED"
 const LOCKED_PROGRESS_TEXT: String = "LOCKED  %s"
@@ -47,8 +50,10 @@ var _trophy_shelf: TrophyShelf
 var _seasons_button: Button
 var _season_board: SeasonBoard
 var _mythics_button: Button
-var _links: HBoxContainer ## TROPHIES, SEASONS, MYTHICS: in the header, or a row of their own on a narrow screen.
+var _links: GridContainer ## TROPHIES, SEASONS, MYTHICS, LORE: in the header, or two rows of their own on a narrow screen.
 var _mythic_codex: MythicCodex
+var _lore_button: Button
+var _lore_view: LoreView
 var _achievements: GridContainer
 var _achievement_scroll: ScrollContainer
 var _achievement_rows: Dictionary[StringName, PanelContainer] = {}
@@ -87,9 +92,11 @@ func build() -> void:
 	_trophies_button.tooltip_text = TROPHIES_TIP
 	_trophies_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_trophies_button.pressed.connect(_open_trophies)
-	_links = HBoxContainer.new()
+	_links = GridContainer.new()
 	_links.name = "Links"
-	_links.add_theme_constant_override(&"separation", 8)
+	_links.columns = 4
+	_links.add_theme_constant_override(&"h_separation", 8)
+	_links.add_theme_constant_override(&"v_separation", 8)
 	header().add_child(_links)
 	header().move_child(_links, close_button().get_index())
 	_links.add_child(_trophies_button)
@@ -107,6 +114,14 @@ func build() -> void:
 	_mythics_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_mythics_button.pressed.connect(_open_mythics)
 	_links.add_child(_mythics_button)
+	_lore_button = Button.new()
+	_lore_button.name = "Lore"
+	_lore_button.text = LORE_TEXT
+	_lore_button.tooltip_text = LORE_TIP
+	_lore_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_lore_button.pressed.connect(_open_lore)
+	_links.add_child(_lore_button)
+	Events.state_changed.connect(_refresh_lore_button)
 	closed.connect(_close_trophies)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
@@ -150,6 +165,32 @@ func _close_trophies() -> void:
 		_season_board.close()
 	if _mythic_codex != null and _mythic_codex.visible:
 		_mythic_codex.close()
+	if _lore_view != null and _lore_view.visible:
+		_lore_view.close()
+
+
+## LORE, with how many entries are unread.
+func _refresh_lore_button() -> void:
+	var unread := Game.main_state().lore_unread.size() if Game.main_state() != null else 0
+	_lore_button.text = LORE_NEW_TEXT % unread if unread > 0 else LORE_TEXT
+
+
+func _open_lore() -> void:
+	Audio.play_sfx(&"click")
+	lore_view().open()
+
+
+## The lore log (made on first use, beside this panel in Overlays).
+func lore_view() -> LoreView:
+	if _lore_view == null:
+		_lore_view = LoreView.new()
+		_lore_view.name = "LoreView"
+		get_parent().add_child(_lore_view)
+	return _lore_view
+
+
+func lore_button() -> Button:
+	return _lore_button
 
 
 func _open_mythics() -> void:
@@ -211,7 +252,9 @@ func apply_layout() -> void:
 		_links.get_parent().remove_child(_links)
 		home.add_child(_links)
 		home.move_child(_links, 0 if home == body else close_button().get_index())
-	for link: Button in [_trophies_button, _seasons_button, _mythics_button]:
+	_links.columns = 2 if Layout.narrow() else 4
+	_refresh_lore_button()
+	for link: Button in [_trophies_button, _seasons_button, _mythics_button, _lore_button]:
 		link.size_flags_horizontal = Control.SIZE_EXPAND_FILL if Layout.narrow() else Control.SIZE_FILL
 	_grid.columns = NARROW_COLUMNS if Layout.narrow() else COLUMNS
 	_achievements.columns = 1 if Layout.narrow() else ACHIEVEMENT_COLUMNS
@@ -238,6 +281,7 @@ func apply_layout() -> void:
 func refresh() -> void:
 	if Game.state == null:
 		return
+	_refresh_lore_button()
 	var rows := _rows(false)
 	var full := _rows(true)
 	for key: String in rows:

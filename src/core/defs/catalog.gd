@@ -18,6 +18,7 @@ extends Resource
 @export var rift_track: RiftTrackDef ## The Void Core reward track.
 @export var constellation: ConstellationDef ## The stars Star Fragments buy (Constellation).
 @export var consumables: Array[ConsumableDef] = [] ## Supplies (Supplies), in the order the Supplies panel lists them.
+@export var lore: Array[LoreDef] = [] ## The lore log's entries (LoreRules), in reading order.
 @export var expeditions: Array[ExpeditionDef] = [] ## Where reserve units can be sent (ExpeditionRules), in screen order.
 @export var doctrines: Array[DoctrineDef] = [] ## The permanent choice (Doctrines); one may be chosen per save.
 @export var artifact_effects: Array[ArtifactEffectDef] = [] ## What an artifact can roll (Artifacts); the first is the legacy effect.
@@ -51,6 +52,13 @@ func find_achievement(id: StringName) -> AchievementDef:
 
 func find_rift_modifier(id: StringName) -> RiftModifierDef:
 	for def: RiftModifierDef in rift_modifiers:
+		if def.id == id:
+			return def
+	return null
+
+
+func find_lore(id: StringName) -> LoreDef:
+	for def: LoreDef in lore:
 		if def.id == id:
 			return def
 	return null
@@ -259,6 +267,17 @@ func validate() -> PackedStringArray:
 			last_cores = step.cores
 	if constellation != null:
 		problems.append_array(constellation.problems())
+	var lore_ids := {}
+	for def: LoreDef in lore:
+		if def == null or def.id == &"" or lore_ids.has(def.id) or def.title.is_empty() or def.text.is_empty():
+			problems.append("lore entry %s needs a unique id, a title and its text" % (def.id if def != null else &""))
+			continue
+		lore_ids[def.id] = true
+		if def.trigger == LoreDef.Trigger.MYTHIC:
+			if mythic_roster == null or MythicRules.roster_find(self, def.key) == null:
+				problems.append("lore entry %s names unknown mythic %s" % [def.id, def.key])
+		elif def.amount < 1:
+			problems.append("lore entry %s needs an amount" % def.id)
 	var expedition_ids := {}
 	for def: ExpeditionDef in expeditions:
 		if def == null or not def.is_valid() or expedition_ids.has(def.id):

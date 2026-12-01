@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"the_watcher"
+title = "The Watcher"
+trigger = 5
+amount = 5
+key = &""
+text = "Five times through, and the watcher behind the stars is plain at last. It is the answer the makers asked for, and it has been taking the squad's measure to decide what to say."

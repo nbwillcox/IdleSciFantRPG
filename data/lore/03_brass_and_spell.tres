@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"brass_and_spell"
+title = "Brass and Spell"
+trigger = 0
+amount = 50
+key = &""
+text = "The old world ran on steam and the new one on sigils. The rift does not care which, so the squad carries both, and the argument about it is the only peace they get."

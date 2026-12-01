@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"varkhul"
+title = "Varkhul's Crown"
+trigger = 2
+amount = 1
+key = &"varkhul"
+text = "Varkhul wore a crown of things it had ended. When it fell the crown stayed whole and warm, and the squad understood it had been keeping them, not wearing them."

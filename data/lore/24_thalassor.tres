@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"thalassor"
+title = "The Drowned Armada"
+trigger = 2
+amount = 1
+key = &"thalassor"
+text = "A fleet went into the rift to close it and came back as one hull with a hundred engines. Its distress call still goes out. The squad answered it the only way left."

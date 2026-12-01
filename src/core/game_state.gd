@@ -105,6 +105,9 @@ var mastery: Dictionary[StringName, int] = {}
 ## Crafting materials by grade (Materials), and the expeditions that are out or back and
 ## unclaimed (ExpeditionRules: one Dictionary each) with how many have ever left.
 var materials: PackedInt32Array = PackedInt32Array([0, 0, 0])
+## The lore log (LoreRules): the entries unlocked, in the order they came, and those unread.
+var lore: Array[StringName] = []
+var lore_unread: Array[StringName] = []
 var expeditions: Array[Dictionary] = []
 var expedition_count: int = 0
 var achievements: Dictionary[StringName, int] = {}
@@ -169,6 +172,7 @@ func to_dict() -> Dictionary:
 		"mythic_kills": _counts(mythic_kills), "mythic_fastest": _counts(mythic_fastest), # The stage run's: they move while away.
 		"mythic_seen": _names_list(mythic_seen),
 		"mastery": {"xp": _counts(mastery)},
+		"lore": {"known": _names_list(lore), "unread": _names_list(lore_unread)},
 		"materials": Array(materials), "expeditions": {"out": expeditions.duplicate(true), "count": expedition_count},
 		"rift": {"tier": rift_tier, "next_at": rift_next_at, "open_until": rift_open_until, "offer": _names_list(rift_offer),
 			"count": rift_count, "clears": rift_clears, "best_ticks": rift_best_ticks, "track_claimed": rift_track_claimed},
@@ -308,6 +312,11 @@ static func from_dict(d: Dictionary) -> GameState:
 	state.mythic_seen = _to_names(d.get("mythic_seen"))
 	var mastery_saved: Dictionary = d.get("mastery", {}) if d.get("mastery") is Dictionary else {}
 	_read_counts(state.mastery, mastery_saved.get("xp"))
+	var log: Dictionary = d.get("lore", {}) if d.get("lore") is Dictionary else {}
+	state.lore = _to_names(log.get("known"))
+	for id: StringName in _to_names(log.get("unread")):
+		if state.lore.has(id):
+			state.lore_unread.append(id)
 	var stock: Array = d.get("materials", []) if d.get("materials") is Array else []
 	for grade: int in mini(stock.size(), Materials.GRADES):
 		state.materials[grade] = maxi(0, int(stock[grade]))

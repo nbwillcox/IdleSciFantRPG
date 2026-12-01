@@ -21,6 +21,7 @@ const EQUIPS_TEXT: String = "Upgrades put on by auto-equip: %s"
 const SOLD_TEXT: String = "Auto-sold: %s piece%s for %s gold"
 const DISCARDED_TEXT: String = "Thrown away by a full bag: %s piece%s. Sell junk or protect what matters."
 const ASCEND_TEXT: String = "Ascension is ready: a unit reached level %d."
+const LORE_TEXT: String = "%d new lore entr%s in RECORDS"
 const QUIET_TEXT: String = "Nothing out of the ordinary."
 
 var _status: Label
@@ -136,6 +137,9 @@ static func notable_lines(summary: Dictionary) -> Array[Array]:
 		out.append([DISCARDED_TEXT % [UiFormat.short_text(discarded), "" if discarded == 1 else "s"], Palette.AMBER, discarded])
 	if bool(summary.get("ascension_ready", false)):
 		out.append([ASCEND_TEXT % Data.balance.ascension_min_level, Palette.CYAN, 0])
+	var lore := int(summary.get("lore", 0)) # Last: the fights and what they opened come first.
+	if lore > 0:
+		out.append([LORE_TEXT % [lore, "y" if lore == 1 else "ies"], Palette.AMBER, lore])
 	return out
 
 

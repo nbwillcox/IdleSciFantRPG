@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"incursion"
+title = "Incursion"
+trigger = 4
+amount = 1
+key = &""
+text = "A rift incursion is the tear coughing. For a few minutes the other side is close enough to walk into, and the squad does, because Void Cores do not mine themselves."

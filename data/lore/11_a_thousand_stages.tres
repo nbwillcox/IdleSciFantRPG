@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"a_thousand_stages"
+title = "A Thousand Stages"
+trigger = 0
+amount = 1000
+key = &""
+text = "A thousand fights, and the harbor is still there behind them, lit. That is the whole point. The squad does not win the war. It keeps the lights on."

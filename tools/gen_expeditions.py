@@ -43,14 +43,19 @@ def dest_tres(ident, name, env, minutes, success, materials, supplies, gold, xp,
 
 
 def catalog_tres(text, ids):
-    lines = [l for l in text.split("\n") if 'id="xp_' not in l and not l.startswith("expeditions = ")]
-    last = max(i for i, l in enumerate(lines) if l.startswith("[ext_resource"))
+    lines = [l for l in text.split("\n") if 'id="xp_' not in l]
+    # After the last resource that is not a later generator's (tools/gen_lore.py: lr_).
+    last = max(i for i, l in enumerate(lines) if l.startswith("[ext_resource") and 'id="lr_' not in l)
     lines[last + 1:last + 1] = ['[ext_resource type="Script" path="res://src/core/defs/expedition_def.gd" id="xp_script"]'] + [
         '[ext_resource type="Resource" path="res://data/expeditions/%s.tres" id="xp_%s"]' % (i, i) for i in ids]
+    line = 'expeditions = Array[ExtResource("xp_script")]([%s])' % ", ".join('ExtResource("xp_%s")' % i for i in ids)
+    for i, old in enumerate(lines):  # In place where it already is, so generators never trade places.
+        if old.startswith("expeditions = "):
+            lines[i] = line
+            return "\n".join(lines)
     while lines and lines[-1] == "":
         lines.pop()
-    lines += ['expeditions = Array[ExtResource("xp_script")]([%s])' % ", ".join('ExtResource("xp_%s")' % i for i in ids), ""]
-    return "\n".join(lines)
+    return "\n".join(lines + [line, ""])
 
 
 def build():

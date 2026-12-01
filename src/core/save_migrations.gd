@@ -51,8 +51,10 @@ extends RefCounted
 ##    counts). An older save has none of either.
 ## 17 The Forge: a gear piece may carry "rerolls" and "tier_ups" (only when above 0). No older
 ##    piece has been forged, so nothing is added.
+## 18 The lore log: "lore" (the entries unlocked, and those unread). An older save has none;
+##    what it has already earned unlocks, unread, the first time it is played.
 
-const CURRENT: int = 17
+const CURRENT: int = 18
 ## The oldest format: a save with no version field is read as this.
 const OLDEST: int = 1
 
@@ -109,6 +111,9 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_to_16(out)
 			16:
 				pass # Version 17 adds optional keys on gear pieces only.
+			17:
+				if not out.has("lore"):
+					out["lore"] = {}
 		version += 1
 		out["version"] = version
 	return out

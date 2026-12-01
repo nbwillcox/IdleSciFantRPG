@@ -165,7 +165,7 @@ def unit_tres(text, skill_id, passive_id):
 def catalog_tres(text, ids):
     lines = [l for l in text.split("\n") if 'id="msk_' not in l]
     # After the last resource that is not a later generator's (tools/gen_expeditions.py: xp_).
-    last = max(i for i, l in enumerate(lines) if l.startswith("[ext_resource") and 'id="xp_' not in l)
+    last = max(i for i, l in enumerate(lines) if l.startswith("[ext_resource") and 'id="xp_' not in l and 'id="lr_' not in l)
     lines[last + 1:last + 1] = ['[ext_resource type="Resource" path="res://data/skills/%s.tres" id="msk_%s"]' % (i, i) for i in ids]
     at = next(i for i, l in enumerate(lines) if l.startswith("skills = "))
     head, body = re.match(r'(skills = Array\[ExtResource\("[^"]+"\)\]\(\[)(.*)\]\)$', lines[at]).groups()

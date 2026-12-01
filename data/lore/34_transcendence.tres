@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"transcendence"
+title = "Transcendence"
+trigger = 5
+amount = 1
+key = &""
+text = "To transcend is to let the whole climb go and keep only what the stars took note of. It feels like dying politely. Lyra says the stars are worth it."

@@ -634,6 +634,29 @@ func gain_mastery(seconds: int) -> void:
 	for id: StringName in rose:
 		Events.mastery_reached.emit(id, MasteryRules.level(main, id, Data.balance))
 	if not rose.is_empty():
+		sync_lore()
+		Events.state_changed.emit()
+		SaveService.save_now()
+
+
+## Unlocks the lore the main save has earned (LoreRules.sync). Never inside catch-up: what time
+## away earned is unlocked when it ends and counted in the return summary. While the player is
+## here each new entry is announced; an entry unlocked with nobody watching only waits, unread.
+func sync_lore() -> void:
+	if state == null or is_catching_up():
+		return
+	var fresh := LoreRules.sync(main_state(), Data.catalog, Data.balance)
+	if fresh.is_empty():
+		return
+	if ActivePlay.is_active():
+		for id: StringName in fresh:
+			Events.lore_unlocked.emit(id)
+	SaveService.save_now()
+
+
+## Marks the lore log read (the Lore screen calls this when it opens).
+func read_lore() -> void:
+	if state != null and LoreRules.read_all(main_state()) > 0:
 		Events.state_changed.emit()
 		SaveService.save_now()
 
@@ -1375,6 +1398,7 @@ func _run_catch_up_chunk(max_ticks: int) -> void:
 	# Ascension opened while away (it was not open before).
 	_last_summary["ascension_ready"] = not _catchup_ready_before and AscensionRules.can_ascend(state, Data.balance)
 	_last_summary["highest_level"] = state.highest_level()
+	_last_summary["lore"] = LoreRules.sync(main_state(), Data.catalog, Data.balance).size() # What the time away earned waits here.
 	loop.restart_battle()
 	_flush()
 	Events.state_changed.emit()
@@ -1400,6 +1424,7 @@ func _flush() -> void:
 		_note_first_try_boss()
 	if changed:
 		check_achievements()
+		sync_lore()
 	Events.atb_updated.emit(loop.battle.atb_snapshot)
 	if changed:
 		Events.state_changed.emit()

@@ -42,6 +42,7 @@ signal rift_changed() ## A rift opened, closed, was entered, or ended.
 signal supply_found(id: StringName) ## A boss beaten during active play left a consumable.
 signal echoes_found(mythic_id: StringName, count: int) ## A repeat mythic kill during active play left Mythic Echoes.
 signal relic_awakened(relic_id: StringName, tier: int)
+signal lore_unlocked(id: StringName) ## A lore entry was unlocked while the player is here.
 signal gear_salvaged(pieces: int, materials: PackedInt32Array) ## Bag pieces were turned into crafting materials.
 signal gear_forged(uid: int, action: int) ## The Forge changed a piece (ForgeRules.Action).
 signal expedition_returned(dest_id: StringName, unit_id: StringName) ## An expedition's time is up; it waits to be claimed.

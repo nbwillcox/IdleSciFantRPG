@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"the_constellation"
+title = "The Constellation"
+trigger = 5
+amount = 2
+key = &""
+text = "The Constellation is not in the sky. It is a diagram of the squad, drawn by something that has watched them fall and climb often enough to learn their names."

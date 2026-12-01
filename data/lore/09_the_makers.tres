@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"the_makers"
+title = "The Makers"
+trigger = 0
+amount = 500
+key = &""
+text = "The makers did not flee the rift. They opened it, on purpose, to ask it one question. Whatever answered is still on its way."

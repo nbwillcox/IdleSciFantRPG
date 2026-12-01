@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/lore_def.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+id = &"all_twenty"
+title = "All Twenty"
+trigger = 6
+amount = 20
+key = &""
+text = "Twenty lights on the road at once. Whatever the answer turns out to be, it will be given to people who can bear to hear it. That was the makers' real question: is anyone left who can?"
