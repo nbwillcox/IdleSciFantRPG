@@ -111,6 +111,7 @@ const COMMAND_MENU_GAP: float = 8.0
 const COMMAND_ROWS_SIDE: float = 150.0 ## A phone on its side: the one row's height.
 const COMMAND_ROWS: float = 216.0 ## Upright phones: the height the command window keeps, so the field never jumps.
 const ACTIVE_DOT_GAP: float = 8.0 ## Between the active-play dot and the stage it sits beside.
+const CHIP_GAP: float = 16.0 ## Between the stage text and the BOSS/REGROUP chip after it (desktop).
 const BLEED_CALLOUT: String = "BLEED x%d"
 ## Loot notices: a dropped piece against what its best user wears (drop_versus).
 const DROP_UPGRADE: String = "Upgrade for %s: %s."
@@ -679,6 +680,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 		BattleEvent.GAUNTLET_WAVE:
 			_stage_label.text = GAUNTLET_STAGE_TEXT % [value, dst]
 			_place_active_dot()
+			_place_chips()
 			var wave_boss := Data.catalog.find_enemy(StringName(ev.get(BattleEvent.KEY_DEF, &"")))
 			_log.push_line(GAUNTLET_WAVE_LINE % [value, dst, wave_boss.display_name if wave_boss != null else ""])
 			_refresh_rift()
@@ -687,6 +689,7 @@ func _on_sim_event(ev: Dictionary) -> void:
 		BattleEvent.RIFT_WAVE:
 			_stage_label.text = RIFT_BOSS_TEXT if BattleEvent.has_flag(ev, BattleEvent.FLAG_BOSS) else RIFT_STAGE_TEXT % [value, dst]
 			_place_active_dot()
+			_place_chips()
 			_refresh_rift()
 		BattleEvent.RIFT_END:
 			_log.push_line(String(RIFT_END_LINES.get(src, "")) % UiFormat.short_text(value))
@@ -1843,15 +1846,26 @@ func _place_slots(narrow: bool) -> void:
 		_boss_slot.position = _boss_position()
 
 
-## Mobile layout: the BOSS and REGROUP chips sit under the stage number.
+## The BOSS and REGROUP chips sit under the stage number (mobile) or right after it (desktop),
+## clear of its text however long that text runs (STAGE/GAUNTLET/RIFT all differ in width).
 func _place_chips() -> void:
-	if not Layout.mobile or _desktop_place.is_empty():
+	if _desktop_place.is_empty():
 		return
-	var left := Layout.insets.x + Layout.margin()
-	var top := Layout.insets.y + 38.0
-	for chip: Label in [_boss_label, _regroup_label]:
-		var chip_size := chip.get_combined_minimum_size()
-		_place(chip, Rect2(0, 0, 0, 0), left, top, left + chip_size.x, top + chip_size.y)
+	if Layout.mobile:
+		var left := Layout.insets.x + Layout.margin()
+		var top := Layout.insets.y + 38.0
+		for chip: Label in [_boss_label, _regroup_label]:
+			var chip_size := chip.get_combined_minimum_size()
+			_place(chip, Rect2(0, 0, 0, 0), left, top, left + chip_size.x, top + chip_size.y)
+	else:
+		var font := _stage_label.get_theme_font(&"font")
+		var font_size := _stage_label.get_theme_font_size(&"font_size")
+		var text_width := font.get_string_size(_stage_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var left := _stage_label.position.x + text_width + CHIP_GAP
+		for chip: Label in [_boss_label, _regroup_label]:
+			var p: PackedFloat32Array = _desktop_place[chip]
+			var chip_size := chip.get_combined_minimum_size()
+			_place(chip, Rect2(0, 0, 0, 0), left, p[5], left + chip_size.x, p[5] + (p[7] - p[5]))
 
 
 ## Mobile layout: the coin sits just before the gold readout's box.
