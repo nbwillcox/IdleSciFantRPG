@@ -800,6 +800,21 @@ func leave_rift() -> void:
 	_end_rift()
 
 
+## The main run's state, whether or not a season run is on screen. (save_state() also folds the
+## season run in; this only looks.)
+func main_state() -> GameState:
+	return _season_main if in_season else state
+
+
+## Brings the main save's season to this week (SeasonRules.sync_week), for a screen about to
+## show it. Nothing moves while a season run is in play or the clock is behind.
+func sync_season(now_unix: float = -1.0) -> void:
+	if in_season or state == null:
+		return
+	if SeasonRules.sync_week(state, Data.catalog, Data.balance, Time.get_unix_time_from_system() if now_unix < 0.0 else now_unix):
+		Events.state_changed.emit()
+
+
 ## The state the save file holds: the main run, with the season run in play folded into it as
 ## it stands. Outside a season this is simply `state`.
 func save_state() -> GameState:
@@ -832,7 +847,7 @@ func enter_season(now_unix: float = -1.0) -> bool:
 	loop.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
 	release_hold()
 	_wait_for_show = false
-	Events.run_reset.emit()
+	Events.run_swapped.emit()
 	_flush()
 	Events.rift_changed.emit()
 	Events.state_changed.emit()
@@ -852,7 +867,7 @@ func leave_season() -> void:
 	release_hold()
 	_wait_for_show = false
 	loop.set_manual(manual, Settings.get_int(Settings.COMBAT_STYLE) == Settings.STYLE_ACTIVE)
-	Events.run_reset.emit()
+	Events.run_swapped.emit()
 	loop.restart_battle()
 	loop.announce_stage()
 	_flush()

@@ -7,6 +7,8 @@ const FRAME: Vector2 = Vector2(1180, 900)
 const HEIGHT_SHARE: float = 0.92
 const ACHIEVEMENTS_TEXT: String = "ACHIEVEMENTS  %d / %d"
 const EARNED_TEXT: String = "EARNED"
+const SEASONS_TEXT: String = "SEASONS"
+const SEASONS_TIP: String = "The season board: your best score for each of the last weeks, kept on this device."
 const TROPHIES_TEXT: String = "TROPHIES"
 const TROPHIES_TIP: String = "The trophy shelf: every boss you have beaten, on a pedestal. Opens with the Gauntlet's first milestone."
 const LOCKED_TEXT: String = "LOCKED"
@@ -40,6 +42,8 @@ var _tile_for: Dictionary[String, Control] = {}
 var _achievements_head: Label
 var _trophies_button: Button
 var _trophy_shelf: TrophyShelf
+var _seasons_button: Button
+var _season_board: SeasonBoard
 var _achievements: GridContainer
 var _achievement_scroll: ScrollContainer
 var _achievement_rows: Dictionary[StringName, PanelContainer] = {}
@@ -80,6 +84,14 @@ func build() -> void:
 	_trophies_button.pressed.connect(_open_trophies)
 	header().add_child(_trophies_button)
 	header().move_child(_trophies_button, close_button().get_index())
+	_seasons_button = Button.new()
+	_seasons_button.name = "Seasons"
+	_seasons_button.text = SEASONS_TEXT
+	_seasons_button.tooltip_text = SEASONS_TIP
+	_seasons_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_seasons_button.pressed.connect(_open_seasons)
+	header().add_child(_seasons_button)
+	header().move_child(_seasons_button, close_button().get_index())
 	closed.connect(_close_trophies)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
@@ -119,6 +131,27 @@ func _open_trophies() -> void:
 func _close_trophies() -> void:
 	if _trophy_shelf != null and _trophy_shelf.visible:
 		_trophy_shelf.close()
+	if _season_board != null and _season_board.visible:
+		_season_board.close()
+
+
+func _open_seasons() -> void:
+	Audio.play_sfx(&"click")
+	Game.sync_season()
+	season_board().open()
+
+
+## The season board (made on first use, beside this panel in Overlays).
+func season_board() -> SeasonBoard:
+	if _season_board == null:
+		_season_board = SeasonBoard.new()
+		_season_board.name = "SeasonBoard"
+		get_parent().add_child(_season_board)
+	return _season_board
+
+
+func seasons_button() -> Button:
+	return _seasons_button
 
 
 ## The trophy shelf (made on first use, beside this panel in Overlays).

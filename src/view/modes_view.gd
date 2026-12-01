@@ -40,6 +40,22 @@ const G_PAUSE_TIP: String = "Put the run down and go back to the stages. It wait
 const G_ABANDON_TEXT: String = "ABANDON THE RUN"
 const G_ABANDON_CONFIRM: String = "PRESS AGAIN TO ABANDON"
 const G_BUSY_TIP: String = "Leave the rift first."
+const SEASON_TITLE: String = "WEEKLY SEASON"
+const SEASON_CAPTION: String = "One rule set a week, the same for everyone: a fixed starter, banned units, and modifiers. A fresh run from stage 1 at 1x; your score is the deepest stage in %d hours of play. Your main run waits untouched."
+const S_RULES_TEXT: String = "%s    Starter: %s    Banned: %s"
+const S_IDLE_TEXT: String = "Best this week: %s    Time left: %s"
+const S_DONE_TEXT: String = "This week's time is used up. Best: stage %d. A new season starts on Monday (UTC)."
+const S_INSIDE_TEXT: String = "IN THE SEASON RUN: stage %d, %s left"
+const S_STAGE_TEXT: String = "stage %d"
+const S_PAY_TEXT: String = "Stage %d: %d Void Cores%s%s"
+const S_PAY_TOP: String = ", accent color %s, and a season badge"
+const S_PAID: String = " (paid)"
+const S_START_TEXT: String = "START THE SEASON RUN"
+const S_RESUME_TEXT: String = "RESUME THE SEASON RUN"
+const S_LEAVE_TEXT: String = "LEAVE THE SEASON RUN"
+const S_LEAVE_TIP: String = "Put the run down and go back to your main run. It keeps its place and its time."
+const S_BUSY_TIP: String = "Leave the rift or pause the Gauntlet first."
+const SECONDS_PER_HOUR: int = 3600
 const TRACK_TITLE: String = "REWARD TRACK"
 const TRACK_CAPTION: String = "%d of %d claimed    %s Void Cores earned in all"
 const CLAIM_TEXT: String = "CLAIM: %s"
@@ -67,6 +83,10 @@ var _g_resume: Button
 var _g_pause: Button
 var _g_abandon: Button
 var _abandon_armed: bool = false ## ABANDON asks for a second press.
+var _s_rules: Label
+var _s_status: Label
+var _s_pay: Label
+var _s_button: Button
 var _track_caption: Label
 var _claim: Button
 var _steps: VBoxContainer
@@ -153,6 +173,22 @@ func build() -> void:
 	g_row.add_child(_g_abandon)
 	closed.connect(func() -> void: _abandon_armed = false)
 	body.add_child(RiftStyle.rule())
+	body.add_child(RiftKit.section_head("layers.svg", SEASON_TITLE, "", Palette.RIFT_AMBER))
+	body.add_child(RiftStyle.para(SEASON_CAPTION % Data.balance.season_active_hours, 17, RiftStyle.color(Palette.RIFT_TEXT_2)))
+	_s_rules = RiftStyle.para("", 18, RiftStyle.color(Palette.RIFT_TEXT))
+	_s_rules.name = "SeasonRules"
+	body.add_child(_s_rules)
+	_s_status = RiftStyle.para("", 21, RiftStyle.color(Palette.RIFT_TEXT))
+	_s_status.name = "SeasonStatus"
+	body.add_child(_s_status)
+	_s_pay = RiftStyle.para("", 17, RiftStyle.color(Palette.RIFT_TEXT_2))
+	_s_pay.name = "SeasonPay"
+	body.add_child(_s_pay)
+	_s_button = _plain_button("", _on_season, Palette.RIFT_AMBER)
+	_s_button.name = "SeasonButton"
+	body.add_child(_s_button)
+	body.add_child(RiftStyle.para(SeasonBoard.LOCAL_NOTE, 15, RiftStyle.color(Palette.RIFT_TEXT_2)))
+	body.add_child(RiftStyle.rule())
 	body.add_child(RiftKit.section_head("layers.svg", TRACK_TITLE, "", Palette.RIFT_AMBER))
 	_track_caption = RiftStyle.para("", 17, RiftStyle.color(Palette.RIFT_TEXT_2))
 	body.add_child(_track_caption)
@@ -213,6 +249,11 @@ static func step_text(step: RiftTrackStep) -> String:
 	return ""
 
 
+## Hours, minutes, and seconds, for a season's three hours.
+static func long_clock_text(seconds: int) -> String:
+	return "%d:%02d:%02d" % [seconds / SECONDS_PER_HOUR, (seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE]
+
+
 ## Minutes and seconds, as a clock reads.
 static func clock_text(seconds: int) -> String:
 	return "%d:%02d" % [seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE]
@@ -223,6 +264,7 @@ func content_key() -> String:
 
 
 func refresh() -> void:
+	Game.sync_season() # A new week may have begun since the panel was last open.
 	var state := Game.state
 	if state != null:
 		_tier = RiftRules.max_tier(state, Data.balance)
@@ -266,7 +308,8 @@ func refresh_light() -> void:
 		var wait := RiftRules.seconds_to_next(state)
 		_status.text = (CLOSED_TEXT % clock_text(wait)) if state.rift_next_at > 0 else UNSCHEDULED_TEXT
 	_refresh_gauntlet(state)
-	_refresh_track(state)
+	_refresh_season()
+	_refresh_track(Game.main_state())
 
 
 func _refresh_gauntlet(state: GameState) -> void:
@@ -299,6 +342,71 @@ func _refresh_gauntlet(state: GameState) -> void:
 	_g_pause.visible = inside
 	_g_abandon.visible = inside or waiting
 	_g_abandon.text = G_ABANDON_CONFIRM if _abandon_armed else G_ABANDON_TEXT
+
+
+## The week's rules and where the save stands in it. The season lives on the main save even
+## while its run is the one on screen.
+func _refresh_season() -> void:
+	var main := Game.main_state()
+	if main == null or _s_rules == null:
+		return
+	var b := Data.balance
+	var week := main.season_week
+	_s_button.visible = week > 0
+	if week <= 0:
+		_s_rules.text = ""
+		_s_status.text = ""
+		_s_pay.text = ""
+		return
+	var set := SeasonRules.rules(week, Data.catalog, b)
+	var banned := PackedStringArray()
+	for id: StringName in set.banned:
+		banned.append(Data.catalog.find_unit(id).display_name)
+	_s_rules.text = "%s\n%s" % [S_RULES_TEXT % [SeasonBoard.week_text(week), Data.catalog.find_unit(set.starter).display_name, ", ".join(banned)], _rules(set.modifiers)]
+	var best := SeasonRules.score(main, week)
+	var inside := Game.in_season
+	var left := SeasonRules.seconds_left(main, b, Game.state if inside else null)
+	if inside:
+		_s_status.text = S_INSIDE_TEXT % [Game.state.stage.stage, long_clock_text(left)]
+	elif main.season_done or left <= 0:
+		_s_status.text = S_DONE_TEXT % best
+	else:
+		_s_status.text = S_IDLE_TEXT % [(S_STAGE_TEXT % best) if best > 0 else NONE_TEXT, long_clock_text(left)]
+	var lines := PackedStringArray()
+	var claimed := int(main.season_claimed.get(week, 0))
+	for index: int in b.season_thresholds.size():
+		var top := index == b.season_thresholds.size() - 1
+		lines.append(S_PAY_TEXT % [b.season_thresholds[index], b.season_threshold_cores * (index + 1), (S_PAY_TOP % String(set.theme)) if top else "", S_PAID if index < claimed else ""])
+	_s_pay.text = "\n".join(lines)
+	var busy := Game.rift != null or Game.gauntlet != null
+	var here := ActivePlay.is_active()
+	_s_button.text = S_LEAVE_TEXT if inside else (S_RESUME_TEXT if not main.season_run.is_empty() else S_START_TEXT)
+	_s_button.visible = inside or not (main.season_done or left <= 0)
+	_s_button.disabled = not inside and (busy or not here)
+	_s_button.tooltip_text = S_LEAVE_TIP if inside else (S_BUSY_TIP if busy else ("" if here else AWAY_TIP))
+
+
+func _on_season() -> void:
+	Audio.play_sfx(&"click")
+	if Game.in_season:
+		Game.leave_season()
+		refresh_light()
+	elif Game.enter_season():
+		close()
+	else:
+		refresh_light()
+
+
+func season_status() -> String:
+	return _s_status.text
+
+
+func season_rules_text() -> String:
+	return _s_rules.text
+
+
+func season_button() -> Button:
+	return _s_button
 
 
 func _on_gauntlet_start() -> void:

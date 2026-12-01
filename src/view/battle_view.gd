@@ -78,6 +78,7 @@ const RIFT_END_LINES: Dictionary[int, String] = {
 	RiftRun.Result.WIPED: "The rift threw the squad out. %s Void Cores kept.",
 	RiftRun.Result.LEFT: "The squad left the rift. %s Void Cores kept.",
 }
+const SEASON_ALERT: String = "SEASON RUN  %s left   MODES"
 const GAUNTLET_STAGE_TEXT: String = "GAUNTLET %d/%d"
 const GAUNTLET_WAVE_LINE: String = "Gauntlet wave %d of %d: %s."
 const GAUNTLET_INSIDE_ALERT: String = "IN THE GAUNTLET  wave %d of %d   MODES"
@@ -318,6 +319,7 @@ func _ready() -> void:
 	Game.start()
 	_refresh_gold()
 	Events.run_reset.connect(_on_run_reset)
+	Events.run_swapped.connect(_on_run_swapped)
 	if not Game.intro_seen:
 		_intro_panel.open()
 	var panel := Game.dev_arg("--open=")
@@ -447,6 +449,13 @@ func _press_hotkey(button: Button) -> void:
 func _go_to_title() -> void:
 	Game.leave_run()
 	get_tree().change_scene_to_file(TITLE_SCENE)
+
+
+## A season run came on screen, or the main run came back: a clean log and the right purse,
+## but no welcome (that is for a new game).
+func _on_run_swapped() -> void:
+	_log.clear_lines()
+	_refresh_gold()
 
 
 func _on_run_reset() -> void:
@@ -977,7 +986,9 @@ func _refresh_rift() -> void:
 		_log.push_line(RIFT_CLOSED_LINE)
 	_rift_was_open = open
 	_rift_entered = inside
-	if Game.gauntlet != null:
+	if Game.in_season:
+		_guide.set_alert(SEASON_ALERT % ModesView.long_clock_text(SeasonRules.seconds_left(Game.main_state(), Data.balance, state)), RIFT_ALERT_TIP)
+	elif Game.gauntlet != null:
 		_guide.set_alert(GAUNTLET_INSIDE_ALERT % [Game.gauntlet.wave, Game.gauntlet.waves], RIFT_ALERT_TIP)
 	elif inside:
 		_guide.set_alert(RIFT_INSIDE_ALERT % [Game.rift.wave, Game.rift.waves + 1], RIFT_ALERT_TIP)

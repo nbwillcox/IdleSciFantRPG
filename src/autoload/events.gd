@@ -34,6 +34,7 @@ signal state_changed()
 
 ## The player erased the save and a brand-new run began.
 signal run_reset()
+signal run_swapped() ## Another run is on screen now (a season's, or the main one back): not a new game.
 
 ## A local achievement was earned in play (Achievements); `id` is its AchievementDef id.
 signal achievement_unlocked(id: StringName)

@@ -12,6 +12,7 @@ signal details_toggled(id: StringName, open: bool)
 const THUMB: Vector2 = Vector2(52, 64)
 const HIRE_TEXT: String = "HIRE"
 const FULL_TEXT: String = "ROSTER FULL"
+const BANNED_TEXT: String = "BANNED" ## A weekly season keeps this unit out of the pool.
 
 var def: UnitDef
 var _hire: RiftPriceButton
@@ -108,6 +109,9 @@ func refresh(state: GameState, catalog: Catalog, b: BalanceConfig, busy: bool) -
 	if check == Recruiting.Result.ROSTER_FULL:
 		_hire.show_word(FULL_TEXT)
 		_hire.tooltip_text = "Every roster space is taken (%d of %d)." % [state.roster.size(), b.roster_max]
+	elif check == Recruiting.Result.BANNED:
+		_hire.show_word(BANNED_TEXT)
+		_hire.tooltip_text = "This week's season keeps %s out." % def.display_name
 	else:
 		_hire.show_price(HIRE_TEXT, UiFormat.short_text(cost))
 		_hire.tooltip_text = "Hire %s for %s gold." % [def.display_name, UiFormat.int_text(cost)]
