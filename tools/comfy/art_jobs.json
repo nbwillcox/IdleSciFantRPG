@@ -218,5 +218,56 @@
       "desc": "a calm mirror sea of glowing glass reflecting impossible floating islands"
     }
   ],
-  "candidates": 3
+  "candidates": 3,
+  "mythic_suffix": "(full body:1.4), (single colossal creature:1.4), entire figure visible with space around it, side view facing left, (isolated on a plain flat light gray background:1.6), (simple background:1.5)",
+  "mythic_negative": "scenery, city, buildings, street, room, landscape, environment, sky, floor, ground, background details, character sheet, multiple views, turnaround, lineup, many, crowd, cropped, cut off, close-up, portrait, frame, border, signature, logo, backdrop, poster, rectangle panel, light beams, pillars of light",
+  "mythic_size": [
+    1024,
+    1024
+  ],
+  "mythic_candidates": 4,
+  "mythics": [
+    {
+      "id": "thalassor",
+      "seed": 8101,
+      "size": [
+        1216,
+        832
+      ],
+      "desc": "a colossal void leviathan made of dozens of fused derelict starships, whale-like body of welded hulls, broken engines and gun turrets, glowing cyan reactor eyes, trailing cables and wreckage like fins, ancient and monstrous",
+      "pick": 2,
+      "erase": {
+        "color": [
+          9,
+          254,
+          232
+        ],
+        "tolerance": 90,
+        "box": [
+          380,
+          40,
+          760,
+          330
+        ]
+      }
+    },
+    {
+      "id": "horolyth",
+      "seed": 8102,
+      "desc": "a towering clockwork seraph, six wings made of brass and chrome sword blades, faceless white porcelain mask, exposed golden gears and a glowing amber mainspring heart, sword blades orbiting its body, majestic and terrifying",
+      "pick": 0
+    },
+    {
+      "id": "myxara",
+      "seed": 8103,
+      "desc": "a monstrous fungal hive-queen, bloated body of mushroom caps and pale mycelium, long insect legs, a crown of bioluminescent lantern spores glowing teal and violet, drifting glowing spores, grotesque and regal",
+      "pick": 0
+    },
+    {
+      "id": "syzygy",
+      "seed": 8204,
+      "desc": "a colossal armored eclipse warden split down the middle, one half blazing golden sun-metal wreathed in orange flame, the other half black moonstone with cold silver-blue glow, a crescent-moon horned crown, a great curved blade in each hand, solemn and terrifying",
+      "pick": 2
+    }
+  ]
 }

@@ -26,7 +26,7 @@ AWAKEN_CORES = [20, 40, 70, 110, 160]
 AWAKEN_ECHOES = [1, 1, 1, 2, 2]
 ECHOES_PER_KILL = 1          # a repeat kill, in active play
 ECHOES_FULL_SET = 2          # the same, once every relic of that mythic is owned
-VENGEANCE_RELICS_MAX = 6     # relics past this many anger the mythics no further
+VENGEANCE_RELICS_MAX = 7     # relics past this many anger the mythics no further (every awakening tier still does)
 VENGEANCE_TIER_HP_PCT = 8    # every awakening tier among those relics: + this % HP
 VENGEANCE_TIER_DAMAGE_PCT = 1  # and + this % damage
 SCALED = (DAMAGE_ALL, MULTI_HIT, HEAL_LOWEST, HEAL_ALL)
@@ -56,6 +56,45 @@ POWERS = {
             5: (("add", (ATB_DRAIN, 20, 1)), "Thunder staggers every foe: each loses 20% of its gauge."),
         },
     },
+    "ghost_fleet_barrage": {
+        "name": "Ghost Fleet Barrage", "channel": RANGED, "every": 4,
+        "effects": [(MULTI_HIT, 70, 6), (DAMAGE_ALL, 110, 1)],
+        "text": "{every}: {h0} shells from a fleet that is not there ({0}% each), then the whole line fires "
+                "on every foe ({1}%).",
+        "awaken": {
+            3: (("add", (SHRED, 20, 1)), "Hull-breakers: every foe loses 20% of its armor for the rest of the fight."),
+            5: (("hits", 0, 8), "Two more hulls join the line: eight shells, not six."),
+        },
+    },
+    "sevenfold_orbit": {
+        "name": "Sevenfold Orbit", "channel": MELEE, "every": 3,
+        "effects": [(MULTI_HIT, 55, 7), (ATB_GAIN, 20, 1)],
+        "text": "{every}: {h0} orbiting blades strike ({0}% each), and every other ally's gauge fills by 20%.",
+        "awaken": {
+            3: (("add", (ATB_DRAIN, 25, 1)), "Time slows for the enemy: every foe loses 25% of its gauge."),
+            5: (("add", (DAMAGE_ALL, 80, 1)), "The orbit widens: the blades also sweep every foe ({pct}%)."),
+        },
+    },
+    "lantern_bloom": {
+        "name": "Lantern Bloom", "channel": CASTER, "every": 4,
+        "effects": [(DAMAGE_ALL, 180, 1), (HEAL_LOWEST, 20, 1)],
+        "text": "{every}: glowing spores burst over every foe ({0}%), and the most hurt ally is mended for "
+                "{1}% of the wielder's attack.",
+        "awaken": {
+            3: (("add", (HEAL_ALL, 6, 1)), "The bloom spreads: every ally is also mended, for {pct}% of the wielder's attack."),
+            5: (("add", (SHRED, 20, 1)), "The spores take root: every foe loses 20% of its armor for the rest of the fight."),
+        },
+    },
+    "total_eclipse": {
+        "name": "Total Eclipse", "channel": MELEE, "every": 4,
+        "effects": [(DAMAGE_ALL, 135, 1), (DAMAGE_ALL, 135, 1), (SHRED, 25, 1)],
+        "text": "{every}: the sun hand burns every foe ({0}%), the moon hand follows ({1}%), and the dark "
+                "strips 25% of their armor for the rest of the fight.",
+        "awaken": {
+            3: (("add", (ATB_GAIN, 20, 1)), "In the dark the squad moves first: every other ally's gauge fills by 20%."),
+            5: (("every", 3), "Sun and moon align sooner: it comes every 3rd turn."),
+        },
+    },
 }
 
 # id: (name, kind, channel, every_turns, hp_below, [(effect kind, pct, hits)], description)
@@ -73,6 +112,30 @@ SKILLS = {
     "magma_heart": ("Magma Heart", ACTIVE, CASTER, 0, 40,
         [(SHIELD, 25, 1), (DAMAGE_ALL, 90, 1)],
         "Once, below 40% HP: its ruby heart erupts. A shield of 25% max HP, and lava over the whole party (90%)."),
+    "dead_fleet_broadside": ("Dead Fleet Broadside", ACTIVE, RANGED, 3, 0,
+        [(MULTI_HIT, 68, 4), (SHRED, 10, 1)],
+        "Every 3rd turn: four broadsides from the wrecks in its hide (68% each), and the shells strip 10% of the party's armor."),
+    "hull_breach": ("Hull Breach", ACTIVE, RANGED, 0, 50,
+        [(SHIELD, 20, 1), (SELF_DAMAGE_PCT, 35, 1)],
+        "Once, below 50% HP: the bulkheads slam shut. A shield of 20% max HP, and +35% damage for the rest of the fight."),
+    "orbiting_blades": ("Orbiting Blades", ACTIVE, MELEE, 2, 0,
+        [(MULTI_HIT, 62, 3)],
+        "Every 2nd turn: three orbiting blades sweep through the party (62% each)."),
+    "stopped_clock": ("Stopped Clock", ACTIVE, MELEE, 0, 40,
+        [(ATB_DRAIN, 100, 1), (SELF_DAMAGE_PCT, 30, 1)],
+        "Once, below 40% HP: it stops the clock. Every gauge is emptied, and it deals +30% damage for the rest of the fight."),
+    "spore_burst": ("Spore Burst", ACTIVE, CASTER, 3, 0,
+        [(DAMAGE_ALL, 80, 1), (HEAL_LOWEST, 150, 1)],
+        "Every 3rd turn: a cloud of glowing spores bursts over the party (80%), and the rot knits its own wounds."),
+    "brood_bloom": ("Brood Bloom", ACTIVE, CASTER, 0, 50,
+        [(SHIELD, 30, 1), (DAMAGE_ALL, 95, 1)],
+        "Once, below 50% HP: the hive blooms. A shield of 30% max HP, and spores over the whole party (95%)."),
+    "twin_strike": ("Twin Strike", ACTIVE, MELEE, 2, 0,
+        [(MULTI_HIT, 95, 2)],
+        "Every 2nd turn: both hands strike at once (95% each)."),
+    "totality": ("Totality", ACTIVE, MELEE, 0, 35,
+        [(SELF_DAMAGE_PCT, 60, 1), (ATB_DRAIN, 40, 1)],
+        "Once, below 35% HP: totality. The light goes out: +60% damage for the rest of the fight, and 40% of every gauge is lost."),
     "dread_presence": ("Dread Presence", PASSIVE, MELEE, 0, 0,
         [(ATB_START_PCT, 70, 1)],
         "Starts every fight with its gauge 70% full."),
@@ -119,6 +182,62 @@ MYTHICS = [
              "One feather of the wing that blotted out the sun."),
         ],
         "power": "skyfire_cataclysm",
+    },
+    {
+        "id": "thalassor", "name": "Thalassor", "title": "The Drowned Armada", "channel": RANGED,
+        "scores": (20, 14, 20, 10, 16, 24),
+        "skills": ["dread_presence", "dead_fleet_broadside", "hull_breach"],
+        "fight_turns": 18, "hit_hp_pct": 11, "speed_pct": 138, "armor_pct": 36, "dodge_pct": 8, "shards": 25,
+        "lore": "A fleet went into the void and did not come back as ships. It came back as one thing.",
+        "flavor": "A hundred hulls, one hunger. Its engines still answer distress calls.",
+        "relics": [
+            ("armada_keel", "Keel of the Drowned Armada", 0, 0, 0, 3, 50,
+             {"damage_pct": 100, "hp_pct": 60},
+             "The spine of the first ship it swallowed. It still points toward the fleet."),
+        ],
+        "power": "ghost_fleet_barrage",
+    },
+    {
+        "id": "horolyth", "name": "Horolyth", "title": "The Clockwork Seraph", "channel": MELEE,
+        "scores": (18, 16, 22, 22, 18, 16),
+        "skills": ["dread_presence", "orbiting_blades", "stopped_clock"],
+        "fight_turns": 16, "hit_hp_pct": 14, "speed_pct": 160, "armor_pct": 24, "dodge_pct": 28, "shards": 25,
+        "lore": "Built to keep the hours of a dead world. It decided the hours were wrong.",
+        "flavor": "Wings of a thousand blades, and a mainspring that has never run down.",
+        "relics": [
+            ("mainspring_halo", "Mainspring Halo", 2, 2, 0, 1, 25,
+             {"speed_pct": 60, "damage_pct": 50, "dodge_pct": 8},
+             "It still ticks. Wear it and the world seems to wait for you."),
+        ],
+        "power": "sevenfold_orbit",
+    },
+    {
+        "id": "myxara", "name": "Myxara", "title": "The Lantern Rot", "channel": CASTER,
+        "scores": (14, 24, 12, 10, 20, 22),
+        "skills": ["dread_presence", "spore_burst", "brood_bloom"],
+        "fight_turns": 19, "hit_hp_pct": 10, "speed_pct": 150, "armor_pct": 28, "dodge_pct": 10, "shards": 25,
+        "lore": "The hive grew through a station's walls until the station was the hive. She is what it crowned.",
+        "flavor": "Her lanterns light the dark so that you will walk toward them.",
+        "relics": [
+            ("lantern_shroud", "Lantern Shroud", 1, 1, 0, 12, 300,
+             {"hp_pct": 160, "dodge_pct": 4},
+             "A cloak of living light. It grows back whatever is cut from it."),
+        ],
+        "power": "lantern_bloom",
+    },
+    {
+        "id": "syzygy", "name": "Syzygy", "title": "The Eclipse Warden", "channel": MELEE,
+        "scores": (22, 20, 16, 16, 20, 20),
+        "skills": ["dread_presence", "twin_strike", "totality"],
+        "fight_turns": 16, "hit_hp_pct": 12, "speed_pct": 165, "armor_pct": 30, "dodge_pct": 16, "shards": 25,
+        "lore": "A warden was set to guard the door between a sun and its moon. It has let nothing through, not even the light.",
+        "flavor": "Noon burns in its hands and midnight in its horns.",
+        "relics": [
+            ("eclipse_gauntlet", "Eclipse Gauntlet", 0, 0, 0, 3, 50,
+             {"damage_pct": 130, "speed_pct": 20},
+             "The warden's burning hand. It is still noon wherever it points."),
+        ],
+        "power": "total_eclipse",
     },
 ]
 

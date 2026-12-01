@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MythicDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/mythic_def.gd" id="1_mythic"]
+[ext_resource type="Script" path="res://src/core/mythic/relic_def.gd" id="2_relic"]
+[ext_resource type="Resource" path="res://data/enemies/mythic/horolyth.tres" id="enemy"]
+[ext_resource type="Resource" path="res://data/mythic/relics/mainspring_halo.tres" id="r_mainspring_halo"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/mythic/skills/sevenfold_orbit.tres" id="p_0"]
+[ext_resource type="Resource" path="res://data/mythic/skills/sevenfold_orbit_t1.tres" id="p_1"]
+[ext_resource type="Resource" path="res://data/mythic/skills/sevenfold_orbit_t2.tres" id="p_2"]
+[ext_resource type="Resource" path="res://data/mythic/skills/sevenfold_orbit_t3.tres" id="p_3"]
+[ext_resource type="Resource" path="res://data/mythic/skills/sevenfold_orbit_t4.tres" id="p_4"]
+[ext_resource type="Resource" path="res://data/mythic/skills/sevenfold_orbit_t5.tres" id="p_5"]
+
+[resource]
+script = ExtResource("1_mythic")
+id = &"horolyth"
+enemy = ExtResource("enemy")
+title = "The Clockwork Seraph"
+relics = Array[ExtResource("2_relic")]([ExtResource("r_mainspring_halo")])
+fight_turns = 16
+hit_hp_pct = 14
+speed_pct = 160
+armor_pct = 24
+dodge_pct = 28
+shards = 25
+lore = "Built to keep the hours of a dead world. It decided the hours were wrong."
+powers = Array[ExtResource("3_skill")]([ExtResource("p_0"), ExtResource("p_1"), ExtResource("p_2"), ExtResource("p_3"), ExtResource("p_4"), ExtResource("p_5")])
+awaken_text = PackedStringArray("", "", "Time slows for the enemy: every foe loses 25% of its gauge.", "", "The orbit widens: the blades also sweep every foe (104%).")

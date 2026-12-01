@@ -1,6 +1,8 @@
-"""Cuts the two mythic bosses and their six relic icons from art/mythic/source_N.webp.
+"""Cuts the mythic bosses and their relic icons from the paintings in art/mythic.
 
-Sources are the user's paintings (transparent background, 1254 x 1254), never modified.
+source_N.webp are the user's paintings (transparent background, 1254 x 1254), never modified.
+<id>.webp are the generated ones (tools/mythic/gen_mythic_art.py: SDXL, keyed, seeds and picks
+in tools/comfy/art_jobs.json).
 Writes assets/sprites/mythic/<id>.webp (battle sprites, facing right like every boss
 sprite), assets/gear/<relic id>.png (256 x 256 icons cropped from the painting) and
 art/mythic/contact_sheet.png for review. Run with the system Python (PIL, numpy):
@@ -29,6 +31,18 @@ MYTHICS = [
         ("cataclysm_talon", (470, 920, 830, 1250)),
         ("rubyheart_aegis", (320, 540, 720, 920)),
         ("emberwing_pinion", (730, 20, 1250, 600)),
+    ]),
+    ("thalassor", "art/mythic/thalassor.webp", False, [
+        ("armada_keel", (770, 150, 1100, 445)),
+    ]),
+    ("horolyth", "art/mythic/horolyth.webp", False, [
+        ("mainspring_halo", (455, 270, 615, 480)),
+    ]),
+    ("myxara", "art/mythic/myxara.webp", True, [
+        ("lantern_shroud", (395, 70, 920, 435)),
+    ]),
+    ("syzygy", "art/mythic/syzygy.webp", False, [
+        ("eclipse_gauntlet", (110, 480, 262, 815)),
     ]),
 ]
 

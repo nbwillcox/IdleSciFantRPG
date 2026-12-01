@@ -240,3 +240,12 @@ Reading: a save fresh from its first transcendence (0 ascensions, level 1000) st
 | 1 | 40 / 33 | | | | | 38 / 28 |
 
 `power_curve.gd -- --walls --asc=25 --levels=1000,3000 --relics=6 --runs=3 --awaken=T`: the wall is stage 2656 / 3010 at tier 0 and 2656 / 3440 at tier 5 (level 1000 / 3000). A full set at tier 5 costs 2,400 Void Cores and 42 Mythic Echoes.
+
+With the four later mythics (roster order Varkhul / Pyrathrax / Thalassor / Horolyth / Myxara / Syzygy; vengeance counts 7 relics and every awakening tier owned):
+
+| relics | tier 0 | tier 3 | tier 5 |
+|---|---|---|---|
+| 0 | 35 / 48 / 42 / 58 / 38 / 47 | | |
+| 10 | 81 / 52 / 66 / 22 / 57 / 69 | 76 / 56 / 65 / 23 / 55 / 69 | 91 / 100 / 98 / 65 / 100 / 94 |
+
+At level 1000 with no relics: 33 / 47 / 40 / 57 / 32 / 47.

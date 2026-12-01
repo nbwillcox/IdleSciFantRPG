@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 1
+pct = 74
+hits = 6
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 117
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"ghost_fleet_barrage"
+display_name = "Ghost Fleet Barrage"
+kind = 0
+channel = 1
+every_turns = 4
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+description = "Every 4th turn: six shells from a fleet that is not there (74% each), then the whole line fires on every foe (117%)."

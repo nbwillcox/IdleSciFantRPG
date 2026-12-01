@@ -9,7 +9,8 @@ extends Resource
 @export var vengeance_hp_pct: int = 0
 @export var vengeance_damage_pct: int = 0
 @export var vengeance_relics_max: int = 0 ## Relics past this many anger them no further.
-## Every awakening tier among those relics adds this much more (they remember what was woken).
+## Every awakening tier among the relics owned (all of them) adds this much more: they remember
+## what was woken.
 @export var vengeance_tier_hp_pct: int = 0
 @export var vengeance_tier_damage_pct: int = 0
 ## Awakening (MythicRules.awaken): what each tier costs, index 0 = tier 1.

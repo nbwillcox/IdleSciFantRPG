@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MythicDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/mythic_def.gd" id="1_mythic"]
+[ext_resource type="Script" path="res://src/core/mythic/relic_def.gd" id="2_relic"]
+[ext_resource type="Resource" path="res://data/enemies/mythic/myxara.tres" id="enemy"]
+[ext_resource type="Resource" path="res://data/mythic/relics/lantern_shroud.tres" id="r_lantern_shroud"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/mythic/skills/lantern_bloom.tres" id="p_0"]
+[ext_resource type="Resource" path="res://data/mythic/skills/lantern_bloom_t1.tres" id="p_1"]
+[ext_resource type="Resource" path="res://data/mythic/skills/lantern_bloom_t2.tres" id="p_2"]
+[ext_resource type="Resource" path="res://data/mythic/skills/lantern_bloom_t3.tres" id="p_3"]
+[ext_resource type="Resource" path="res://data/mythic/skills/lantern_bloom_t4.tres" id="p_4"]
+[ext_resource type="Resource" path="res://data/mythic/skills/lantern_bloom_t5.tres" id="p_5"]
+
+[resource]
+script = ExtResource("1_mythic")
+id = &"myxara"
+enemy = ExtResource("enemy")
+title = "The Lantern Rot"
+relics = Array[ExtResource("2_relic")]([ExtResource("r_lantern_shroud")])
+fight_turns = 19
+hit_hp_pct = 10
+speed_pct = 150
+armor_pct = 28
+dodge_pct = 10
+shards = 25
+lore = "The hive grew through a station's walls until the station was the hive. She is what it crowned."
+powers = Array[ExtResource("3_skill")]([ExtResource("p_0"), ExtResource("p_1"), ExtResource("p_2"), ExtResource("p_3"), ExtResource("p_4"), ExtResource("p_5")])
+awaken_text = PackedStringArray("", "", "The bloom spreads: every ally is also mended, for 7% of the wielder's attack.", "", "The spores take root: every foe loses 20% of its armor for the rest of the fight.")

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 151
+hits = 1
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 151
+hits = 1
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 10
+pct = 25
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"total_eclipse"
+display_name = "Total Eclipse"
+kind = 0
+channel = 0
+every_turns = 4
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+description = "Every 4th turn: the sun hand burns every foe (151%), the moon hand follows (151%), and the dark strips 25% of their armor for the rest of the fight."

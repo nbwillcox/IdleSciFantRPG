@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 191
+hits = 1
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 2
+pct = 21
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"lantern_bloom"
+display_name = "Lantern Bloom"
+kind = 0
+channel = 2
+every_turns = 4
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+description = "Every 4th turn: glowing spores burst over every foe (191%), and the most hurt ally is mended for 21% of the wielder's attack."

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RelicDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/relic_def.gd" id="1_relic"]
+[ext_resource type="Resource" path="res://data/mythic/skills/sevenfold_orbit.tres" id="sk_power"]
+
+[resource]
+script = ExtResource("1_relic")
+id = &"mainspring_halo"
+display_name = "Mainspring Halo"
+slot = 2
+main_stat = 2
+main_ability = 0
+base_stat = 1
+stat_per_item_level_x100 = 25
+mythic_id = &"horolyth"
+main_bonus_pct = 300
+affix_bonus_pct = 250
+hp_pct = 0
+damage_pct = 50
+speed_pct = 60
+dodge_pct = 8
+power = ExtResource("sk_power")
+flavor_text = "It still ticks. Wear it and the world seems to wait for you."

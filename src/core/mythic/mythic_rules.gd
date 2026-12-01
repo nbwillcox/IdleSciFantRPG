@@ -92,7 +92,6 @@ static func spawn(mythic: MythicDef, party: Array[Combatant], stage: int, b: Bal
 	if roster != null and relics > 0:
 		if roster.vengeance_relics_max > 0:
 			relics = mini(relics, roster.vengeance_relics_max)
-			tiers = mini(tiers, roster.vengeance_relics_max * roster.max_tier())
 		c.max_hp = IntMath.apply_pct(c.max_hp, IntMath.PERCENT + roster.vengeance_hp_pct * relics + roster.vengeance_tier_hp_pct * tiers)
 		c.hp = c.max_hp
 		c.power = IntMath.apply_pct(c.power, IntMath.PERCENT + roster.vengeance_damage_pct * relics + roster.vengeance_tier_damage_pct * tiers)

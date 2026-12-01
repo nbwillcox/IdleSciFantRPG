@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="1_skill"]
+[ext_resource type="Script" path="res://src/core/defs/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("2_effect")
+kind = 0
+pct = 80
+hits = 1
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 2
+pct = 150
+hits = 1
+
+[resource]
+script = ExtResource("1_skill")
+id = &"spore_burst"
+display_name = "Spore Burst"
+kind = 0
+channel = 2
+every_turns = 3
+hp_below_pct = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+description = "Every 3rd turn: a cloud of glowing spores bursts over the party (80%), and the rot knits its own wounds."

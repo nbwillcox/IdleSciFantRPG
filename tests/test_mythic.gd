@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## Mythic bosses: two of them, ever. From 10 ascensions one may break into an ordinary battle
+## Mythic bosses: six of them, ever. From 10 ascensions one may break into an ordinary battle
 ## (1 in 1000), sized against the party it meets; a kill drops a permanent relic that carries
 ## its power.
 
@@ -15,8 +15,8 @@ func _ascended_state(ascensions: int, stage: int = 25) -> GameState:
 	return state
 
 
-func test_two_mythics_each_with_a_relic_set() -> void:
-	check_eq(_roster().mythics.size(), 2, "only two mythics exist")
+func test_six_mythics_each_with_relics() -> void:
+	check_eq(_roster().mythics.size(), 6, "only six mythics exist")
 	check_eq(_roster().min_ascensions, 10, "from 10 ascensions")
 	check_eq(_roster().odds_per_mille, 1, "1 battle in 1000")
 	for mythic: MythicDef in _roster().mythics:
@@ -25,7 +25,8 @@ func test_two_mythics_each_with_a_relic_set() -> void:
 		check(def.sprite != null, "%s has its painting" % mythic.id)
 		check(not catalog.boss_enemies().has(def) and not catalog.super_boss_enemies().has(def), "%s never guards a stage" % mythic.id)
 		check_eq(catalog.find_enemy(def.id), def, "the views can find %s" % mythic.id)
-		check_eq(mythic.relics.size(), 3, "%s drops three relics" % mythic.id)
+		var painted := mythic.id in [&"varkhul", &"pyrathrax"] # The first two drop a set of three; the later four, one relic each.
+		check_eq(mythic.relics.size(), 3 if painted else 1, "%s drops %s" % [mythic.id, "three relics" if painted else "one relic"])
 		var slots := {}
 		for relic: RelicDef in mythic.relics:
 			slots[relic.slot] = true
@@ -34,7 +35,7 @@ func test_two_mythics_each_with_a_relic_set() -> void:
 			check_eq(catalog.find_skill(relic.power.id), relic.power, "the battle log can name %s" % relic.power.id)
 			check(GearArt.has_art(relic.id), "%s has an icon" % relic.id)
 			check(not catalog.gear.has(relic), "%s is never a random drop" % relic.id)
-		check_eq(slots.size(), 3, "%s covers weapon, armor and accessory" % mythic.id)
+		check_eq(slots.size(), mythic.relics.size(), "%s: every relic has its own slot" % mythic.id)
 		for skill: SkillDef in def.skills:
 			check_eq(catalog.find_skill(skill.id), skill, "%s's skill %s is findable" % [mythic.id, skill.id])
 	check(catalog.validate().is_empty(), "catalog still validates")
@@ -57,7 +58,12 @@ func test_never_before_ten_ascensions_and_rare_after() -> void:
 			met += 1
 			by_id[mythic.id] = true
 	check(met >= 20 and met <= 65, "about 1 in 1000 battles (%d in 40000)" % met)
-	check_eq(by_id.size(), 2, "both mythics turn up")
+	for battles: int in range(40000, 120000): # Every one of the six, given time.
+		state.records[Records.VICTORIES] = battles
+		var late := MythicRules.roll(state, catalog, balance)
+		if late != null:
+			by_id[late.id] = true
+	check_eq(by_id.size(), _roster().mythics.size(), "every mythic turns up")
 	state.stage.stage = balance.boss_every
 	for battles: int in 4000:
 		state.records[Records.VICTORIES] = battles
@@ -224,3 +230,66 @@ func test_the_victory_screen_names_the_mythic_and_reveals_the_relic() -> void:
 	screen.dismiss()
 	check(not screen.is_showing(), "dismisses")
 	screen.free()
+
+
+func test_the_four_later_mythics_each_bring_one_relic_and_a_power() -> void:
+	var names := {}
+	var powers := {}
+	var titles := {}
+	for mythic: MythicDef in _roster().mythics:
+		names[mythic.enemy.display_name] = true
+		titles[mythic.title] = true
+		powers[mythic.powers[0].id] = true
+		check(mythic.title != "" and mythic.lore != "" and mythic.enemy.flavor_text != "", "%s has an epithet, lore, and flavor" % mythic.id)
+		check_eq(mythic.enemy.skills.size(), 3, "%s has its presence, a cadence skill, and a last stand" % mythic.id)
+	check_eq([names.size(), titles.size(), powers.size()], [6, 6, 6], "six names, six epithets, six powers")
+	for id: StringName in [&"thalassor", &"horolyth", &"myxara", &"syzygy"]:
+		var mythic := MythicRules.roster_find(catalog, id)
+		check(mythic != null, "%s is in the roster" % id)
+		var state := _ascended_state(10, 31)
+		MythicRules.forced = id
+		var loop := StageLoop.new(balance, catalog, state)
+		check(loop.battle.is_mythic and loop.battle.combatants.size() == state.party.size() + 1, "%s breaks in and stands alone" % id)
+		for c: Combatant in loop.battle.combatants:
+			if c.side == DefEnums.Side.ENEMY:
+				check_eq(c.def_id, mythic.enemy.id, "%s is the one that came" % id)
+				c.hp = 1
+				c.dodge_pct = 0
+		var guard := 0
+		while loop.phase == StageLoop.Phase.BATTLE and guard < 5000:
+			loop.tick()
+			guard += 1
+		check_eq(loop.battle.outcome, Battle.Outcome.VICTORY, "%s can be slain" % id)
+		var relics := MythicRules.owned_relics(state)
+		check(relics.size() == 1 and relics[0].def_id == mythic.relics[0].id, "%s drops its relic" % id)
+		check(MythicRules.drop(state, mythic, catalog, balance) == null, "%s has no second relic" % id)
+		var unit := state.roster[0]
+		unit.gear[relics[0].slot] = relics[0]
+		var armed := CombatantFactory.from_unit(0, unit, catalog.find_unit(unit.def_id), 0, balance)
+		MythicRules.apply_relics(armed, unit, catalog, state.relic_tiers)
+		check_eq(armed.relic_powers, [mythic.powers[0]] as Array[SkillDef], "%s's relic carries its power" % id)
+	check_eq(MythicVictory.count_word(_roster().mythics.size()), "SIX", "the banners say one of six")
+
+
+func test_vengeance_stops_counting_relics_but_not_what_was_awakened() -> void:
+	var roster := _roster()
+	var mythic: MythicDef = roster.mythics[0]
+	var cap := roster.vengeance_relics_max
+	check(cap > 0 and cap < 10, "vengeance counts some of the ten relics, not all (%d)" % cap)
+	var bare := MythicRules.spawn(mythic, make_party(first_ids(4), 100), 100, balance)
+	var at_cap := MythicRules.spawn(mythic, make_party(first_ids(4), 100), 100, balance, cap, roster)
+	var past := MythicRules.spawn(mythic, make_party(first_ids(4), 100), 100, balance, 10, roster)
+	check_eq(at_cap.max_hp, IntMath.apply_pct(bare.max_hp, 100 + cap * roster.vengeance_hp_pct), "each relic up to the cap feeds it")
+	check_eq(past.max_hp, at_cap.max_hp, "relics past the cap do not")
+	check_eq(past.power, at_cap.power, "in HP or in damage")
+	var woken := MythicRules.spawn(mythic, make_party(first_ids(4), 100), 100, balance, 10, roster, 50)
+	check_eq(woken.max_hp, IntMath.apply_pct(bare.max_hp, 100 + cap * roster.vengeance_hp_pct + 50 * roster.vengeance_tier_hp_pct), "every awakening tier owned adds its share")
+	check(woken.power > past.power, "and it hits harder")
+	var state := _ascended_state(10)
+	for relic: RelicDef in mythic.relics:
+		state.inventory.items.append(MythicRules.make_relic(relic, 25, state.next_item_uid, catalog, balance))
+		state.next_item_uid += 1
+	state.relic_tiers[mythic.relics[0].id] = 2
+	state.relic_tiers[mythic.relics[2].id] = 5
+	state.relic_tiers[&"armada_keel"] = 4 # Not owned: it does not count.
+	check_eq(MythicRules.tiers_owned(state), 7, "the tiers of the relics held are summed")

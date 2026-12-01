@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MythicDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/mythic/mythic_def.gd" id="1_mythic"]
+[ext_resource type="Script" path="res://src/core/mythic/relic_def.gd" id="2_relic"]
+[ext_resource type="Resource" path="res://data/enemies/mythic/thalassor.tres" id="enemy"]
+[ext_resource type="Resource" path="res://data/mythic/relics/armada_keel.tres" id="r_armada_keel"]
+[ext_resource type="Script" path="res://src/core/defs/skill_def.gd" id="3_skill"]
+[ext_resource type="Resource" path="res://data/mythic/skills/ghost_fleet_barrage.tres" id="p_0"]
+[ext_resource type="Resource" path="res://data/mythic/skills/ghost_fleet_barrage_t1.tres" id="p_1"]
+[ext_resource type="Resource" path="res://data/mythic/skills/ghost_fleet_barrage_t2.tres" id="p_2"]
+[ext_resource type="Resource" path="res://data/mythic/skills/ghost_fleet_barrage_t3.tres" id="p_3"]
+[ext_resource type="Resource" path="res://data/mythic/skills/ghost_fleet_barrage_t4.tres" id="p_4"]
+[ext_resource type="Resource" path="res://data/mythic/skills/ghost_fleet_barrage_t5.tres" id="p_5"]
+
+[resource]
+script = ExtResource("1_mythic")
+id = &"thalassor"
+enemy = ExtResource("enemy")
+title = "The Drowned Armada"
+relics = Array[ExtResource("2_relic")]([ExtResource("r_armada_keel")])
+fight_turns = 18
+hit_hp_pct = 11
+speed_pct = 138
+armor_pct = 36
+dodge_pct = 8
+shards = 25
+lore = "A fleet went into the void and did not come back as ships. It came back as one thing."
+powers = Array[ExtResource("3_skill")]([ExtResource("p_0"), ExtResource("p_1"), ExtResource("p_2"), ExtResource("p_3"), ExtResource("p_4"), ExtResource("p_5")])
+awaken_text = PackedStringArray("", "", "Hull-breakers: every foe loses 20% of its armor for the rest of the fight.", "", "Two more hulls join the line: eight shells, not six.")

@@ -4,6 +4,10 @@
 [ext_resource type="Script" path="res://src/core/mythic/mythic_def.gd" id="2_mythic"]
 [ext_resource type="Resource" path="res://data/mythic/varkhul.tres" id="m_varkhul"]
 [ext_resource type="Resource" path="res://data/mythic/pyrathrax.tres" id="m_pyrathrax"]
+[ext_resource type="Resource" path="res://data/mythic/thalassor.tres" id="m_thalassor"]
+[ext_resource type="Resource" path="res://data/mythic/horolyth.tres" id="m_horolyth"]
+[ext_resource type="Resource" path="res://data/mythic/myxara.tres" id="m_myxara"]
+[ext_resource type="Resource" path="res://data/mythic/syzygy.tres" id="m_syzygy"]
 
 [resource]
 script = ExtResource("1_roster")
@@ -11,7 +15,7 @@ min_ascensions = 10
 odds_per_mille = 1
 vengeance_hp_pct = 80
 vengeance_damage_pct = 12
-vengeance_relics_max = 6
+vengeance_relics_max = 7
 vengeance_tier_hp_pct = 8
 vengeance_tier_damage_pct = 1
 awaken_cores = PackedInt32Array(20, 40, 70, 110, 160)
@@ -19,4 +23,4 @@ awaken_echoes = PackedInt32Array(1, 1, 1, 2, 2)
 awaken_stat_pct = 10
 echoes_per_kill = 1
 echoes_full_set = 2
-mythics = Array[ExtResource("2_mythic")]([ExtResource("m_varkhul"), ExtResource("m_pyrathrax")])
+mythics = Array[ExtResource("2_mythic")]([ExtResource("m_varkhul"), ExtResource("m_pyrathrax"), ExtResource("m_thalassor"), ExtResource("m_horolyth"), ExtResource("m_myxara"), ExtResource("m_syzygy")])
